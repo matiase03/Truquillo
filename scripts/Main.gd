@@ -176,6 +176,7 @@ func _process(delta: float) -> void:
 func _build_ui() -> void:
 	stage_root = Control.new()
 	stage_root.set_anchors_preset(PRESET_FULL_RECT)
+	stage_root.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(stage_root)
 
 	bg_tex = TextureRect.new()
@@ -263,7 +264,7 @@ func _build_ui() -> void:
 	# Played cards on wooden table
 	cards_layer = Control.new()
 	cards_layer.set_anchors_preset(PRESET_FULL_RECT)
-	cards_layer.mouse_filter = MOUSE_FILTER_PASS
+	cards_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	stage_root.add_child(cards_layer)
 
 	# Player hand anchored off bottom-right edge (behind fanned cards!)
@@ -278,13 +279,13 @@ func _build_ui() -> void:
 
 	player_cards_layer = Control.new()
 	player_cards_layer.set_anchors_preset(PRESET_FULL_RECT)
-	player_cards_layer.mouse_filter = MOUSE_FILTER_PASS
+	player_cards_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	stage_root.add_child(player_cards_layer)
 
 	# HUD
 	hud_layer = Control.new()
 	hud_layer.set_anchors_preset(PRESET_FULL_RECT)
-	hud_layer.mouse_filter = MOUSE_FILTER_PASS
+	hud_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(hud_layer)
 
 	var top := HBoxContainer.new()
@@ -292,6 +293,7 @@ func _build_ui() -> void:
 	top.size = Vector2(vw - 40, 74)
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_theme_constant_override("separation", 18)
+	top.mouse_filter = MOUSE_FILTER_IGNORE
 	hud_layer.add_child(top)
 
 	var p_box := _make_banner("VOS")
@@ -309,10 +311,12 @@ func _build_ui() -> void:
 	stage_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stage_lbl.add_theme_color_override("font_color", Color(0.95, 0.84, 0.62))
 	stage_lbl.add_theme_font_size_override("font_size", 18)
+	stage_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	hud_layer.add_child(stage_lbl)
 
 	dialogue_panel = PanelContainer.new()
 	dialogue_panel.visible = false
+	dialogue_panel.mouse_filter = MOUSE_FILTER_IGNORE
 	var dst := StyleBoxFlat.new()
 	dst.bg_color = Color(0.08, 0.04, 0.02, 0.86)
 	dst.border_color = Color(0.65, 0.47, 0.22, 0.85)
@@ -330,12 +334,14 @@ func _build_ui() -> void:
 	dialogue_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialogue_lbl.add_theme_color_override("font_color", Color(0.97, 0.89, 0.72))
 	dialogue_lbl.add_theme_font_size_override("font_size", 18)
+	dialogue_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	dialogue_panel.add_child(dialogue_lbl)
 
 	# Carved wooden action stack on bottom-left edge
 	dock = VBoxContainer.new()
 	dock.alignment = BoxContainer.ALIGNMENT_END
 	dock.add_theme_constant_override("separation", 8)
+	dock.mouse_filter = MOUSE_FILTER_IGNORE
 	hud_layer.add_child(dock)
 
 	flash_rect = ColorRect.new()
@@ -359,6 +365,7 @@ func _build_ui() -> void:
 
 	overlay = Control.new()
 	overlay.set_anchors_preset(PRESET_FULL_RECT)
+	overlay.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(overlay)
 
 	_apply_layout()
@@ -445,7 +452,8 @@ func _show_dialogue(txt: String, duration: float = 3.2) -> void:
 	dialogue_panel.modulate.a = 1.0
 	var tw := create_tween()
 	tw.tween_property(dialogue_panel, "modulate:a", 0.0, 0.4).set_delay(duration)
-	tw.tween_callback(func(): dialogue_panel.visible = false)
+	tw.tween_callback(func(): dialogue_panel.visible = false
+	dialogue_panel.mouse_filter = MOUSE_FILTER_IGNORE)
 
 func _rival_lean_in() -> void:
 	if not rival_sprite.visible:
