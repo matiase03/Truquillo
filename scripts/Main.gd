@@ -156,15 +156,18 @@ const CLASSIC_BOSS_KEYS := ["pulpero", "payador", "matrero", "mandinga", "tata"]
 const SHOP_ITEMS := [
 	{
 		"id": "vela", "name": "Vela de San La Muerte", "cost": 4,
-		"desc": "+1 tanto extra cada vez que ganás Truco, Retruco o Vale 4."
+		"desc": "+1 tanto extra cada vez que ganás Truco, Retruco o Vale 4.",
+		"lore": "Sebo bendecido en el cruce. Su llama no tiembla ni cuando habla El Tata."
 	},
 	{
 		"id": "cinta", "name": "Cinta Roja", "cost": 3,
-		"desc": "+2 puntos al tanto de Envido (máximo 33)."
+		"desc": "+2 puntos al tanto de Envido (máximo 33).",
+		"lore": "Atada en la muñeca contra el mal de ojo y la lengua brava del Payador."
 	},
 	{
 		"id": "mate", "name": "Mate Amargo", "cost": 3,
-		"desc": "Empezás la próxima batalla con +2 fósforos."
+		"desc": "Empezás la próxima batalla con +2 fósforos.",
+		"lore": "Yerba vieja y agua quemada. Despeja el susto antes de que den la primera."
 	}
 ]
 
@@ -199,6 +202,7 @@ var p_envido_calls: int = 0
 var p_envido_wins: int = 0
 var p_truco_calls: int = 0
 var p_truco_weak_reveals: int = 0
+var p_folds: int = 0
 var player_bluffed_this_hand: bool = false
 
 # Dynamic viewport dimensions (9:16 y Moto G72 20:9)
@@ -793,12 +797,15 @@ func _loop_ember(dot: ColorRect, first: bool) -> void:
 		_loop_ember(dot, false)
 	)
 
-func _show_dialogue(txt: String, duration: float = 3.2) -> void:
+func _show_dialogue(txt: String, duration: float = 3.2, boss_id: String = "") -> void:
+	var bid: String = boss_id if boss_id != "" else str(_rival().get("id", "pulpero"))
+	var qlen: float = AudioManager.play_quote(bid, txt)
+	var show_dur: float = maxf(duration, qlen + 0.5) if qlen > 0.0 else duration
 	dialogue_lbl.text = txt
 	dialogue_panel.visible = true
 	dialogue_panel.modulate.a = 1.0
 	var tw: Tween = create_tween()
-	tw.tween_property(dialogue_panel, "modulate:a", 0.0, 0.4).set_delay(duration)
+	tw.tween_property(dialogue_panel, "modulate:a", 0.0, 0.4).set_delay(show_dur)
 	tw.tween_callback(func():
 		dialogue_panel.visible = false
 	)
@@ -1457,10 +1464,14 @@ func _render_dock() -> void:
 func _on_player_card_tapped(cv: CardView) -> void:
 	if hand_over or busy or not pending.is_empty() or turn != "player":
 		return
+	if p_played.size() > r_played.size():
+		return
+	busy = true
 	idle_timer.stop()
 	cv.is_playable = false
 	var idx: int = p_card_views.find(cv)
 	if idx == -1:
+		busy = false
 		return
 	p_card_views.remove_at(idx)
 	var data: Dictionary = cv.card_data
@@ -1485,9 +1496,11 @@ func _on_player_card_tapped(cv: CardView) -> void:
 	tw.tween_property(cv, "position", Vector2(slot_x, slot_y), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(cv, "scale", Vector2(0.86, 0.86), 0.25)
 	tw.tween_property(cv, "rotation_degrees", randf_range(-5.5, 5.5), 0.25)
+	var p_token: int = hand_reset_id
 	tw.chain().tween_callback(func():
-		_shake_table(4.5)
-		_after_play("player")
+		if p_token == hand_reset_id and not hand_over:
+			_shake_table(4.5)
+			_after_play("player")
 	)
 
 # ==========================================================
@@ -1526,8 +1539,12 @@ func _pick_rival_card_index() -> int:
 	return TrucoAIScript.pick_card(r_hand, p_played, r_played, baza_results, cards_seen, _rival(), TrucoRules)
 
 func _rival_play_card() -> void:
-	if r_hand.is_empty() or r_card_views.is_empty():
+	if hand_over or r_hand.is_empty() or r_card_views.is_empty():
+		busy = false
 		return
+	if r_played.size() > p_played.size():
+		return
+	busy = true
 	var pick: int = clampi(_pick_rival_card_index(), 0, r_hand.size() - 1)
 	var data: Dictionary = r_hand[pick]
 	r_hand.remove_at(pick)
@@ -1560,12 +1577,16 @@ func _rival_play_card() -> void:
 	tw.tween_property(cv, "scale", Vector2(0.82, 0.82), 0.26)
 	tw.tween_property(cv, "rotation_degrees", randf_range(-6.0, 6.0), 0.26)
 	cv.flip_to(true, 0.22)
+	var rv_token: int = hand_reset_id
 	tw.chain().tween_callback(func():
-		_shake_table(6.5)
-		_after_play("rival")
+		if rv_token == hand_reset_id and not hand_over:
+			_shake_table(6.5)
+			_after_play("rival")
 	)
 
 func _after_play(who: String) -> void:
+	if hand_over:
+		return
 	if p_played.size() == r_played.size():
 		var pp: int = TrucoRules.truco_power(p_played.back())
 		var rp: int = TrucoRules.truco_power(r_played.back())
@@ -1595,21 +1616,27 @@ func _after_play(who: String) -> void:
 		if winner != "":
 			busy = true
 			_render_dock()
+			var w_token: int = hand_reset_id
 			get_tree().create_timer(0.72).timeout.connect(func():
-				_finish_hand(winner, maxi(1, truco_level + 1))
+				if w_token == hand_reset_id and not hand_over:
+					_finish_hand(winner, maxi(1, truco_level + 1))
 			)
 			return
 		turn = ("player" if mano_is_player else "rival") if res == "tie" else res
 	else:
 		turn = "rival" if who == "player" else "player"
-	_render_dock()
 	if not hand_over and turn == "rival":
 		busy = true
+		_render_dock()
+		var r_token: int = hand_reset_id
 		get_tree().create_timer(0.65).timeout.connect(func():
-			busy = false
-			_rival_act()
+			if r_token == hand_reset_id and not hand_over and turn == "rival" and pending.is_empty():
+				busy = false
+				_rival_act()
 		)
 	elif not hand_over:
+		busy = false
+		_render_dock()
 		idle_timer.start()
 
 func _check_hand_winner() -> String:
@@ -1848,7 +1875,16 @@ func _rival_respond_truco(lvl: int) -> void:
 	var won_first: bool = baza_results.size() >= 1 and baza_results[0] == "rival"
 
 	# Ajustar umbral según personalidad, sospecha de mentira y ventaja de primera baza
+	var style_now: String = str(rv.get("style", "conservador"))
 	var threshold: float = 0.44 + (lvl - 1) * 0.14 - susp * 0.25 - bluff * 0.20
+	if style_now == "conservador":
+		threshold += 0.08 # Pulpero: prudente y difícil de arrastrar
+	elif style_now == "tramposo":
+		threshold -= 0.10 # Mandinga: se confía y paga aunque no le sobre nada
+	elif style_now == "calculador":
+		threshold += 0.04 - susp * 0.12 # El Tata: frío, castiga los faroles
+	elif style_now == "matrero":
+		threshold -= randf_range(-0.08, 0.14) # Matrero: impredecible
 	if won_first:
 		threshold -= 0.12
 
@@ -1897,6 +1933,7 @@ func _resolve_truco(accept: bool) -> void:
 	var lvl: int = int(pending.get("level", 1))
 	pending.clear()
 	if not accept:
+		p_folds += 1
 		_drama("NO QUIERO", "p_noquiero")
 		if lvl >= 2:
 			_show_dialogue(TrucoQuotesScript.pick("big_fold", TrucoQuotesScript.BIG_FOLD), 3.4)
@@ -2087,8 +2124,10 @@ func _show_shop() -> void:
 	hdr.add_theme_font_size_override("font_size", 32)
 	vb.add_child(hdr)
 
+	var shop_rumor: String = TrucoQuotesScript.rumor_for_node(node_idx)
+	AudioManager.play_quote("pulpero", shop_rumor)
 	var g_lbl: Label = Label.new()
-	g_lbl.text = "Oros: %d  ·  “%s”" % [gold, TrucoQuotesScript.rumor_for_node(node_idx)]
+	g_lbl.text = "Oros: %d  ·  “%s”" % [gold, shop_rumor]
 	g_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	g_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	g_lbl.add_theme_color_override("font_color", Color(0.95, 0.78, 0.30))
@@ -2126,6 +2165,13 @@ func _show_shop() -> void:
 		ds.add_theme_color_override("font_color", Color(0.86, 0.78, 0.65))
 		ds.add_theme_font_size_override("font_size", 14)
 		info.add_child(ds)
+		if item.has("lore"):
+			var lr: Label = Label.new()
+			lr.text = "“%s”" % str(item["lore"])
+			lr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lr.add_theme_color_override("font_color", Color(0.76, 0.64, 0.44))
+			lr.add_theme_font_size_override("font_size", 12)
+			info.add_child(lr)
 		hbox.add_child(info)
 
 		var btn_txt: String = "YA TENÉS" if owned else ("COMPRAR" if gold >= cost else "FALTA ORO")

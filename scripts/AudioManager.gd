@@ -12,6 +12,8 @@ const BASE_MUSIC_DB: float = -7.0
 const DUCK_MUSIC_DB: float = -22.0
 
 var streams: Dictionary = {}
+var quote_cache: Dictionary = {}
+var pending_quote: AudioStream = null
 var current_voice_pitch: float = 1.0
 var current_music_pitch: float = 1.0
 var current_base_music_db: float = BASE_MUSIC_DB
@@ -150,6 +152,7 @@ func toggle_voice() -> void:
 		stop_voice()
 
 func stop_voice() -> void:
+	pending_quote = null
 	voice_player.stop()
 	_unduck_music()
 
@@ -168,8 +171,34 @@ func play_voice(key: String, pitch_override: float = -1.0) -> void:
 		voice_player.pitch_scale = 1.0
 	else:
 		voice_player.pitch_scale = current_voice_pitch
+	pending_quote = null
 	_duck_music()
 	voice_player.play()
+
+func play_quote(boss_id: String, text: String) -> float:
+	if not voice_enabled or text.is_empty():
+		return 0.0
+	var path: String = "res://assets/audio/frases/%s/%s.mp3" % [boss_id, text.md5_text()]
+	var s: AudioStream = null
+	if quote_cache.has(path):
+		s = quote_cache[path]
+	elif ResourceLoader.exists(path):
+		s = load(path)
+		quote_cache[path] = s
+	else:
+		quote_cache[path] = null
+		return 0.0
+	if s == null:
+		return 0.0
+	var dur: float = s.get_length()
+	if voice_player.playing:
+		pending_quote = s
+		return dur + 0.65
+	voice_player.stream = s
+	voice_player.pitch_scale = 1.0
+	_duck_music()
+	voice_player.play()
+	return dur
 
 func play_card_snap() -> void:
 	var gen: AudioStreamGenerator = AudioStreamGenerator.new()
@@ -199,4 +228,11 @@ func _unduck_music() -> void:
 	duck_tween.tween_property(music_player, "volume_db", current_base_music_db, 0.45)
 
 func _on_voice_finished() -> void:
+	if pending_quote != null and voice_enabled:
+		var nxt: AudioStream = pending_quote
+		pending_quote = null
+		voice_player.stream = nxt
+		voice_player.pitch_scale = 1.0
+		voice_player.play()
+		return
 	_unduck_music()
