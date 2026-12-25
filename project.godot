@@ -3,6 +3,7 @@ config_version=5
 [application]
 
 config/name="Truco: Sin Patrón"
+config/icon="res://icon.png"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 

@@ -126,7 +126,7 @@ const CAMPAIGN_NODES := [
 	{
 		"base": "pulpero", "is_boss": false, "chapter": "Posta I", "name": "El Parroquiano",
 		"title": "Mesa de la Entrada", "target": 15, "reward": 3, "tint": Color(1, 1, 1),
-		"sprite": "res://assets/layers/posta_parroquiano.png", "aspect": 1.0741,
+		"sprite": "res://assets/layers/posta_parroquiano.png", "aspect": 0.7464,
 		"story": "Un viejo medio entonao te corta el paso junto al mostrador y te pela el mazo antes de darte las buenas.",
 		"stake": "Recompensa: 3 oros y paso al Pulpero.",
 		"bluff": 0.18, "agg": 0.28, "deception": 0.08, "style": "conservador"
@@ -135,7 +135,7 @@ const CAMPAIGN_NODES := [
 	{
 		"base": "payador", "is_boss": false, "chapter": "Posta II", "name": "El Resero",
 		"title": "Huella del Cruce", "target": 15, "reward": 4, "tint": Color(1, 1, 1),
-		"sprite": "res://assets/layers/posta_resero.png", "aspect": 1.0315,
+		"sprite": "res://assets/layers/posta_resero.png", "aspect": 0.7464,
 		"story": "Un tropero sin sombra vigila la huella del cruce. Hasta no ganarle tres bazas, no soltás el freno.",
 		"stake": "Recompensa: 4 oros y paso al Payador Maldito.",
 		"bluff": 0.28, "agg": 0.38, "deception": 0.20, "style": "envidero"
@@ -144,7 +144,7 @@ const CAMPAIGN_NODES := [
 	{
 		"base": "matrero", "is_boss": false, "chapter": "Posta III", "name": "El Rastreador",
 		"title": "Orilla del Monte", "target": 15, "reward": 5, "tint": Color(1, 1, 1),
-		"sprite": "res://assets/layers/posta_rastreador.png", "aspect": 1.0296,
+		"sprite": "res://assets/layers/posta_rastreador.png", "aspect": 0.7179,
 		"story": "Le lee el rastro a la noche como si fuera de día. Si le tumbás el envido, te señala la güella del Matrero.",
 		"stake": "Recompensa: 5 oros y paso al Gaucho Matrero.",
 		"bluff": 0.38, "agg": 0.56, "deception": 0.28, "style": "matrero"
@@ -153,7 +153,7 @@ const CAMPAIGN_NODES := [
 	{
 		"base": "bruja", "is_boss": false, "chapter": "Posta IV", "name": "La Lechuza",
 		"title": "Posta de la Tapera", "target": 15, "reward": 6, "tint": Color(1, 1, 1),
-		"sprite": "res://assets/layers/posta_lechuza.png", "aspect": 0.9148,
+		"sprite": "res://assets/layers/posta_lechuza.png", "aspect": 0.6750,
 		"story": "Una lechuza vieja chista desde el alero. Si no le aguantás la mirada ni el truco, ni dentrés a la tapera.",
 		"stake": "Recompensa: 6 oros y paso a La Bruja del Monte.",
 		"bluff": 0.32, "agg": 0.58, "deception": 0.34, "style": "envidero"
@@ -162,7 +162,7 @@ const CAMPAIGN_NODES := [
 	{
 		"base": "mandinga", "is_boss": false, "chapter": "Posta V", "name": "Diablo Menor",
 		"title": "Boca de la Cueva", "target": 15, "reward": 6, "tint": Color(1, 1, 1),
-		"sprite": "res://assets/layers/posta_diablo_menor.png", "aspect": 0.9056,
+		"sprite": "res://assets/layers/posta_diablo_menor.png", "aspect": 0.6714,
 		"story": "Se sienta en la boca e' la cueva con las cartas calientes, cobrando peaje a los que se animan a bajar.",
 		"stake": "Recompensa: 6 oros y paso a Mandinga.",
 		"bluff": 0.36, "agg": 0.64, "deception": 0.35, "style": "tramposo"
@@ -171,7 +171,7 @@ const CAMPAIGN_NODES := [
 	{
 		"base": "tata", "is_boss": false, "chapter": "Posta VI", "name": "Capataz de Hierro",
 		"title": "Tranquera del Cielo", "target": 15, "reward": 8, "tint": Color(1, 1, 1),
-		"sprite": "res://assets/layers/posta_capataz.png", "aspect": 1.0148,
+		"sprite": "res://assets/layers/posta_capataz.png", "aspect": 0.7054,
 		"story": "El último perro fiel de la Estancia. Con espuelas de fierro y pocas palabras, te espera junto a la tranquera.",
 		"stake": "Recompensa: 8 oros y duelo final contra El Tata.",
 		"bluff": 0.26, "agg": 0.72, "deception": 0.18, "style": "calculador"
@@ -291,6 +291,10 @@ var sena_timer: Timer
 var taunt_idx: int = 0
 var anim_t: float = 0.0
 var rival_base_pos: Vector2 = Vector2.ZERO
+var _fx_slam_tex: Texture2D = null
+var _reveal_overlay: Control = null
+var _reveal_id: int = 0
+var _rival_anim_busy: bool = false
 var hand_base_pos: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
@@ -383,15 +387,33 @@ func _total_nodes() -> int:
 func _process(delta: float) -> void:
 	anim_t += delta
 	if rival_sprite != null and rival_sprite.visible and not overlay.visible:
-		var p_style: String = str(_rival().get("style", "conservador"))
-		var freq: float = 2.6 if p_style == "matrero" else (1.2 if p_style == "calculador" else (2.1 if p_style == "envidero" else 1.7))
-		var amp_y: float = 6.5 if p_style == "envidero" else (3.5 if p_style == "calculador" else 5.0)
-		var amp_x: float = 5.0 if p_style == "matrero" else (2.0 if p_style == "calculador" else 3.5)
+		var rid: String = str(_rival().get("id", "pulpero"))
+		var freq: float = 1.7
+		var amp_y: float = 5.0
+		var amp_x: float = 3.5
+		var rot_amp: float = 0.85
+		match rid:
+			"parroquiano":
+				freq = 1.5; amp_y = 6.0; amp_x = 9.0; rot_amp = 2.8
+			"diablo_menor":
+				freq = 3.1; amp_y = 7.0; amp_x = 5.5; rot_amp = 1.9
+			"matrero":
+				freq = 2.6; amp_y = 5.0; amp_x = 5.5; rot_amp = 1.3
+			"bruja", "lechuza":
+				freq = 1.35; amp_y = 8.0; amp_x = 4.0; rot_amp = 1.4
+			"mandinga":
+				freq = 1.45; amp_y = 7.0; amp_x = 3.5; rot_amp = 1.1
+			"tata", "capataz":
+				freq = 1.1; amp_y = 3.5; amp_x = 2.0; rot_amp = 0.45
+			"resero", "rastreador":
+				freq = 1.3; amp_y = 4.5; amp_x = 3.0; rot_amp = 0.7
+			_:
+				freq = 1.85; amp_y = 5.5; amp_x = 3.5; rot_amp = 1.0
 		var bob_y: float = sin(anim_t * freq) * amp_y
 		var sway_x: float = sin(anim_t * (freq * 0.5)) * amp_x
-		if not busy:
+		if not busy and not _rival_anim_busy:
 			rival_sprite.position = rival_base_pos + Vector2(sway_x, bob_y)
-			rival_sprite.rotation_degrees = sin(anim_t * (freq * 0.45)) * (1.2 if p_style == "envidero" else 0.75)
+			rival_sprite.rotation_degrees = sin(anim_t * (freq * 0.48)) * rot_amp
 		if rival_cards_layer != null:
 			rival_cards_layer.position = Vector2(sway_x * 1.25, bob_y * 1.15 + sin(anim_t * 2.5) * 1.6)
 
@@ -785,8 +807,10 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 	if target_pose != "idle":
 		rival_sprite.pivot_offset = rival_sprite.size * 0.5
 		var ptw: Tween = create_tween().set_parallel(true)
-		ptw.tween_property(rival_sprite, "modulate:a", 0.88, 0.05)
+		ptw.tween_property(rival_sprite, "modulate:a", 0.86, 0.04)
+		ptw.tween_property(rival_sprite, "scale", Vector2(1.045, 0.965), 0.06)
 		ptw.chain().tween_property(rival_sprite, "modulate:a", 1.0, 0.12)
+		ptw.parallel().tween_property(rival_sprite, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		if target_pose == "wink":
 			var wtw: Tween = create_tween()
 			wtw.tween_property(rival_sprite, "scale", Vector2(1.06, 1.06), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -890,25 +914,67 @@ func _show_envido_card(pe: int, re: int, winner: String, pts: int) -> void:
 		envido_panel.visible = false
 	)
 
-func _rival_lean_in() -> void:
+func _rival_lean_in(do_slam: bool = true) -> void:
 	if not rival_sprite.visible:
 		return
-	var tw: Tween = create_tween().set_parallel(true)
-	tw.tween_property(rival_sprite, "scale", Vector2(1.08, 1.08), 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(rival_sprite, "position:y", rival_base_pos.y + 18.0, 0.13)
-	tw.chain().tween_interval(0.32)
-	tw.chain().tween_property(rival_sprite, "scale", Vector2.ONE, 0.24)
+	_rival_anim_busy = true
+	rival_sprite.pivot_offset = rival_sprite.size * 0.5
+	var tw: Tween = create_tween()
+	tw.tween_property(rival_sprite, "scale", Vector2(0.95, 0.96), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(rival_sprite, "position:y", rival_base_pos.y - 8.0, 0.06)
+	tw.tween_property(rival_sprite, "scale", Vector2(1.12, 1.12), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(rival_sprite, "position:y", rival_base_pos.y + 24.0, 0.12)
+	tw.parallel().tween_property(rival_sprite, "rotation_degrees", randf_range(-2.2, 2.2), 0.12)
+	tw.tween_callback(func():
+		if do_slam:
+			_table_slam(1.0)
+	)
+	tw.tween_interval(0.30)
+	tw.tween_property(rival_sprite, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(rival_sprite, "position:y", rival_base_pos.y, 0.24)
+	tw.parallel().tween_property(rival_sprite, "rotation_degrees", 0.0, 0.24)
+	tw.tween_callback(func(): _rival_anim_busy = false)
 
 func _rival_recoil() -> void:
 	if not rival_sprite.visible:
 		return
+	_rival_anim_busy = true
+	rival_sprite.pivot_offset = rival_sprite.size * 0.5
 	_set_rival_pose("angry", 1.35)
+	var base_tint: Color = _rival().get("tint", Color(1, 1, 1))
 	var tw: Tween = create_tween()
-	tw.tween_property(rival_sprite, "position:x", rival_base_pos.x - 16.0, 0.06)
-	tw.tween_property(rival_sprite, "position:x", rival_base_pos.x + 14.0, 0.06)
-	tw.tween_property(rival_sprite, "position:x", rival_base_pos.x - 8.0, 0.06)
-	tw.tween_property(rival_sprite, "position:x", rival_base_pos.x, 0.08)
+	tw.tween_property(rival_sprite, "position:x", rival_base_pos.x - 18.0, 0.05)
+	tw.parallel().tween_property(rival_sprite, "rotation_degrees", -4.5, 0.05)
+	tw.parallel().tween_property(rival_sprite, "modulate", Color(base_tint.r * 0.72, base_tint.g * 0.62, base_tint.b * 0.62, 1.0), 0.06)
+	tw.tween_property(rival_sprite, "position:x", rival_base_pos.x + 15.0, 0.06)
+	tw.parallel().tween_property(rival_sprite, "rotation_degrees", 3.5, 0.06)
+	tw.tween_property(rival_sprite, "position:x", rival_base_pos.x - 9.0, 0.06)
+	tw.parallel().tween_property(rival_sprite, "rotation_degrees", -1.8, 0.06)
+	tw.tween_property(rival_sprite, "position:x", rival_base_pos.x, 0.09)
+	tw.parallel().tween_property(rival_sprite, "rotation_degrees", 0.0, 0.09)
+	tw.parallel().tween_property(rival_sprite, "modulate", base_tint, 0.18)
+	tw.tween_callback(func(): _rival_anim_busy = false)
+
+
+func _rival_laugh() -> void:
+	if not rival_sprite.visible:
+		return
+	_rival_anim_busy = true
+	rival_sprite.pivot_offset = rival_sprite.size * 0.5
+	_set_rival_pose("wink", 1.25)
+	var base_tint: Color = _rival().get("tint", Color(1, 1, 1))
+	var tw: Tween = create_tween()
+	for i in range(3):
+		tw.tween_property(rival_sprite, "position:y", rival_base_pos.y - 12.0, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(rival_sprite, "rotation_degrees", 3.2 if i % 2 == 0 else -3.2, 0.08)
+		tw.parallel().tween_property(rival_sprite, "scale", Vector2(1.06, 0.96), 0.08)
+		tw.tween_property(rival_sprite, "position:y", rival_base_pos.y + 4.0, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(rival_sprite, "scale", Vector2(0.98, 1.03), 0.09)
+	tw.tween_property(rival_sprite, "position", rival_base_pos, 0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(rival_sprite, "rotation_degrees", 0.0, 0.14)
+	tw.parallel().tween_property(rival_sprite, "scale", Vector2.ONE, 0.14)
+	tw.parallel().tween_property(rival_sprite, "modulate", base_tint, 0.14)
+	tw.tween_callback(func(): _rival_anim_busy = false)
 
 func _shake_table(strength: float = 6.0) -> void:
 	var orig: Vector2 = stage_root.position
@@ -916,6 +982,97 @@ func _shake_table(strength: float = 6.0) -> void:
 	tw.tween_property(stage_root, "position", orig + Vector2(strength, strength * 0.7), 0.04)
 	tw.tween_property(stage_root, "position", orig + Vector2(-strength * 0.8, -strength * 0.4), 0.04)
 	tw.tween_property(stage_root, "position", orig, 0.06)
+
+func _table_slam(strength: float = 1.0) -> void:
+	if _fx_slam_tex == null and ResourceLoader.exists("res://assets/layers/fx_slam_ring.png"):
+		_fx_slam_tex = load("res://assets/layers/fx_slam_ring.png")
+	_shake_table(9.5 * strength)
+	if stage_root != null:
+		stage_root.pivot_offset = Vector2(vw * 0.5, vh * 0.5)
+		var ztw: Tween = create_tween()
+		ztw.tween_property(stage_root, "scale", Vector2(1.0 + 0.028 * strength, 1.0 + 0.028 * strength), 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		ztw.tween_property(stage_root, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if _fx_slam_tex != null and table_layer != null:
+		var ring: TextureRect = TextureRect.new()
+		ring.texture = _fx_slam_tex
+		ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ring.size = Vector2(300.0, 300.0)
+		ring.pivot_offset = ring.size * 0.5
+		ring.position = Vector2(vw * 0.5 - 150.0, table_top + 10.0)
+		ring.scale = Vector2(0.28, 0.18)
+		ring.modulate = Color(1.0, 0.88, 0.65, 0.92)
+		ring.mouse_filter = MOUSE_FILTER_IGNORE
+		table_layer.add_child(ring)
+		var rtw: Tween = create_tween().set_parallel(true)
+		rtw.tween_property(ring, "scale", Vector2(1.55 * strength, 0.92 * strength), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		rtw.tween_property(ring, "modulate:a", 0.0, 0.34).set_ease(Tween.EASE_IN)
+		rtw.chain().tween_callback(func(): ring.queue_free())
+
+func _reveal_rival_cards(header_text: String, duration: float = 2.4) -> void:
+	_reveal_id += 1
+	var my_rid: int = _reveal_id
+	if _reveal_overlay != null and is_instance_valid(_reveal_overlay):
+		_reveal_overlay.queue_free()
+	_reveal_overlay = PanelContainer.new()
+	_reveal_overlay.mouse_filter = MOUSE_FILTER_IGNORE
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.05, 0.04, 0.92)
+	st.border_color = Color(0.86, 0.64, 0.28, 0.95)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(12)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 10
+	st.content_margin_bottom = 12
+	_reveal_overlay.add_theme_stylebox_override("panel", st)
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	vb.mouse_filter = MOUSE_FILTER_IGNORE
+	_reveal_overlay.add_child(vb)
+	var lbl: Label = Label.new()
+	lbl.text = header_text
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.48))
+	lbl.add_theme_font_size_override("font_size", 19)
+	lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	vb.add_child(lbl)
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 10)
+	hb.mouse_filter = MOUSE_FILTER_IGNORE
+	vb.add_child(hb)
+	var cards_to_show: Array = []
+	for c in r_played:
+		cards_to_show.append(c)
+	for c in r_hand:
+		cards_to_show.append(c)
+	for c in cards_to_show:
+		var cv: CardViewScript = CardViewScript.new()
+		cv.setup(c, true, false)
+		cv.custom_minimum_size = Vector2(92, 136)
+		cv.mouse_filter = MOUSE_FILTER_IGNORE
+		hb.add_child(cv)
+	var pw: float = maxf(320.0, float(cards_to_show.size()) * 104.0 + 36.0)
+	_reveal_overlay.position = Vector2((vw - pw) * 0.5, table_top + 220.0)
+	_reveal_overlay.size = Vector2(pw, 196.0)
+	_reveal_overlay.scale = Vector2(0.84, 0.84)
+	_reveal_overlay.pivot_offset = _reveal_overlay.size * 0.5
+	_reveal_overlay.modulate.a = 0.0
+	hud_layer.add_child(_reveal_overlay)
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(_reveal_overlay, "modulate:a", 1.0, 0.14)
+	tw.tween_property(_reveal_overlay, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	get_tree().create_timer(duration).timeout.connect(func():
+		if my_rid == _reveal_id and _reveal_overlay != null and is_instance_valid(_reveal_overlay):
+			var ftw: Tween = create_tween()
+			ftw.tween_property(_reveal_overlay, "modulate:a", 0.0, 0.25)
+			ftw.tween_callback(func():
+				if my_rid == _reveal_id and _reveal_overlay != null and is_instance_valid(_reveal_overlay):
+					_reveal_overlay.queue_free()
+					_reveal_overlay = null
+			)
+	)
 
 func _hand_kick() -> void:
 	var tw: Tween = create_tween()
@@ -1637,9 +1794,10 @@ func _deal_rival_card(idx: int) -> void:
 	tw.tween_property(cv, "rotation_degrees", rots[idx], 0.30)
 	tw.tween_property(cv, "scale", Vector2(1.0, 1.0), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-func _drama(text: String, voice_key: String, speaker_is_rival: bool = false) -> void:
+func _drama(text: String, voice_key: String, speaker_is_rival: bool = false, play_voice: bool = true) -> void:
 	var is_r: bool = speaker_is_rival
-	AudioManager.play_voice(voice_key, -1.0 if speaker_is_rival else 1.0)
+	if play_voice:
+		AudioManager.play_voice(voice_key, -1.0 if speaker_is_rival else 1.0)
 	if is_r:
 		_set_rival_pose("shout", 1.18)
 		_rival_lean_in()
@@ -1892,8 +2050,9 @@ func _rival_play_card() -> void:
 	var slot_x: float = (vw * 0.5 - 198.0) + (r_played.size() - 1) * 132.0
 	var slot_y: float = table_top + 28.0
 
-	_set_rival_pose("play", 0.65)
-	_rival_lean_in()
+	var is_bomb: bool = TrucoRules.truco_power(data) >= 11
+	_set_rival_pose("shout" if is_bomb else "play", 0.78 if is_bomb else 0.65)
+	_rival_lean_in(is_bomb)
 	AudioManager.play_card_snap()
 
 	var tw: Tween = create_tween().set_parallel(true)
@@ -2055,8 +2214,10 @@ func _rival_respond_envido(last_call: String) -> void:
 		busy = false
 		envido_done = true
 		flor_done = true
-		_drama("¡FLOR!", "voz_flor", true)
-		_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "flor", TrucoQuotesScript.FLORES), 4.0)
+		var f_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "flor", TrucoQuotesScript.FLORES)
+		var f_has: bool = AudioManager.play_quote(_rival_voice_id(), f_quote) > 0.0
+		_drama("¡FLOR!", "voz_flor", true, not f_has)
+		_show_dialogue_text_only(f_quote, 4.0)
 		_add_points("rival", 3)
 		_render_dock()
 		return
@@ -2070,44 +2231,38 @@ func _rival_respond_envido(last_call: String) -> void:
 	var style: String = str(rv["style"])
 	var susp: float = _player_suspicion()
 
-	# JUGADA MAESTRA: si a la IA le falta poco (ej. 1 punto) y la Falta Envido cuesta
-	# MENOS que el envido común que se está jugando, ¡le canta FALTA ENVIDO para ver
-	# tus puntos y arriesgar solo 1 punto en vez de 2 (o más)!
-	if _can_raise_envido("FALTA") and falta_cost < envido_accept and r_need <= 2:
-		envido_stack.append("FALTA")
-		envido_reject = maxi(1, envido_accept)
-		envido_accept = falta_cost
-		pending = {"type": "envido", "by": "rival", "call": "FALTA"}
-		busy = false
-		_drama("¡FALTA ENVIDO!", "voz_falta", true)
-		_show_dialogue("A %s le falta poco... arriesga %d punto(s) por ver tus cartas." % [str(rv["name"]), falta_cost], 3.4)
-		_render_dock()
-		return
-
-	# Si es muy envidero (Payador) y tiene buen tanto, puede subir a Real Envido
-	if _can_raise_envido("REAL") and re >= 29 and style == "envidero" and randf() < 0.55:
-		envido_stack.append("REAL")
-		envido_reject = maxi(1, envido_accept)
-		envido_accept += 3
-		pending = {"type": "envido", "by": "rival", "call": "REAL"}
-		busy = false
-		_drama("¡REAL ENVIDO!", "voz_real", true)
-		_render_dock()
-		return
-
-	# Decisión normal con sospecha de bluff
+	var p_need: int = tgt - p_score
 	var known_e: Array = cards_seen.duplicate()
 	for c in r_hand:
 		known_e.append(c)
 	var unseen_e: Array = TrucoAIScript.build_unseen_deck(known_e)
-	var win_p: float = TrucoAIScript.envido_win_prob(re, r_hand, unseen_e, not mano_is_player, TrucoRules, 120)
-	var ev_thresh: float = 0.50 if last_call == "FALTA" else 0.42
-	if style == "envidero":
-		ev_thresh -= 0.06
-	if susp > 0.20:
-		ev_thresh -= 0.08
-	var ok: bool = win_p >= ev_thresh or (win_p >= 0.30 and randf() < bluff + susp * 0.35)
-	if ok:
+	var p_fold_rate: float = clampf(float(p_folds) / maxf(1.0, float(p_folds + maxi(1, p_envido_calls + p_truco_calls))), 0.0, 1.0)
+	var ev_action: String = TrucoAIScript.envido_ev_decision(
+		re, r_hand, unseen_e, not mano_is_player,
+		_can_raise_envido("ENVIDO"), _can_raise_envido("REAL"), _can_raise_envido("FALTA"),
+		envido_accept, envido_reject, falta_cost, r_need, p_need,
+		style, bluff, susp, p_fold_rate, TrucoRules
+	)
+	if ev_action == "ENVIDO" or ev_action == "REAL" or ev_action == "FALTA":
+		envido_stack.append(ev_action)
+		envido_reject = maxi(1, envido_accept)
+		if ev_action == "ENVIDO":
+			envido_accept += 2
+		elif ev_action == "REAL":
+			envido_accept += 3
+		else:
+			envido_accept = falta_cost
+		pending = {"type": "envido", "by": "rival", "call": ev_action}
+		busy = false
+		var ev_label: String = "¡ENVIDO!" if ev_action == "ENVIDO" else ("¡REAL ENVIDO!" if ev_action == "REAL" else "¡FALTA ENVIDO!")
+		var ev_vkey: String = "voz_envido" if ev_action == "ENVIDO" else ("voz_real" if ev_action == "REAL" else "voz_falta")
+		var ev_q: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "envido", TrucoQuotesScript.ENVIDOS)
+		var ev_has: bool = AudioManager.play_quote(_rival_voice_id(), ev_q) > 0.0
+		_drama(ev_label, ev_vkey, true, not ev_has)
+		_show_dialogue_text_only(ev_q, 4.0)
+		_render_dock()
+		return
+	elif ev_action == "CALL":
 		_drama("¡QUIERO!", "voz_quiero", true)
 		get_tree().create_timer(0.95).timeout.connect(func():
 			_resolve_envido(true)
@@ -2132,12 +2287,13 @@ func _resolve_contraflor(accept: bool) -> void:
 		var rf: int = TrucoRules.calc_flor(r_hand)
 		var w: String = "player" if pf > rf else ("rival" if rf > pf else ("player" if mano_is_player else "rival"))
 		_show_envido_card(pf, rf, w, 6)
+		_reveal_rival_cards("FLOR DEL RIVAL: %d" % rf, 2.6)
 		var tgt_cf: int = int(_rival()["target"])
 		var ends_cf: bool = ((w == "player" and p_score + 6 >= tgt_cf) or (w == "rival" and r_score + 6 >= tgt_cf))
 		if ends_cf:
 			busy = true
 			_render_dock()
-			get_tree().create_timer(2.0).timeout.connect(func():
+			get_tree().create_timer(2.7).timeout.connect(func():
 				busy = false
 				_add_points(w, 6)
 			)
@@ -2170,12 +2326,13 @@ func _resolve_envido(accepted: bool) -> void:
 		if w == "player" and caller == "player":
 			p_envido_wins += 1
 		_show_envido_card(pe, re, w, envido_accept)
+		_reveal_rival_cards("ENVIDO DEL RIVAL: %d" % re, 2.6)
 		var tgt_e: int = int(_rival()["target"])
 		var ends_e: bool = ((w == "player" and p_score + envido_accept >= tgt_e) or (w == "rival" and r_score + envido_accept >= tgt_e))
 		if ends_e:
 			busy = true
 			_render_dock()
-			get_tree().create_timer(2.0).timeout.connect(func():
+			get_tree().create_timer(2.7).timeout.connect(func():
 				busy = false
 				_add_points(w, envido_accept)
 			)
@@ -2216,45 +2373,108 @@ func _rival_respond_truco(lvl: int) -> void:
 	var susp: float = _player_suspicion()
 	var bluff: float = float(rv["bluff"])
 	var agg: float = float(rv["agg"])
+	var tgt: int = int(rv["target"])
 	var won_first: bool = baza_results.size() >= 1 and baza_results[0] == "rival"
+	var lost_first: bool = baza_results.size() >= 1 and baza_results[0] == "player"
+	var style_now: String = str(rv.get("style", "conservador"))
+	var is_last_baza: bool = (r_hand.size() <= 1 or baza_results.size() >= 2)
+	var guaranteed: bool = TrucoAIScript.is_guaranteed_win(r_hand, p_played, r_played, baza_results, cards_seen, mano_is_player, TrucoRules)
+
+	# Lectura exacta de la mesa: si el jugador ya tiró carta en esta baza
+	var dead_hand: bool = false
+	var best_r_pw: int = -1
+	for c in r_hand:
+		best_r_pw = maxi(best_r_pw, TrucoRules.truco_power(c))
+	if p_played.size() > r_played.size() and not r_hand.is_empty():
+		var shown_pw: int = TrucoRules.truco_power(p_played.back())
+		var tie_wins_me: bool = (won_first or (baza_results.size() == 2 and not mano_is_player))
+		if best_r_pw < shown_pw or (best_r_pw == shown_pw and not tie_wins_me and (lost_first or is_last_baza)):
+			if is_last_baza or (lost_first and r_hand.size() <= 2):
+				dead_hand = true
+
+	# Percentil real de la mejor carta restante contra el mazo no visto
+	var known_now: Array = cards_seen.duplicate()
+	for c in r_hand:
+		known_now.append(c)
+	var unseen_now: Array = TrucoAIScript.build_unseen_deck(known_now)
+	var top_pct: float = 0.0
+	if not r_hand.is_empty():
+		for c in r_hand:
+			top_pct = maxf(top_pct, TrucoAIScript.card_percentile(c, unseen_now, TrucoRules))
+
+	# En mano muerta visible (no puede ni empatar la carta ya puesta), nunca pagar "QUIERO" gratis
+	if dead_hand and not guaranteed:
+		pending.clear()
+		busy = false
+		_rival_recoil()
+		_drama("NO QUIERO", "voz_noquiero", true)
+		_finish_hand("player", maxi(1, lvl))
+		return
 
 	# Ajustar umbral según personalidad, sospecha de mentira y ventaja de primera baza
-	var style_now: String = str(rv.get("style", "conservador"))
-	var threshold: float = 0.44 + (lvl - 1) * 0.14 - susp * 0.25 - bluff * 0.20
+	var threshold: float = 0.44 + (lvl - 1) * 0.14 - susp * 0.22 - bluff * 0.14
 	if style_now == "conservador":
-		threshold += 0.08 # Pulpero: prudente y difícil de arrastrar
+		threshold += 0.08
 	elif style_now == "tramposo":
-		threshold -= 0.10 # Mandinga: se confía y paga aunque no le sobre nada
+		threshold -= 0.06
 	elif style_now == "calculador":
-		threshold += 0.04 - susp * 0.12 # El Tata: frío, castiga los faroles
+		threshold += 0.05 - susp * 0.10
 	elif style_now == "matrero":
-		threshold -= randf_range(-0.08, 0.14) # Matrero: impredecible
+		threshold -= randf_range(-0.06, 0.10)
 	if won_first:
-		threshold -= 0.12
+		threshold -= 0.14
+	elif lost_first:
+		threshold += 0.10
+	if is_last_baza and p_played.size() <= r_played.size():
+		# Usar la fuerza real de la última carta, no el promedio
+		str_val = top_pct
 
-	# ¿Te retruca?
-	if lvl < 3 and (str_val >= 0.72 or (won_first and str_val >= 0.56 and randf() < agg * 0.65)):
+	# ¿Te retruca con carta fuerte o ganando garantizado?
+	if (guaranteed or str_val >= 0.72 or (won_first and str_val >= 0.56 and randf() < agg * 0.65)) and lvl < 3:
 		var nxt: int = lvl + 1
 		truco_level = lvl
 		truco_owner = "rival"
 		pending = {"type": "truco", "by": "rival", "level": nxt}
 		busy = false
-		_drama("¡RETRUCO!" if nxt == 2 else "¡VALE CUATRO!", "voz_retruco" if nxt == 2 else "voz_vale4", true)
+		var r_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "retruco", TrucoQuotesScript.RETRUCOS) if nxt == 2 else TrucoQuotesScript.pick_for(_rival_voice_id(), "vale4", TrucoQuotesScript.VALE4)
+		var r_vkey: String = "voz_retruco" if nxt == 2 else "voz_vale4"
+		var r_has: bool = AudioManager.play_quote(_rival_voice_id(), r_quote) > 0.0
+		_drama("¡RETRUCO!" if nxt == 2 else "¡VALE CUATRO!", r_vkey, true, not r_has)
+		_show_dialogue_text_only(r_quote, 4.2)
 		_render_dock()
 		return
 
-	var guaranteed: bool = TrucoAIScript.is_guaranteed_win(r_hand, p_played, r_played, baza_results, cards_seen, mano_is_player, TrucoRules)
-	if guaranteed and lvl < 3:
-		var gnxt: int = lvl + 1
-		truco_level = lvl
-		truco_owner = "rival"
-		pending = {"type": "truco", "by": "rival", "level": gnxt}
+	# Farol picante de retruco en la última baza si tiene basura (en vez de aceptar como sonso con un 4)
+	if is_last_baza and not guaranteed and p_played.size() <= r_played.size() and top_pct < 0.28 and lvl < 3:
+		var safe_to_bluff: bool = (p_score + maxi(1, lvl + 1) < tgt)
+		var bluff_chance: float = bluff * 0.42 + susp * 0.22
+		if style_now == "matrero" or style_now == "tramposo":
+			bluff_chance += 0.14
+		elif style_now == "conservador":
+			bluff_chance *= 0.4
+		if safe_to_bluff and randf() < bluff_chance:
+			var bnxt: int = lvl + 1
+			truco_level = lvl
+			truco_owner = "rival"
+			pending = {"type": "truco", "by": "rival", "level": bnxt}
+			busy = false
+			var b_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "retruco", TrucoQuotesScript.RETRUCOS) if bnxt == 2 else TrucoQuotesScript.pick_for(_rival_voice_id(), "vale4", TrucoQuotesScript.VALE4)
+			var b_vkey: String = "voz_retruco" if bnxt == 2 else "voz_vale4"
+			var b_has: bool = AudioManager.play_quote(_rival_voice_id(), b_quote) > 0.0
+			_drama("¡RETRUCO!" if bnxt == 2 else "¡VALE CUATRO!", b_vkey, true, not b_has)
+			_show_dialogue_text_only(b_quote, 4.2)
+			_render_dock()
+			return
+		# Si no se anima a correrte mintiendo con basura, se va al mazo con dignidad
+		pending.clear()
 		busy = false
-		_drama("¡RETRUCO!" if gnxt == 2 else "¡VALE CUATRO!", "voz_retruco" if gnxt == 2 else "voz_vale4", true)
-		_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "retruco", TrucoQuotesScript.RETRUCOS), 4.0)
-		_render_dock()
+		_rival_recoil()
+		_drama("NO QUIERO", "voz_noquiero", true)
+		_finish_hand("player", maxi(1, lvl))
 		return
-	var accept: bool = guaranteed or str_val >= threshold or randf() < (bluff * 0.5 + susp * 0.35)
+
+	# Solo paga "QUIERO" si tiene cartas reales o una sospecha muy fuerte con carta media
+	var accept: bool = guaranteed or str_val >= threshold or (str_val >= 0.36 and randf() < (bluff * 0.28 + susp * 0.32))
 	if accept:
 		truco_level = lvl
 		truco_owner = "rival"
@@ -2311,11 +2531,23 @@ func _rival_act() -> void:
 	if not flor_done and not envido_done and p_played.is_empty() and r_played.is_empty() and TrucoRules.has_flor(r_hand):
 		flor_done = true
 		envido_done = true
-		_drama("¡FLOR!", "voz_flor", true)
-		_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "flor", TrucoQuotesScript.FLORES), 4.0)
+		var f_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "flor", TrucoQuotesScript.FLORES)
+		var f_has: bool = AudioManager.play_quote(_rival_voice_id(), f_quote) > 0.0
+		_drama("¡FLOR!", "voz_flor", true, not f_has)
+		_show_dialogue_text_only(f_quote, 4.0)
 		if TrucoRules.has_flor(p_hand):
 			pending = {"type": "contraflor", "by": "rival"}
 			_render_dock()
+			return
+		var r_flor_pts: int = TrucoRules.calc_flor(r_hand)
+		_reveal_rival_cards("FLOR DEL RIVAL: %d" % r_flor_pts, 2.5)
+		if r_score + 3 >= tgt:
+			busy = true
+			_render_dock()
+			get_tree().create_timer(2.6).timeout.connect(func():
+				busy = false
+				_add_points("rival", 3)
+			)
 			return
 		_add_points("rival", 3)
 		if hand_over:
@@ -2329,8 +2561,10 @@ func _rival_act() -> void:
 			envido_accept = 2
 			envido_reject = 1
 			pending = {"type": "envido", "by": "rival", "call": "ENVIDO"}
-			_drama("¡ENVIDO!", "voz_envido", true)
-			_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "envido", TrucoQuotesScript.ENVIDOS), 4.2)
+			var e_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "envido", TrucoQuotesScript.ENVIDOS)
+			var e_has: bool = AudioManager.play_quote(_rival_voice_id(), e_quote) > 0.0
+			_drama("¡ENVIDO!", "voz_envido", true, not e_has)
+			_show_dialogue_text_only(e_quote, 4.2)
 			_render_dock()
 			return
 		elif re >= 23 and (style == "envidero" or randf() < bluff * 0.65):
@@ -2338,8 +2572,10 @@ func _rival_act() -> void:
 			envido_accept = 2
 			envido_reject = 1
 			pending = {"type": "envido", "by": "rival", "call": "ENVIDO"}
-			_drama("¡ENVIDO!", "voz_envido", true)
-			_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "envido", TrucoQuotesScript.ENVIDOS), 4.2)
+			var e_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "envido", TrucoQuotesScript.ENVIDOS)
+			var e_has: bool = AudioManager.play_quote(_rival_voice_id(), e_quote) > 0.0
+			_drama("¡ENVIDO!", "voz_envido", true, not e_has)
+			_show_dialogue_text_only(e_quote, 4.2)
 			_render_dock()
 			return
 
@@ -2351,8 +2587,10 @@ func _rival_act() -> void:
 		var nxt: int = truco_level + 1
 		pending = {"type": "truco", "by": "rival", "level": nxt}
 		var t_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "truco", TrucoQuotesScript.TRUCOS) if nxt == 1 else (TrucoQuotesScript.pick_for(_rival_voice_id(), "retruco", TrucoQuotesScript.RETRUCOS) if nxt == 2 else TrucoQuotesScript.pick_for(_rival_voice_id(), "vale4", TrucoQuotesScript.VALE4))
-		_drama("¡TRUCO!" if nxt == 1 else ("¡RETRUCO!" if nxt == 2 else "¡VALE CUATRO!"), "voz_truco" if nxt == 1 else ("voz_retruco" if nxt == 2 else "voz_vale4"), true)
-		_show_dialogue(t_quote, 4.4)
+		var t_vkey: String = "voz_truco" if nxt == 1 else ("voz_retruco" if nxt == 2 else "voz_vale4")
+		var t_has: bool = AudioManager.play_quote(_rival_voice_id(), t_quote) > 0.0
+		_drama("¡TRUCO!" if nxt == 1 else ("¡RETRUCO!" if nxt == 2 else "¡VALE CUATRO!"), t_vkey, true, not t_has)
+		_show_dialogue_text_only(t_quote, 4.4)
 		_render_dock()
 		return
 	_rival_play_card()
@@ -2382,6 +2620,10 @@ func _finish_hand(winner: String, pts: int) -> void:
 	hand_over = true
 	idle_timer.stop()
 	mano_is_player = not mano_is_player
+	if winner == "rival":
+		_rival_laugh()
+	else:
+		_rival_recoil()
 	var w_msg: String = "Ganaste la mano (+%d)" % final_pts if winner == "player" else "Ganó %s (+%d)" % [str(_rival()["name"]), final_pts]
 	_show_dialogue(w_msg, 1.55)
 	_add_points(winner, final_pts)

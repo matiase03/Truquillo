@@ -258,3 +258,82 @@ static func is_guaranteed_win(r_hand: Array, p_played: Array, r_played: Array, b
 		if str(baza_results[0]) == "rival" or str(baza_results[0]) == "tie" or baza_results.size() == 2:
 			return true
 	return false
+
+
+# Motor EV + Monte Carlo (240 manos simuladas) para decisiones óptimas de Envido / Real / Falta
+static func envido_ev_decision(
+	re: int,
+	r_hand: Array,
+	unseen: Array,
+	i_am_mano: bool,
+	can_envido: bool,
+	can_real: bool,
+	can_falta: bool,
+	envido_accept: int,
+	envido_reject: int,
+	falta_cost: int,
+	r_need: int,
+	p_need: int,
+	style: String,
+	bluff: float,
+	susp: float,
+	p_fold_rate: float,
+	rules: Node
+) -> String:
+	var win_p: float = envido_win_prob(re, r_hand, unseen, i_am_mano, rules, 240)
+	# Ajuste por lectura del rival (si miente mucho, nuestra probabilidad real sube)
+	var adj_p: float = clampf(win_p + susp * 0.14, 0.02, 0.98)
+	var ev_fold: float = -float(maxi(1, envido_reject))
+	var ev_call: float = adj_p * float(envido_accept) - (1.0 - adj_p) * float(envido_accept)
+
+	# Jugada maestra: si Falta cuesta menos que el envido actual y me falta poco, siempre presionar
+	if can_falta and falta_cost < envido_accept and r_need <= 2:
+		return "FALTA"
+
+	# Estimar fold equity del jugador cuando le subimos el envido
+	var fe: float = clampf(0.18 + p_fold_rate * 0.35, 0.12, 0.52)
+
+	var best_action: String = "CALL" if ev_call >= ev_fold else "FOLD"
+	var best_ev: float = maxf(ev_call, ev_fold)
+
+	# Evaluar subir a ENVIDO (+2)
+	if can_envido and p_need > envido_accept + 2:
+		var new_acc: float = float(envido_accept + 2)
+		var win_on_call: float = adj_p * 0.85
+		var ev_raise: float = fe * float(maxi(1, envido_accept)) + (1.0 - fe) * (win_on_call * new_acc - (1.0 - win_on_call) * new_acc)
+		if style == "envidero":
+			ev_raise += 0.35
+		elif style == "conservador":
+			ev_raise -= 0.25
+		if re >= 27 and ev_raise > best_ev:
+			best_ev = ev_raise
+			best_action = "ENVIDO"
+
+	# Evaluar subir a REAL ENVIDO (+3)
+	if can_real and p_need > envido_accept + 3:
+		var r_acc: float = float(envido_accept + 3)
+		var r_win: float = adj_p * 0.80
+		var r_fe: float = clampf(fe + 0.10, 0.18, 0.60)
+		var ev_real: float = r_fe * float(maxi(1, envido_accept)) + (1.0 - r_fe) * (r_win * r_acc - (1.0 - r_win) * r_acc)
+		if style == "envidero":
+			ev_real += 0.45
+		elif style == "calculador" and re < 29:
+			ev_real -= 0.40
+		if re >= 28 and ev_real > best_ev:
+			best_ev = ev_real
+			best_action = "REAL"
+
+	# Evaluar FALTA ENVIDO con tanto altísimo (31-33) o desesperación matemática
+	if can_falta:
+		var f_acc: float = float(falta_cost)
+		var f_fe: float = clampf(fe + 0.22, 0.25, 0.72)
+		var ev_falta: float = f_fe * float(maxi(1, envido_accept)) + (1.0 - f_fe) * (adj_p * f_acc - (1.0 - adj_p) * f_acc)
+		if (re >= 31 or (p_need <= 3 and r_need >= 8 and re >= 28)) and ev_falta > best_ev:
+			best_ev = ev_falta
+			best_action = "FALTA"
+
+	# Personalidad picante: si está muy parejo y es matrero/tramposo con sospecha alta, puede pagar
+	if best_action == "FOLD" and adj_p >= 0.42 and (ev_call > ev_fold - 0.65) and randf() < bluff * 0.35:
+		best_action = "CALL"
+
+	return best_action

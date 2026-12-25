@@ -193,14 +193,17 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 			"¿Ves mi tropa en el cruce? Ninguna hace ruido... ¡TRUCO!",
 			"El camino al Payador se paga con coraje. ¡TRUCO, forastero!",
 			"La tropa cruza el río esta noche o no cruza. ¡TRUCO!",
+			"Con esta tropa no hay vado que me frene. ¡TRUCO!",
 		],
 		"retruco": [
 			"A los arreos bravos no se los frena con palabras. ¡Quiero RETRUCO!",
 			"No me asusta ni la tormenta seca. ¡Quiero RETRUCO!",
+			"Ya pasé peores tormentas en campo abierto. ¡Quiero RETRUCO!",
 		],
 		"envido": [
 			"En la huella larga aprendí a contar bien. ¡ENVIDO!",
 			"Conté cada cabeza bajo la lluvia. ¡ENVIDO!",
+			"No se pierde ni un novillo bajo mi mirada. ¡ENVIDO!",
 		],
 		"win": [
 			"Seguimos la huella, que todavía falta camino.",
@@ -219,12 +222,15 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 		"match_point": [
 			"Un tanto más y te quedás vagando en este cruce conmigo.",
 			"Ya casi terminamos este arreo, forastero.",
+			"Ya se cierra el corral y quedaste afuera, paisano.",
 		],
 		"vale4": [
 			"¡A todo galope por el cruce! ¡VALE CUATRO!",
+			"¡Arre, tropa, que esta noche llegamos al corral! ¡VALE CUATRO!",
 		],
 		"flor": [
 			"Tres reses del mismo pelo en mi corral. ¡FLOR!",
+			"Tres luceros del mismo rumbo me alumbran el paso. ¡FLOR!",
 		],
 		"low_win": [
 			"Con un ternero flaco también se llega al pueblo.",
@@ -243,14 +249,17 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 			"Seguí el rastro en tus ojos... ya sé qué carta escondés. ¡TRUCO!",
 			"En la oscuridad no se me escapa ni un suspiro. ¡TRUCO!",
 			"Ni te molestes en tapar esa carta, ya le vi el filo. ¡TRUCO!",
+			"Dejaste olor a miedo en toda la mesa. ¡TRUCO!",
 		],
 		"retruco": [
 			"Pisaste en falso, paisano. ¡Quiero RETRUCO!",
 			"Pisaste el lazo justo donde te esperaba. ¡Quiero RETRUCO!",
+			"Te vi dudar antes de tocar el mazo. ¡Quiero RETRUCO!",
 		],
 		"envido": [
 			"El viento me trajo tu puntaje. ¡ENVIDO!",
 			"La huella del pulgar siempre delata el tanto. ¡ENVIDO!",
+			"La brisa me trajo la cuenta exacta. ¡ENVIDO!",
 		],
 		"win": [
 			"Otro paso más cerca de tu final.",
@@ -269,12 +278,15 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 		"match_point": [
 			"Un paso más y te dejo perdido entre los talas.",
 			"Ya te acorralé contra el barranco, forastero.",
+			"La caza termina en esta carta, forastero.",
 		],
 		"vale4": [
 			"¡Te tengo rodeado! ¡VALE CUATRO!",
+			"¡Se acabó la huella, no tenés salida! ¡VALE CUATRO!",
 		],
 		"flor": [
 			"Tres huellas idénticas en el barro. ¡FLOR!",
+			"Tres señales claras en el sendero. ¡FLOR!",
 		],
 		"low_win": [
 			"A veces la pisada más chica engaña al más vivo.",
@@ -293,14 +305,17 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 			"¡Je, je! ¿Querés pasar a la cueva? Pagá el peaje... ¡TRUCO!",
 			"¡Se quema el mazo, paisano! ¡TRUCO!",
 			"¡Se te van a derretir las patas! ¡TRUCO, salame!",
+			"¡Agarrá el mate frío porque acá se pudre todo! ¡TRUCO!",
 		],
 		"retruco": [
 			"¡Uy, qué bravucón! ¡Quiero RETRUCO y le pongo pimienta a la brasa!",
 			"¡Je, je! ¿Te animás al calor? ¡Quiero RETRUCO!",
+			"¡Uh, cómo me divierte verte transpirar! ¡Quiero RETRUCO!",
 		],
 		"envido": [
 			"A que tengo más calor en la mano que vos... ¡ENVIDO!",
 			"¡A que me salen brasas más grandes! ¡ENVIDO!",
+			"¡Con dos cartas calientes te quemo el tanto! ¡ENVIDO!",
 		],
 		"win": [
 			"¡Mandinga se va a cagar de risa cuando le cuente!",
@@ -319,12 +334,15 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 		"match_point": [
 			"¡Un puntito más y te tiro a las brasas de cabeza!",
 			"¡Ya preparo el carbón pa' tu bienvenida!",
+			"¡Un puntito más y te mandás de cabeza al horno!",
 		],
 		"vale4": [
 			"¡Arde la cueva entera! ¡VALE CUATRO, carajo!",
+			"¡Que se pudra la cueva y salten las chispas! ¡VALE CUATRO!",
 		],
 		"flor": [
 			"¡Tres chispas del mismo fogón! ¡FLOR!",
+			"¡Tres brasas encendidas en el bolsillo! ¡FLOR, salame!",
 		],
 		"low_win": [
 			"¡Je, je! Te bajé con una brasa chiquita, zonzo.",
@@ -343,14 +361,17 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 			"De acá no pasa nadie sin permiso del Patrón. ¡TRUCO!",
 			"Las órdenes del Tata se cumplen con sangre. ¡TRUCO!",
 			"En esta tranquera no entran los flojos. ¡TRUCO!",
+			"El Patrón no me paga para ser blando. ¡TRUCO!",
 		],
 		"retruco": [
 			"Con ese carácter no durás ni media jornada. ¡Quiero RETRUCO!",
 			"¿Me venís a levantar la voz en mi portón? ¡Quiero RETRUCO!",
+			"¡Conmigo no se discute la orden! ¡Quiero RETRUCO!",
 		],
 		"envido": [
 			"Mostrá lo que traés en las manos antes de pisar la tranquera. ¡ENVIDO!",
 			"Poné los papeles sobre la tabla, peón. ¡ENVIDO!",
+			"Mostrame si tenés crédito para cruzar. ¡ENVIDO!",
 		],
 		"win": [
 			"El portón sigue cerrado, forastero.",
@@ -369,12 +390,15 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 		"match_point": [
 			"Un tanto más y te pongo los grilletes en la tranquera.",
 			"Ya cierro el candado, forastero. No pasás.",
+			"Firmá la derrota y volvé al corral, peón.",
 		],
 		"vale4": [
 			"¡En nombre de la estancia entera, VALE CUATRO!",
+			"¡La estancia entera se defiende con sangre! ¡VALE CUATRO!",
 		],
 		"flor": [
 			"Tres marcas de hierro en mi mano. ¡FLOR!",
+			"Tres fierros calientes en mi mano. ¡FLOR!",
 		],
 		"low_win": [
 			"Con una espuela chica también te freno el paso.",
@@ -393,14 +417,17 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 			"Ni el cielo ni la tierra se salvan de mi sentencia. ¡TRUCO!",
 			"Inclinate ante la mesa, peón. ¡TRUCO en nombre de la estancia eterna!",
 			"No hay alambrado que te salve de mi mano. ¡TRUCO!",
+			"En esta estancia no se respira sin mi permiso. ¡TRUCO!",
 		],
 		"retruco": [
 			"¿Te creés igual al Patrón? ¡Quiero RETRUCO y te aplasto!",
 			"¿Alzaste la voz en mi casa? Quiero RETRUCO y aprendé cuál es tu lugar.",
+			"¿Todavía no entendés quién manda? ¡Quiero RETRUCO y te rompo!",
 		],
 		"envido": [
 			"El destino ya escribió mis tantos en oro. ¡ENVIDO!",
 			"Las cadenas de oro ya cuentan tus tantos. ¡ENVIDO!",
+			"Mis tierras y mis tantos no tienen límite. ¡ENVIDO!",
 		],
 		"win": [
 			"Tu lugar siempre estuvo bajo mis botas.",
@@ -419,12 +446,15 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 		"match_point": [
 			"Se acaba el motín, peón. Volvés a las cadenas.",
 			"Tu libertad muere en esta carta. Mirá cómo se cierra la tranquera.",
+			"Se terminó tu rebeldía, peón... bienvenido a tus cadenas.",
 		],
 		"vale4": [
 			"¡Insolente! Sentenciaste tu propio destino. ¡VALE CUATRO!",
+			"¡Arrodillate ante el dueño del cielo! ¡VALE CUATRO!",
 		],
 		"flor": [
 			"Tres sellos de oro en la mano del Patrón. ¡FLOR!",
+			"Tres estrellas negras brillan en mi mesa. ¡FLOR!",
 		],
 		"low_win": [
 			"Hasta una migaja de mi mesa basta para quebrarte.",
@@ -443,14 +473,17 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 			"Chist... Desde el alero te vi temblar. ¡TRUCO!",
 			"La noche tiene ojos grandes... y yo ya elegí tu carta. ¡TRUCO!",
 			"Desde el techo te vi esconder la sonrisa. ¡TRUCO!",
+			"Chist... ya te elegí la carta ganadora. ¡TRUCO!",
 		],
 		"retruco": [
 			"¿Querés entrar a la tapera con tan poco? ¡Quiero RETRUCO!",
 			"Qué pollito atrevido salió el forastero. ¡Quiero RETRUCO!",
+			"Qué valiente resultó el pichón de la noche. ¡Quiero RETRUCO!",
 		],
 		"envido": [
 			"Antes de que la Bruja te mire, cantame los tantos. ¡ENVIDO!",
 			"Mis ojos ven en la sombra lo que vos callás. ¡ENVIDO!",
+			"Desde la oscuridad cuento mejor que vos. ¡ENVIDO!",
 		],
 		"win": [
 			"La noche siempre mira mejor que el día.",
@@ -469,12 +502,15 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 		"match_point": [
 			"Un chillido más y ni llegás a golpear la puerta.",
 			"Un aleteo más y te saco del camino.",
+			"Se apaga el sendero y te quedás en lo oscuro.",
 		],
 		"vale4": [
 			"¡Te arranco las alas si aceptás! ¡VALE CUATRO!",
+			"¡Abrí las alas si te animás a volar! ¡VALE CUATRO!",
 		],
 		"flor": [
 			"Tres plumas negras del mismo alero. ¡FLOR!",
+			"Tres plumas de luna en mi nido. ¡FLOR!",
 		],
 		"low_win": [
 			"¡Chist! Con un suspiro te robé la baza.",
@@ -493,14 +529,17 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 			"¡Hic! No me mires el vaso que igual te gano. ¡TRUCO!",
 			"¿Creés que porque estoy chupado no veo las cartas? ¡TRUCO, carajo!",
 			"¡Me tomé la última y estoy filoso! ¡TRUCO!",
+			"¡Ya me tomé la del estribo y veo triple, así que agarrate! ¡TRUCO!",
 		],
 		"retruco": [
 			"Servime otra caña que esto se pone lindo: ¡Quiero RETRUCO!",
 			"¿A mí me vas a correr con la copa vacía? ¡Quiero RETRUCO!",
+			"¡No me sacás la botella ni a palo! ¡Quiero RETRUCO, carajo!",
 		],
 		"envido": [
 			"¡Envido! Por la primera copa y por la última que voy a tomar.",
 			"Si gano este envido, me dejás dormir en la mesa. ¡ENVIDO!",
+			"¡Envido! Que si gano me tomo hasta el fondo del barril.",
 		],
 		"win": [
 			"¡Otra copita que el forastero paga!",
@@ -519,12 +558,15 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 		"match_point": [
 			"Un tantito más y me pagás la vuelta entera, forastero.",
 			"¡Que me sirvan otra que ya te limpio el bolsillo!",
+			"¡Andá pidiendo el fiado pa' la vuelta que esta es mía!",
 		],
 		"vale4": [
 			"¡Hip! ¡Por la vuelta de la casa, VALE CUATRO!",
+			"¡A todo o nada, que mañana no laburo! ¡VALE CUATRO!",
 		],
 		"flor": [
 			"¡Hasta borracho me salió una FLOR de la puta madre!",
+			"¡Mirá qué trío de copas me tocó, hermano! ¡FLOR!",
 		],
 		"low_win": [
 			"¡Salud! Con un cuatro roñoso también se brinda.",
@@ -543,14 +585,17 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 			"El caldero ya hirvió tu suerte. ¡TRUCO!",
 			"El humo de la yerba me dijo tu mano... ¡TRUCO bajo la luna!",
 			"¿Escuchás la lechuza en el alero? Es tu suerte muriendo. ¡TRUCO!",
+			"El humo negro ya rodeó tu silla. ¡TRUCO, criatura!",
 		],
 		"retruco": [
 			"¡Qué dulce es verte caer en mi trampa! ¡Quiero RETRUCO!",
 			"¡Ay, pobre criatura! Quiero RETRUCO y te leo el destino en las cenizas.",
+			"¿Te creés más vivo que el fuego? ¡Quiero RETRUCO y te leo la suerte!",
 		],
 		"envido": [
 			"Tiré las cartas en la yerba antes de que llegaras. ¡ENVIDO!",
 			"Mis cartas ya estaban marcadas antes de que nacieras. ¡ENVIDO!",
+			"Tres velas me cantaron tu número antes de sentarte. ¡ENVIDO!",
 		],
 		"win": [
 			"El monte siempre cobra su tributo, criatura.",
@@ -569,12 +614,15 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 		"match_point": [
 			"Una respiración más y te guardo en un frasco junto a la ventana.",
 			"Un último soplo sobre la vela y quedás en la oscuridad.",
+			"Tu vela ya no da más... preparate para el frasco.",
 		],
 		"vale4": [
 			"¡Atrevido! Pongo mi sombra y mi tapera... ¡VALE CUATRO!",
+			"¡Que se quiebre el espejo y arda el monte! ¡VALE CUATRO!",
 		],
 		"flor": [
 			"Tres yerbas malditas del mismo monte. ¡FLOR!",
+			"Tres flores de ceniza me brotaron en el humo. ¡FLOR!",
 		],
 		"low_win": [
 			"Un hilo negro alcanza para atarte toda la noche.",
@@ -593,14 +641,17 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 			"Apostá el alma entera, cobarde. ¡TRUCO!",
 			"¡Truco, mortal! El contrato ya está firmado con tu propio sudor.",
 			"Huelemos a azufre y a miedo... ¡TRUCO en La Salamanca!",
+			"Qué lindo olor a desesperación hay en la cueva. ¡TRUCO!",
 		],
 		"retruco": [
 			"¡Qué divertido cuando creés que podés ganarme! ¡Quiero RETRUCO!",
 			"¿Te creés vivo por desafiar al diablo? ¡Quiero RETRUCO y me llevo tu sombra!",
+			"¡Adoro cuando el mortal se agranda antes de caer! ¡Quiero RETRUCO!",
 		],
 		"envido": [
 			"Las brasas me susurraron tu número. ¡ENVIDO!",
 			"En esta cueva hasta los tantos arden. ¡ENVIDO!",
+			"Apostemos tu orgullo contra mis brasas. ¡ENVIDO!",
 		],
 		"win": [
 			"Un poquito más de tu orgullo que me llevo al fuego.",
@@ -619,12 +670,15 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 		"match_point": [
 			"Firmá aquí abajo que ya es hora de cerrar el trato.",
 			"Un solo tanto y tu alma pasa a ser parte de mi colección.",
+			"El contrato ya está seco, mortal... entregame tu sombra.",
 		],
 		"vale4": [
 			"¡Así me gusta, que arda el infierno! ¡VALE CUATRO!",
+			"¡Que suene el bombo en el infierno entero! ¡VALE CUATRO, mortal!",
 		],
 		"flor": [
 			"Tres lenguas de fuego en mi mano. ¡FLOR!",
+			"¡Tres llamas negras en la mano del diablo! ¡FLOR!",
 		],
 		"low_win": [
 			"Hasta el hollín del infierno sirve para humillarte.",
@@ -643,14 +697,17 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 			"En esta noche sin luna mi copla vale doble. ¡TRUCO!",
 			"Con esta copla te ato y con mi carta te mato: ¡TRUCO junto al fogón!",
 			"Suena la prima y la bordona... ¡TRUCO te canto, alma solitaria!",
+			"Cuando calla la guitarra, hablan las tres cartas. ¡TRUCO!",
 		],
 		"retruco": [
 			"¿Así contestás a un canto viejo? ¡Quiero RETRUCO!",
 			"Afiná el oído que viene la respuesta: ¡Quiero RETRUCO en rima y en hueso!",
+			"Con esa rima flojita no me movés ni un pelo. ¡Quiero RETRUCO!",
 		],
 		"envido": [
 			"Tres décimas te debo y dos cartas te clavo. ¡ENVIDO!",
 			"Dos cartas del mismo palo, como verso que no erra: ¡ENVIDO bajo las estrellas!",
+			"Seis cuerdas tengo afinadas y un tanto que no falla. ¡ENVIDO!",
 		],
 		"win": [
 			"Esta copla la firmo con tu derrota, paisano.",
@@ -669,12 +726,15 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 		"match_point": [
 			"Termina la milonga y te quedás sin voz en la huella.",
 			"Un último acorde y tu nombre se pierde en la huella.",
+			"Se apaga el fogón y se cierra tu copla, viajero.",
 		],
 		"vale4": [
 			"¡Que ardan las seis cuerdas y que tiemble el fogón! ¡VALE CUATRO!",
+			"¡Que retumbe la noche entera en este cruce! ¡VALE CUATRO!",
 		],
 		"flor": [
 			"Tres rosas negras nacieron en mi guitarra. ¡FLOR!",
+			"Tres versos del mismo fuego me brotaron en la mano. ¡FLOR!",
 		],
 		"low_win": [
 			"A veces el silencio pesa más que el ancho de espada.",
@@ -693,14 +753,17 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 			"A ver si sos tan guapo como parecés. ¡TRUCO, cagón!",
 			"¡Truco, carajo! Y si no te gusta, arreglamos con el facón afuera.",
 			"Acá en el monte no hay ley ni patrón... ¡TRUCO y a bancársela!",
+			"En este monte mando yo y el que no aguanta se raja. ¡TRUCO, carajo!",
 		],
 		"retruco": [
 			"¡Qué ganas de cobrar que tengo! ¡Quiero RETRUCO!",
 			"¿Me quisiste apurar a mí? Quiero RETRUCO, pedazo de atrevido.",
+			"¿Te hacés el guapo? Te voy a dejar sin poncho y sin dientes. ¡Quiero RETRUCO!",
 		],
 		"envido": [
 			"A mí no me corrés con caras largas. ¡ENVIDO!",
 			"¡Envido! Que entre las sombras del tala siempre ligo bien.",
+			"A mí me sobran agallas y cartas. ¡ENVIDO, pelotudo!",
 		],
 		"win": [
 			"Aprendé a respetar al monte, gil de mierda.",
@@ -719,12 +782,15 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 		"match_point": [
 			"Ya te tengo en la mira... despedite de tu suerte.",
 			"Un punto más y te dejo mirando el cielo desde los pastos.",
+			"Rezale a quien quieras, que esta mano te entierro acá mismo.",
 		],
 		"vale4": [
 			"¡Todo o nada, carajo! ¡VALE CUATRO y que ruede la cabeza!",
+			"¡Si tenés huevos, firmame este VALE CUATRO ahora mismo!",
 		],
 		"flor": [
 			"¡Mirá qué belleza, pedazo de gil! ¡FLOR en el monte!",
+			"¡Comela doblada! ¡Tres del mismo palo en pleno monte, FLOR!",
 		],
 		"low_win": [
 			"¡Ja! Hasta una carta muerta te pone de rodillas.",
@@ -743,14 +809,17 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 			"Poné la plata sobre el roble y dejá de dar vueltas. ¡TRUCO!",
 			"¡Truco, paisano! Y si perdés, lavás los vasos hasta el amanecer.",
 			"Acá la casa nunca pierde, che... ¡TRUCO en el mostrador!",
+			"Ya guardé los vasos y saqué el facón del cajón. ¡TRUCO!",
 		],
 		"retruco": [
 			"¡Mirá qué picante salió el paisano! ¡Quiero RETRUCO!",
 			"¡Qué atrevido el forastero! Quiero RETRUCO y te anoto la deuda en la libreta.",
+			"Si perdés esta, te pongo a barrer la pulpería toda la semana. ¡Quiero RETRUCO!",
 		],
 		"envido": [
 			"Si perdés este envido, pagás el vino de toda la mesa. ¡ENVIDO!",
 			"¡Envido! Por la caña que te serví y el fiado que me debés.",
+			"A que tengo más puntos que botellas en mi estante. ¡ENVIDO!",
 		],
 		"win": [
 			"Acá el que reparte y el que cobra soy yo, muchacho.",
@@ -769,12 +838,15 @@ const EXCLUSIVE_QUOTES: Dictionary = {
 		"match_point": [
 			"Andá buscando las monedas que ya te cobro la última.",
 			"Un tantito más y te echo a patadas por la tranquera.",
+			"Último trago de la noche, paisano... hoy dormís afuera.",
 		],
 		"vale4": [
 			"¿Querés llevarte el barril entero? ¡VALE CUATRO, carajo!",
+			"¡La caja fuerte sobre el mostrador! ¡VALE CUATRO, forastero!",
 		],
 		"flor": [
 			"¡Tres del mismo palo como tres botellas llenas! ¡FLOR en la pulpería!",
+			"¡Brindemos por estas tres damas del mismo palo! ¡FLOR en el mostrador!",
 		],
 		"low_win": [
 			"Un cuatro mugriento bien puesto vale oro en este boliche.",
