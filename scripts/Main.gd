@@ -5,34 +5,42 @@ const RIVALS := [
 		"id": "pulpero", "chapter": "Capítulo I", "name": "El Pulpero", "title": "Pulpería del Bajo",
 		"target": 12, "reward": 5, "scene": "res://assets/scenes/scene_pulpero.jpg",
 		"bust": "res://assets/layers/rival_pulpero.png", "bg": "res://assets/layers/bg_pulperia.jpg",
+		"poses": {
+			"idle":  "res://assets/layers/rival_pulpero.png",
+			"wink":  "res://assets/layers/pulpero_wink.png",
+			"brows": "res://assets/layers/pulpero_brows.png",
+			"shout": "res://assets/layers/pulpero_shout.png",
+			"play":  "res://assets/layers/pulpero_play.png",
+			"angry": "res://assets/layers/pulpero_angry.png"
+		},
 		"story": "Antes de salir del pueblo pagás el derecho de piso con cartas.",
 		"stake": "En juego: Tu salvo-conducto y 5 oros.", "bluff": 0.22, "agg": 0.35
 	},
 	{
 		"id": "payador", "chapter": "Capítulo II", "name": "Payador Maldito", "title": "Cruce de las Ánimas",
 		"target": 15, "reward": 7, "scene": "res://assets/scenes/scene_payador.jpg",
-		"bust": "", "bg": "",
+		"bust": "", "bg": "", "poses": {},
 		"story": "Canta versos en la sombra para quebrarte la cabeza.",
 		"stake": "En juego: La senda hacia el monte.", "bluff": 0.34, "agg": 0.50
 	},
 	{
 		"id": "matrero", "chapter": "Capítulo III", "name": "Gaucho Matrero", "title": "Monte de Espinas",
 		"target": 15, "reward": 9, "scene": "res://assets/scenes/scene_matrero.jpg",
-		"bust": "", "bg": "",
+		"bust": "", "bg": "", "poses": {},
 		"story": "Ni cura ni comisario le manda. Respeta el cuero duro.",
 		"stake": "En juego: El paso a la cueva de Mandinga.", "bluff": 0.45, "agg": 0.68
 	},
 	{
 		"id": "mandinga", "chapter": "Capítulo IV", "name": "Mandinga", "title": "La Salamanca",
 		"target": 18, "reward": 12, "scene": "res://assets/scenes/scene_mandinga.jpg",
-		"bust": "", "bg": "",
+		"bust": "", "bg": "", "poses": {},
 		"story": "El Diablo se le plantó al Tata y perdió. Ganale para subir.",
 		"stake": "En juego: La llave negra del Cielo.", "bluff": 0.42, "agg": 0.78
 	},
 	{
 		"id": "tata", "chapter": "Capítulo V — Final", "name": "El Tata", "title": "Estancia del Cielo Negro",
 		"target": 24, "reward": 0, "scene": "res://assets/scenes/scene_tata.jpg",
-		"bust": "", "bg": "",
+		"bust": "", "bg": "", "poses": {},
 		"story": "El patrón eterno te espera con su aureola de hierro.",
 		"stake": "En juego: Tu libertad definitiva.", "bluff": 0.30, "agg": 0.85
 	}
@@ -61,7 +69,7 @@ var pending := {}
 var hand_over := false
 var busy := false
 
-# Layout coordinates computed dynamically for ANY phone aspect ratio (incl. Moto G72 20:9!)
+# Dynamic viewport dimensions (works on 9:16 and Moto G72 20:9!)
 var vw := 720.0
 var vh := 1280.0
 var table_top := 560.0
@@ -79,15 +87,17 @@ var table_group: Control
 var table_sprite: TextureRect
 var deck_node: Control
 var cards_layer: Control
-var rival_hand_slam: TextureRect
 var player_hand_fg: TextureRect
 var player_cards_layer: Control
+
+# Loaded pose textures cache for the active rival
+var pose_textures := {}
+var pose_reset_id := 0
 
 # HUD Nodes
 var hud_layer: Control
 var flash_rect: ColorRect
 var shout_label: Label
-var sena_label: Label
 var p_score_lbl: Label
 var r_score_lbl: Label
 var r_name_lbl: Label
@@ -103,12 +113,9 @@ var played_views: Array = []
 var idle_timer: Timer
 var sena_timer: Timer
 var taunt_idx := 0
-var breath_tw: Tween
 var anim_t := 0.0
 var rival_base_pos := Vector2.ZERO
-var rival_base_scale := Vector2.ONE
 var hand_base_pos := Vector2.ZERO
-var rival_hand_rest := Vector2.ZERO
 
 func _ready() -> void:
 	_compute_layout()
@@ -121,7 +128,7 @@ func _ready() -> void:
 	add_child(idle_timer)
 
 	sena_timer = Timer.new()
-	sena_timer.wait_time = 6.2
+	sena_timer.wait_time = 5.2
 	sena_timer.one_shot = false
 	sena_timer.timeout.connect(_on_rival_sena_tick)
 	add_child(sena_timer)
@@ -150,50 +157,45 @@ func _rival() -> Dictionary:
 
 func _process(delta: float) -> void:
 	anim_t += delta
-	# Living idle breathing & slight menacing sway for the rival behind the table
-	if rival_sprite != null and not busy and not overlay.visible:
+	if rival_sprite != null and rival_sprite.visible and not overlay.visible:
 		var bob_y := sin(anim_t * 1.9) * 5.0
-		var sway_x := sin(anim_t * 0.95) * 4.0
-		rival_sprite.position = rival_base_pos + Vector2(sway_x, bob_y)
-		rival_sprite.rotation_degrees = sin(anim_t * 0.85) * 0.9
+		var sway_x := sin(anim_t * 0.95) * 3.5
+		if not busy:
+			rival_sprite.position = rival_base_pos + Vector2(sway_x, bob_y)
+			rival_sprite.rotation_degrees = sin(anim_t * 0.85) * 0.85
 		if rival_cards_layer != null:
-			rival_cards_layer.position = Vector2(sway_x * 1.4, bob_y * 1.3 + sin(anim_t * 2.5) * 2.0)
+			rival_cards_layer.position = Vector2(sway_x * 1.3, bob_y * 1.2 + sin(anim_t * 2.5) * 1.8)
 
-	# Candlelight warm flicker
 	if candle_glow != null:
 		var f := 0.10 + 0.04 * sin(anim_t * 7.3) + 0.025 * sin(anim_t * 17.1)
 		candle_glow.color.a = clamp(f, 0.06, 0.18)
 
-	# Subtle floating drift for player hand
 	if player_hand_fg != null and not overlay.visible:
-		player_hand_fg.position = hand_base_pos + Vector2(sin(anim_t * 1.3) * 2.5, sin(anim_t * 2.1) * 4.0)
+		player_hand_fg.position = hand_base_pos + Vector2(sin(anim_t * 1.3) * 2.5, sin(anim_t * 2.1) * 3.5)
 
 func _build_ui() -> void:
 	stage_root = Control.new()
 	stage_root.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(stage_root)
 
-	# Layer 0: Dark tavern wall background (NO table baked in for Pulpero!)
 	bg_tex = TextureRect.new()
 	bg_tex.set_anchors_preset(PRESET_FULL_RECT)
 	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	stage_root.add_child(bg_tex)
 
-	# Layer 0b: Warm candlelight glow pulse behind rival
 	candle_glow = ColorRect.new()
 	candle_glow.set_anchors_preset(PRESET_FULL_RECT)
 	candle_glow.color = Color(0.95, 0.48, 0.12, 0.10)
 	candle_glow.mouse_filter = MOUSE_FILTER_IGNORE
 	stage_root.add_child(candle_glow)
 
-	# Layer 1: Floating embers / ash particles
 	embers_layer = Control.new()
 	embers_layer.set_anchors_preset(PRESET_FULL_RECT)
 	embers_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	stage_root.add_child(embers_layer)
 
-	# Layer 2: Living Rival standing/sitting BEHIND the wooden table!
+	# Living Rival behind the wooden table (real face expressions + own reaching arm!)
 	rival_root = Control.new()
 	rival_root.set_anchors_preset(PRESET_FULL_RECT)
 	rival_root.mouse_filter = MOUSE_FILTER_IGNORE
@@ -205,13 +207,13 @@ func _build_ui() -> void:
 	rival_sprite.mouse_filter = MOUSE_FILTER_IGNORE
 	rival_root.add_child(rival_sprite)
 
-	# Layer 3: Rival's 3 fanned cards held AT CHEST HEIGHT (never over his face!)
+	# Rival's small fanned cards at chest height (never over his face!)
 	rival_cards_layer = Control.new()
 	rival_cards_layer.set_anchors_preset(PRESET_FULL_RECT)
 	rival_cards_layer.mouse_filter = MOUSE_FILTER_IGNORE
 	stage_root.add_child(rival_cards_layer)
 
-	# Layer 4: Foreground wooden table (separate physical surface!)
+	# Foreground wooden table (separate physical surface!)
 	table_group = Control.new()
 	table_group.set_anchors_preset(PRESET_FULL_RECT)
 	table_group.mouse_filter = MOUSE_FILTER_IGNORE
@@ -222,7 +224,6 @@ func _build_ui() -> void:
 	if full_table != null:
 		var atlas := AtlasTexture.new()
 		atlas.atlas = full_table
-		# Top half of table_fg.png is transparent; crop strictly to the wooden table surface!
 		var th := full_table.get_height()
 		var tw := full_table.get_width()
 		atlas.region = Rect2(0, th * 0.50, tw, th * 0.50)
@@ -232,7 +233,7 @@ func _build_ui() -> void:
 	table_sprite.mouse_filter = MOUSE_FILTER_IGNORE
 	table_group.add_child(table_sprite)
 
-	# Deck physically resting on the far-left edge of the wooden table
+	# Thick deck resting on the far-left edge of the wooden table
 	deck_node = Control.new()
 	deck_node.size = Vector2(96, 138)
 	deck_node.pivot_offset = Vector2(48, 69)
@@ -249,7 +250,6 @@ func _build_ui() -> void:
 	deck_sh.add_theme_stylebox_override("panel", dss)
 	deck_node.add_child(deck_sh)
 
-	# Thick stack illusion (3 stacked card backs)
 	for off in [6.0, 3.0, 0.0]:
 		var dk := TextureRect.new()
 		dk.texture = load("res://assets/cards/card_back.jpg")
@@ -260,30 +260,13 @@ func _build_ui() -> void:
 		dk.mouse_filter = MOUSE_FILTER_IGNORE
 		deck_node.add_child(dk)
 
-	# Layer 5: Played cards resting on the wooden table
+	# Played cards on wooden table
 	cards_layer = Control.new()
 	cards_layer.set_anchors_preset(PRESET_FULL_RECT)
 	cards_layer.mouse_filter = MOUSE_FILTER_PASS
 	stage_root.add_child(cards_layer)
 
-	# Layer 6: Rival animated slamming hand
-	rival_hand_slam = TextureRect.new()
-	rival_hand_slam.texture = load("res://assets/layers/rival_hand_slam.png")
-	rival_hand_slam.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rival_hand_slam.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rival_hand_slam.size = Vector2(190, 260)
-	rival_hand_slam.pivot_offset = Vector2(95, 40)
-	rival_hand_slam.visible = false
-	rival_hand_slam.mouse_filter = MOUSE_FILTER_IGNORE
-	stage_root.add_child(rival_hand_slam)
-
-	# Layer 7: Player's fanned cards held in bottom-right corner
-	player_cards_layer = Control.new()
-	player_cards_layer.set_anchors_preset(PRESET_FULL_RECT)
-	player_cards_layer.mouse_filter = MOUSE_FILTER_PASS
-	stage_root.add_child(player_cards_layer)
-
-	# Anchored gaucho forearm & hand extending off the BOTTOM-RIGHT edge (never floating!)
+	# Player hand anchored off bottom-right edge (behind fanned cards!)
 	player_hand_fg = TextureRect.new()
 	player_hand_fg.texture = load("res://assets/layers/player_hand_fg.png")
 	player_hand_fg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -291,18 +274,19 @@ func _build_ui() -> void:
 	player_hand_fg.size = Vector2(360, 385)
 	player_hand_fg.modulate = Color(0.95, 0.90, 0.84, 0.96)
 	player_hand_fg.mouse_filter = MOUSE_FILTER_IGNORE
-	# Behind the fanned cards so palm cradles them naturally!
-	stage_root.move_child(player_hand_fg if player_hand_fg.get_parent() == stage_root else player_cards_layer, -1)
 	stage_root.add_child(player_hand_fg)
-	stage_root.move_child(player_hand_fg, player_cards_layer.get_index())
 
-	# Layer 8: HUD
+	player_cards_layer = Control.new()
+	player_cards_layer.set_anchors_preset(PRESET_FULL_RECT)
+	player_cards_layer.mouse_filter = MOUSE_FILTER_PASS
+	stage_root.add_child(player_cards_layer)
+
+	# HUD
 	hud_layer = Control.new()
 	hud_layer.set_anchors_preset(PRESET_FULL_RECT)
 	hud_layer.mouse_filter = MOUSE_FILTER_PASS
 	add_child(hud_layer)
 
-	# Top Scoreboard with safe status-bar margin
 	var top := HBoxContainer.new()
 	top.position = Vector2(20, 48)
 	top.size = Vector2(vw - 40, 74)
@@ -327,17 +311,6 @@ func _build_ui() -> void:
 	stage_lbl.add_theme_font_size_override("font_size", 18)
 	hud_layer.add_child(stage_lbl)
 
-	# Subtle floating rival seña badge (e.g., *Levanta las cejas*, *Guiña el ojo*)
-	sena_label = Label.new()
-	sena_label.size = Vector2(360, 34)
-	sena_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sena_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
-	sena_label.add_theme_font_size_override("font_size", 19)
-	sena_label.modulate.a = 0.0
-	sena_label.mouse_filter = MOUSE_FILTER_IGNORE
-	hud_layer.add_child(sena_label)
-
-	# Compact dark parchment dialogue ribbon
 	dialogue_panel = PanelContainer.new()
 	dialogue_panel.visible = false
 	var dst := StyleBoxFlat.new()
@@ -359,13 +332,12 @@ func _build_ui() -> void:
 	dialogue_lbl.add_theme_font_size_override("font_size", 18)
 	dialogue_panel.add_child(dialogue_lbl)
 
-	# Carved wooden action plaques stacked on BOTTOM-LEFT (Inscryption / ref style!)
+	# Carved wooden action stack on bottom-left edge
 	dock = VBoxContainer.new()
 	dock.alignment = BoxContainer.ALIGNMENT_END
 	dock.add_theme_constant_override("separation", 8)
 	hud_layer.add_child(dock)
 
-	# Dramatic flash & shout
 	flash_rect = ColorRect.new()
 	flash_rect.set_anchors_preset(PRESET_FULL_RECT)
 	flash_rect.color = Color(0.75, 0.12, 0.14, 0.0)
@@ -385,7 +357,6 @@ func _build_ui() -> void:
 	shout_label.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(shout_label)
 
-	# Overlay container (Intro / Chapter / End)
 	overlay = Control.new()
 	overlay.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(overlay)
@@ -394,35 +365,23 @@ func _build_ui() -> void:
 	_load_rival_art()
 
 func _apply_layout() -> void:
-	# Rival bust sits firmly BEHIND the wooden table edge!
-	var rv_h := clampf(table_top * 0.82, 420.0, 560.0)
-	var rv_w := rv_h * 0.92
+	var rv_h := clampf(table_top * 0.85, 430.0, 580.0)
+	var rv_w := rv_h * 0.8875 # Exact (497/560) aspect of aligned sprites!
 	rival_sprite.size = Vector2(rv_w, rv_h)
-	rival_sprite.pivot_offset = Vector2(rv_w * 0.5, rv_h * 0.85)
-	rival_base_pos = Vector2((vw - rv_w) * 0.5, table_top - rv_h + 72.0)
+	rival_sprite.pivot_offset = Vector2(rv_w * 0.5, rv_h * 0.88)
+	rival_base_pos = Vector2((vw - rv_w) * 0.5, table_top - rv_h + 70.0)
 	rival_sprite.position = rival_base_pos
 
-	# Wooden table fills cleanly from table_top straight down past bottom edge
 	table_sprite.position = Vector2(-10, table_top)
 	table_sprite.size = Vector2(vw + 20, vh - table_top + 16)
 
-	# Deck sits on far-left of table surface
 	deck_node.position = deck_pos
-
-	# Player hand anchored OFF the bottom-right corner edge (no floating stump!)
 	hand_base_pos = Vector2(vw - 320.0, vh - 335.0)
 	player_hand_fg.position = hand_base_pos
 
-	# Rival slamming hand rest position (hidden just above table top)
-	rival_hand_rest = Vector2(vw * 0.5 - 95.0, table_top - 290.0)
-	rival_hand_slam.position = rival_hand_rest
-
-	# Carved action stack on bottom-left edge (clear of player cards & table center!)
 	dock.position = Vector2(18, vh - 460.0)
 	dock.size = Vector2(215, 420.0)
 
-	# Dialogue & seña placement
-	sena_label.position = Vector2((vw - 360.0) * 0.5, table_top - 180.0)
 	dialogue_panel.position = Vector2(110, table_top - 48.0)
 	dialogue_panel.size = Vector2(vw - 220, 44)
 	shout_label.position = Vector2(0, table_top - 110.0)
@@ -430,13 +389,31 @@ func _apply_layout() -> void:
 
 func _load_rival_art() -> void:
 	var rv := _rival()
-	if rv["bust"] != "" and ResourceLoader.exists(rv["bust"]):
+	pose_textures.clear()
+	var poses: Dictionary = rv.get("poses", {})
+	for k in poses.keys():
+		var path: String = poses[k]
+		if ResourceLoader.exists(path):
+			pose_textures[k] = load(path)
+	if pose_textures.has("idle"):
 		bg_tex.texture = load(rv["bg"])
-		rival_sprite.texture = load(rv["bust"])
+		rival_sprite.texture = pose_textures["idle"]
 		rival_sprite.visible = true
 	else:
 		bg_tex.texture = load(rv["scene"])
 		rival_sprite.visible = false
+
+func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
+	if not rival_sprite.visible or not pose_textures.has(pose):
+		return
+	pose_reset_id += 1
+	var my_id := pose_reset_id
+	rival_sprite.texture = pose_textures[pose]
+	if revert_after > 0.0 and pose != "idle":
+		get_tree().create_timer(revert_after).timeout.connect(func():
+			if my_id == pose_reset_id and pose_textures.has("idle"):
+				rival_sprite.texture = pose_textures["idle"]
+		)
 
 func _spawn_embers() -> void:
 	for i in range(18):
@@ -470,27 +447,20 @@ func _show_dialogue(txt: String, duration: float = 3.2) -> void:
 	tw.tween_property(dialogue_panel, "modulate:a", 0.0, 0.4).set_delay(duration)
 	tw.tween_callback(func(): dialogue_panel.visible = false)
 
-func _show_sena(txt: String) -> void:
-	sena_label.text = txt
-	sena_label.modulate.a = 1.0
-	var y0 := table_top - 180.0
-	sena_label.position.y = y0
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(sena_label, "position:y", y0 - 26.0, 1.3)
-	tw.tween_property(sena_label, "modulate:a", 0.0, 0.6).set_delay(0.9)
-
 func _rival_lean_in() -> void:
 	if not rival_sprite.visible:
 		return
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(rival_sprite, "scale", Vector2(1.09, 1.09), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(rival_sprite, "position:y", rival_base_pos.y + 18.0, 0.14)
+	tw.tween_property(rival_sprite, "scale", Vector2(1.08, 1.08), 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(rival_sprite, "position:y", rival_base_pos.y + 18.0, 0.13)
 	tw.chain().tween_interval(0.32)
-	tw.chain().tween_property(rival_sprite, "scale", Vector2.ONE, 0.25)
+	tw.chain().tween_property(rival_sprite, "scale", Vector2.ONE, 0.24)
+	tw.parallel().tween_property(rival_sprite, "position:y", rival_base_pos.y, 0.24)
 
 func _rival_recoil() -> void:
 	if not rival_sprite.visible:
 		return
+	_set_rival_pose("angry", 1.35)
 	var tw := create_tween()
 	tw.tween_property(rival_sprite, "position:x", rival_base_pos.x - 16.0, 0.06)
 	tw.tween_property(rival_sprite, "position:x", rival_base_pos.x + 14.0, 0.06)
@@ -634,6 +604,7 @@ func _show_chapter() -> void:
 	_load_rival_art()
 	var rv := _rival()
 	AudioManager.play_voice("%s_intro" % rv["id"])
+	_set_rival_pose("brows", 2.0)
 
 	var shade := ColorRect.new()
 	shade.set_anchors_preset(PRESET_FULL_RECT)
@@ -687,7 +658,6 @@ func _clear_cards() -> void:
 	played_views.clear()
 
 func _player_fan_layout(count: int) -> Array:
-	# Tightly fanned inside the player's anchored bottom-right hand!
 	if count == 3:
 		return [
 			[Vector2(vw - 412.0, vh - 332.0), -14.0],
@@ -714,6 +684,7 @@ func _relayout_player_hand() -> void:
 
 func _start_hand() -> void:
 	_clear_cards()
+	_set_rival_pose("idle")
 	var deck := TrucoRules.make_deck()
 	p_hand = deck.slice(0, 3)
 	r_hand = deck.slice(3, 6)
@@ -778,7 +749,6 @@ func _deal_rival_card(idx: int) -> void:
 	rival_cards_layer.add_child(cv)
 	r_card_views.append(cv)
 
-	# Small fanned cards held RIGHT AT THE RIVAL'S CHEST / HANDS above the wooden table!
 	var targets := [
 		Vector2(vw * 0.5 - 102.0, table_top - 156.0),
 		Vector2(vw * 0.5 - 66.0,  table_top - 166.0),
@@ -792,6 +762,7 @@ func _deal_rival_card(idx: int) -> void:
 func _drama(text: String, voice_key: String) -> void:
 	AudioManager.play_voice(voice_key)
 	if not voice_key.begins_with("p_"):
+		_set_rival_pose("shout", 1.15)
 		_rival_lean_in()
 	shout_label.text = text
 	shout_label.modulate.a = 1.0
@@ -865,7 +836,6 @@ func _on_player_card_tapped(cv: CardView) -> void:
 	p_played.append(data)
 	played_views.append(cv)
 
-	# Move card from hand layer onto wooden table layer so it lays flat with drop shadow!
 	var gp := cv.global_position
 	player_cards_layer.remove_child(cv)
 	cards_layer.add_child(cv)
@@ -876,7 +846,6 @@ func _on_player_card_tapped(cv: CardView) -> void:
 	AudioManager.play_card_snap()
 	_relayout_player_hand()
 
-	# Land squarely on the lower center row of the wooden planks!
 	var slot_x := 200.0 + (p_played.size() - 1) * 112.0
 	var slot_y := table_top + 172.0
 	var tw := create_tween().set_parallel(true)
@@ -897,7 +866,6 @@ func _rival_play_card() -> void:
 	r_played.append(data)
 	played_views.append(cv)
 
-	# Move card from rival's chest fan onto the table layer!
 	var gp := cv.global_position
 	rival_cards_layer.remove_child(cv)
 	cards_layer.add_child(cv)
@@ -907,23 +875,18 @@ func _rival_play_card() -> void:
 	var slot_x := 200.0 + (r_played.size() - 1) * 112.0
 	var slot_y := table_top + 38.0
 
-	# Rival's arm reaches down and SLAMS the card onto the wooden table!
-	rival_hand_slam.visible = true
-	rival_hand_slam.position = Vector2(slot_x - 32.0, table_top - 250.0)
-	var htw := create_tween()
-	htw.tween_property(rival_hand_slam, "position", Vector2(slot_x - 32.0, slot_y - 90.0), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	htw.tween_interval(0.10)
-	htw.tween_property(rival_hand_slam, "position", Vector2(slot_x - 32.0, table_top - 270.0), 0.22).set_ease(Tween.EASE_OUT)
-	htw.tween_callback(func(): rival_hand_slam.visible = false)
-
+	# REAL ANIMATION: El Pulpero extends HIS OWN right arm & leans in (ZERO ghost hand!)
+	_set_rival_pose("play", 0.65)
+	_rival_lean_in()
 	AudioManager.play_card_snap()
+
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(cv, "position", Vector2(slot_x, slot_y), 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_property(cv, "scale", Vector2(0.70, 0.70), 0.24)
-	tw.tween_property(cv, "rotation_degrees", randf_range(-6.0, 6.0), 0.24)
-	cv.flip_to(true, 0.20)
+	tw.tween_property(cv, "position", Vector2(slot_x, slot_y), 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(cv, "scale", Vector2(0.70, 0.70), 0.26)
+	tw.tween_property(cv, "rotation_degrees", randf_range(-6.0, 6.0), 0.26)
+	cv.flip_to(true, 0.22)
 	tw.chain().tween_callback(func():
-		_shake_table(7.0)
+		_shake_table(6.5)
 		_after_play("rival")
 	)
 
@@ -936,6 +899,7 @@ func _after_play(who: String) -> void:
 		if res == "player":
 			_rival_recoil()
 		elif res == "rival":
+			_set_rival_pose("wink", 1.1)
 			_rival_lean_in()
 		var winner := _check_hand_winner()
 		if winner != "":
@@ -1013,6 +977,7 @@ func _player_envido(call: String) -> void:
 			_drama("¡QUIERO!", "voz_quiero")
 			_resolve_envido(true)
 		else:
+			_rival_recoil()
 			_drama("NO QUIERO", "voz_noquiero")
 			_resolve_envido(false)
 	)
@@ -1156,19 +1121,21 @@ func _on_rival_sena_tick() -> void:
 	var best := 0
 	for c in r_hand:
 		best = max(best, TrucoRules.truco_power(c))
-	if best >= 13 and randf() < 0.55:
-		_show_sena("✦ Levanta las cejas...")
+	# REAL face señas on El Pulpero — zero written text!
+	if best >= 13 and randf() < 0.65:
+		_set_rival_pose("brows", 1.15)
 		_rival_lean_in()
-	elif best >= 11 and randf() < 0.45:
-		_show_sena("✦ Guiña el ojo izquierdo...")
-	elif best <= 6 and randf() < 0.35:
-		_show_sena("✦ Mira de reojo y tamborilea...")
+	elif best >= 11 and randf() < 0.55:
+		_set_rival_pose("wink", 1.10)
+	elif best <= 6 and randf() < 0.40:
+		_set_rival_pose("angry", 0.85)
 
 func _on_idle_taunt() -> void:
 	if hand_over or busy or turn != "player":
 		return
 	var k := "voz_apura1" if taunt_idx % 2 == 0 else "voz_apura2"
 	taunt_idx += 1
+	_set_rival_pose("shout", 1.10)
 	_show_dialogue("¿Y? ¿Te dormiste o te dio miedo?" if k == "voz_apura1" else "Dale, forastero, que se enfría la noche.", 3.5)
 	_rival_lean_in()
 	AudioManager.play_voice(k)

@@ -7,12 +7,11 @@ var card_data: Dictionary = {}
 var face_up := false
 var is_playable := false
 var hand_index := -1
-var base_scale := Vector2.ONE
-var base_pos := Vector2.ZERO
-var base_rot := 0.0
 
+var body_pivot: Control
 var shadow_rect: Panel
 var front: Panel
+var back_frame: Panel
 var back_img: TextureRect
 var suit_textures := {}
 var back_texture: Texture2D
@@ -49,6 +48,13 @@ func _build_visuals() -> void:
 	for c in get_children():
 		c.queue_free()
 
+	# Inner flip pivot so flip_to() never conflicts with CardView.scale tweens!
+	body_pivot = Control.new()
+	body_pivot.size = size
+	body_pivot.pivot_offset = size * 0.5
+	body_pivot.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(body_pivot)
+
 	# Physical contact drop shadow on wood table
 	shadow_rect = Panel.new()
 	shadow_rect.position = Vector2(6, 10)
@@ -58,10 +64,10 @@ func _build_visuals() -> void:
 	sh_style.bg_color = Color(0.02, 0.01, 0.0, 0.62)
 	sh_style.set_corner_radius_all(9)
 	shadow_rect.add_theme_stylebox_override("panel", sh_style)
-	add_child(shadow_rect)
+	body_pivot.add_child(shadow_rect)
 
 	# Card back with crisp dark ink border
-	var back_frame := Panel.new()
+	back_frame = Panel.new()
 	back_frame.set_anchors_preset(PRESET_FULL_RECT)
 	back_frame.mouse_filter = MOUSE_FILTER_IGNORE
 	var bf_style := StyleBoxFlat.new()
@@ -70,7 +76,7 @@ func _build_visuals() -> void:
 	bf_style.set_border_width_all(3)
 	bf_style.set_corner_radius_all(8)
 	back_frame.add_theme_stylebox_override("panel", bf_style)
-	add_child(back_frame)
+	body_pivot.add_child(back_frame)
 
 	back_img = TextureRect.new()
 	back_img.set_anchors_preset(PRESET_FULL_RECT)
@@ -83,7 +89,6 @@ func _build_visuals() -> void:
 	back_img.texture = back_texture
 	back_img.mouse_filter = MOUSE_FILTER_IGNORE
 	back_frame.add_child(back_img)
-	set_meta("back_frame", back_frame)
 
 	# Aged dark-parchment front
 	front = Panel.new()
@@ -95,7 +100,7 @@ func _build_visuals() -> void:
 	style.set_border_width_all(4)
 	style.set_corner_radius_all(8)
 	front.add_theme_stylebox_override("panel", style)
-	add_child(front)
+	body_pivot.add_child(front)
 
 	# Inner worn parchment border
 	var inner := Panel.new()
@@ -187,21 +192,19 @@ func set_table_shadow(on_table: bool) -> void:
 func _sync_face() -> void:
 	if front != null:
 		front.visible = face_up
-	var bf: Panel = get_meta("back_frame", null)
-	if bf != null:
-		bf.visible = not face_up
+	if back_frame != null:
+		back_frame.visible = not face_up
 
 func flip_to(target_face_up: bool, duration: float = 0.22) -> void:
-	if face_up == target_face_up:
+	if face_up == target_face_up or body_pivot == null:
 		return
-	var target_sx := scale.x if abs(scale.x) > 0.05 else 1.0
 	var tw := create_tween()
-	tw.tween_property(self, "scale:x", 0.02, duration * 0.5).set_ease(Tween.EASE_IN)
+	tw.tween_property(body_pivot, "scale:x", 0.02, duration * 0.5).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		face_up = target_face_up
 		_sync_face()
 	)
-	tw.tween_property(self, "scale:x", target_sx, duration * 0.5).set_ease(Tween.EASE_OUT)
+	tw.tween_property(body_pivot, "scale:x", 1.0, duration * 0.5).set_ease(Tween.EASE_OUT)
 
 func _gui_input(event: InputEvent) -> void:
 	if not is_playable:
