@@ -213,12 +213,24 @@ var pose_reset_id: int = 0
 # HUD Nodes
 var hud_layer: Control
 var flash_rect: ColorRect
+var shout_speaker: Label
 var shout_label: Label
+var mano_badge: Label
+var hand_reset_id: int = 0
 var scoreboard: Control
 var stage_lbl: Label
 var relic_lbl: Label
 var dialogue_panel: PanelContainer
 var dialogue_lbl: Label
+var envido_panel: PanelContainer
+var envido_title_lbl: Label
+var envido_left_lbl: Label
+var envido_right_lbl: Label
+var envido_res_lbl: Label
+var rival_reply_panel: PanelContainer
+var rival_reply_speaker: Label
+var rival_reply_text: Label
+var rival_reply_id: int = 0
 var dock: VBoxContainer
 var overlay: Control
 
@@ -256,7 +268,14 @@ func _compute_layout() -> void:
 	vw = maxf(720.0, vs.x)
 	vh = maxf(1280.0, vs.y)
 	table_top = vh * 0.455
-	deck_pos = Vector2(26.0, table_top + 62.0)
+	deck_pos = _deck_target_pos()
+
+func _deck_target_pos() -> Vector2:
+	# Cuando VOS sos mano: mazo a tu derecha (abajo-derecha).
+	# Cuando el RIVAL es mano: mazo a su derecha (arriba-izquierda desde tu vista).
+	if mano_is_player:
+		return Vector2(vw - 122.0, table_top + 48.0)
+	return Vector2(24.0, table_top + 28.0)
 
 func _on_viewport_resized() -> void:
 	_compute_layout()
@@ -405,6 +424,18 @@ func _build_ui() -> void:
 		dk.mouse_filter = MOUSE_FILTER_IGNORE
 		deck_node.add_child(dk)
 
+	mano_badge = Label.new()
+	mano_badge.text = "MANO"
+	mano_badge.position = Vector2(-6, 134)
+	mano_badge.size = Vector2(108, 22)
+	mano_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mano_badge.add_theme_color_override("font_color", Color(0.99, 0.84, 0.44))
+	mano_badge.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	mano_badge.add_theme_constant_override("shadow_offset_y", 2)
+	mano_badge.add_theme_font_size_override("font_size", 14)
+	mano_badge.mouse_filter = MOUSE_FILTER_IGNORE
+	deck_node.add_child(mano_badge)
+
 	cards_layer = Control.new()
 	cards_layer.set_anchors_preset(PRESET_FULL_RECT)
 	cards_layer.mouse_filter = MOUSE_FILTER_IGNORE
@@ -477,6 +508,101 @@ func _build_ui() -> void:
 	dialogue_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	dialogue_panel.add_child(dialogue_lbl)
 
+	# Cartel estético de TANTO (Envido) en pergamino envejecido con tinta oscura
+	envido_panel = PanelContainer.new()
+	envido_panel.visible = false
+	envido_panel.mouse_filter = MOUSE_FILTER_IGNORE
+	var est: StyleBoxFlat = StyleBoxFlat.new()
+	est.bg_color = Color(0.90, 0.80, 0.62, 0.97)
+	est.border_color = Color(0.08, 0.03, 0.02, 1.0)
+	est.set_border_width_all(4)
+	est.set_corner_radius_all(10)
+	est.shadow_color = Color(0, 0, 0, 0.80)
+	est.shadow_size = 10
+	est.content_margin_left = 18
+	est.content_margin_right = 18
+	est.content_margin_top = 12
+	est.content_margin_bottom = 12
+	envido_panel.add_theme_stylebox_override("panel", est)
+	var evb: VBoxContainer = VBoxContainer.new()
+	evb.add_theme_constant_override("separation", 6)
+	evb.mouse_filter = MOUSE_FILTER_IGNORE
+	envido_panel.add_child(evb)
+
+	envido_title_lbl = Label.new()
+	envido_title_lbl.text = "TANTO DEL ENVIDO"
+	envido_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	envido_title_lbl.add_theme_color_override("font_color", Color(0.56, 0.11, 0.12))
+	envido_title_lbl.add_theme_font_size_override("font_size", 18)
+	envido_title_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	evb.add_child(envido_title_lbl)
+
+	var ehb: HBoxContainer = HBoxContainer.new()
+	ehb.alignment = BoxContainer.ALIGNMENT_CENTER
+	ehb.add_theme_constant_override("separation", 18)
+	ehb.mouse_filter = MOUSE_FILTER_IGNORE
+	evb.add_child(ehb)
+
+	envido_left_lbl = Label.new()
+	envido_left_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	envido_left_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	envido_left_lbl.add_theme_color_override("font_color", Color(0.08, 0.04, 0.02))
+	envido_left_lbl.add_theme_font_size_override("font_size", 28)
+	envido_left_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	ehb.add_child(envido_left_lbl)
+
+	envido_right_lbl = Label.new()
+	envido_right_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	envido_right_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	envido_right_lbl.add_theme_color_override("font_color", Color(0.56, 0.11, 0.12))
+	envido_right_lbl.add_theme_font_size_override("font_size", 28)
+	envido_right_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	ehb.add_child(envido_right_lbl)
+
+	envido_res_lbl = Label.new()
+	envido_res_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	envido_res_lbl.add_theme_color_override("font_color", Color(0.24, 0.12, 0.04))
+	envido_res_lbl.add_theme_font_size_override("font_size", 19)
+	envido_res_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	evb.add_child(envido_res_lbl)
+	hud_layer.add_child(envido_panel)
+
+	# Cartel dedicado para respuestas del rival (siempre legible aunque juegues sin sonido!)
+	rival_reply_panel = PanelContainer.new()
+	rival_reply_panel.visible = false
+	rival_reply_panel.mouse_filter = MOUSE_FILTER_IGNORE
+	var rrst: StyleBoxFlat = StyleBoxFlat.new()
+	rrst.bg_color = Color(0.11, 0.03, 0.03, 0.94)
+	rrst.border_color = Color(0.95, 0.62, 0.24, 0.95)
+	rrst.set_border_width_all(3)
+	rrst.set_corner_radius_all(8)
+	rrst.shadow_color = Color(0, 0, 0, 0.85)
+	rrst.shadow_size = 8
+	rrst.content_margin_left = 18
+	rrst.content_margin_right = 18
+	rrst.content_margin_top = 8
+	rrst.content_margin_bottom = 8
+	rival_reply_panel.add_theme_stylebox_override("panel", rrst)
+	var rvb: VBoxContainer = VBoxContainer.new()
+	rvb.add_theme_constant_override("separation", 2)
+	rvb.mouse_filter = MOUSE_FILTER_IGNORE
+	rival_reply_panel.add_child(rvb)
+
+	rival_reply_speaker = Label.new()
+	rival_reply_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rival_reply_speaker.add_theme_color_override("font_color", Color(0.98, 0.82, 0.54))
+	rival_reply_speaker.add_theme_font_size_override("font_size", 15)
+	rival_reply_speaker.mouse_filter = MOUSE_FILTER_IGNORE
+	rvb.add_child(rival_reply_speaker)
+
+	rival_reply_text = Label.new()
+	rival_reply_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rival_reply_text.add_theme_color_override("font_color", Color(1.0, 0.42, 0.30))
+	rival_reply_text.add_theme_font_size_override("font_size", 32)
+	rival_reply_text.mouse_filter = MOUSE_FILTER_IGNORE
+	rvb.add_child(rival_reply_text)
+	hud_layer.add_child(rival_reply_panel)
+
 	dock = VBoxContainer.new()
 	dock.alignment = BoxContainer.ALIGNMENT_END
 	dock.add_theme_constant_override("separation", 8)
@@ -488,6 +614,17 @@ func _build_ui() -> void:
 	flash_rect.color = Color(0.75, 0.12, 0.14, 0.0)
 	flash_rect.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(flash_rect)
+
+	shout_speaker = Label.new()
+	shout_speaker.size = Vector2(vw, 30)
+	shout_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shout_speaker.add_theme_color_override("font_color", Color(0.98, 0.88, 0.65))
+	shout_speaker.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	shout_speaker.add_theme_constant_override("shadow_offset_y", 3)
+	shout_speaker.add_theme_font_size_override("font_size", 20)
+	shout_speaker.modulate.a = 0.0
+	shout_speaker.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(shout_speaker)
 
 	shout_label = Label.new()
 	shout_label.size = Vector2(vw, 104)
@@ -528,6 +665,7 @@ func _apply_layout() -> void:
 	stage_lbl.size = Vector2(vw, 26)
 	relic_lbl.size = Vector2(vw, 22)
 
+	deck_pos = _deck_target_pos()
 	deck_node.position = deck_pos
 	hand_base_pos = Vector2(vw - 320.0, vh - 335.0)
 	player_hand_fg.position = hand_base_pos
@@ -537,8 +675,14 @@ func _apply_layout() -> void:
 
 	dialogue_panel.position = Vector2(86, table_top - 48.0)
 	dialogue_panel.size = Vector2(vw - 172, 48)
-	shout_label.position = Vector2(0, table_top - 110.0)
-	shout_label.size = Vector2(vw, 104)
+	envido_panel.position = Vector2(56, table_top + 74.0)
+	envido_panel.size = Vector2(vw - 112, 138)
+	rival_reply_panel.position = Vector2(vw * 0.5 - 175.0, table_top - 178.0)
+	rival_reply_panel.size = Vector2(350, 82)
+	shout_speaker.position = Vector2(0, table_top - 134.0)
+	shout_speaker.size = Vector2(vw, 30)
+	shout_label.position = Vector2(0, table_top - 108.0)
+	shout_label.size = Vector2(vw, 96)
 
 func _load_rival_art() -> void:
 	var rv: Dictionary = _rival()
@@ -552,6 +696,7 @@ func _load_rival_art() -> void:
 	if bg_path != "" and ResourceLoader.exists(bg_path):
 		bg_tex.texture = load(bg_path)
 	candle_glow.color = rv["glow"]
+	AudioManager.set_rival_profile(str(rv["id"]), bool(rv.get("is_boss", true)))
 	rival_sprite.modulate = rv.get("tint", Color(1, 1, 1))
 	if pose_textures.has("idle"):
 		rival_sprite.texture = pose_textures["idle"]
@@ -608,6 +753,43 @@ func _show_dialogue(txt: String, duration: float = 3.2) -> void:
 	tw.tween_property(dialogue_panel, "modulate:a", 0.0, 0.4).set_delay(duration)
 	tw.tween_callback(func():
 		dialogue_panel.visible = false
+	)
+
+func _show_rival_reply(txt: String, duration: float = 1.9) -> void:
+	rival_reply_id += 1
+	var my_id: int = rival_reply_id
+	rival_reply_speaker.text = str(_rival()["name"]).to_upper()
+	rival_reply_text.text = txt
+	rival_reply_panel.visible = true
+	rival_reply_panel.modulate.a = 1.0
+	rival_reply_panel.scale = Vector2(0.86, 0.86)
+	rival_reply_panel.pivot_offset = rival_reply_panel.size * 0.5
+	var tw: Tween = create_tween()
+	tw.tween_property(rival_reply_panel, "scale", Vector2(1.0, 1.0), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	get_tree().create_timer(duration).timeout.connect(func():
+		if my_id == rival_reply_id:
+			var ftw: Tween = create_tween()
+			ftw.tween_property(rival_reply_panel, "modulate:a", 0.0, 0.25)
+			ftw.tween_callback(func():
+				if my_id == rival_reply_id:
+					rival_reply_panel.visible = false
+			)
+	)
+
+func _show_envido_card(pe: int, re: int, winner: String, pts: int) -> void:
+	var r_nm: String = str(_rival()["name"]).to_upper()
+	envido_left_lbl.text = "VOS\n%d" % pe
+	envido_right_lbl.text = "%s\n%d" % [r_nm, re]
+	if winner == "player":
+		envido_res_lbl.text = "GANASTE EL TANTO (+%d)" % pts
+	else:
+		envido_res_lbl.text = "GANÓ %s (+%d)" % [r_nm, pts]
+	envido_panel.visible = true
+	envido_panel.modulate.a = 1.0
+	var tw: Tween = create_tween()
+	tw.tween_property(envido_panel, "modulate:a", 0.0, 0.35).set_delay(2.7)
+	tw.tween_callback(func():
+		envido_panel.visible = false
 	)
 
 func _rival_lean_in() -> void:
@@ -925,6 +1107,11 @@ func _start_hand() -> void:
 	hand_over = false
 	busy = true
 	turn = "player" if mano_is_player else "rival"
+	deck_pos = _deck_target_pos()
+	if mano_badge != null:
+		mano_badge.text = "MANO: VOS" if mano_is_player else "MANO"
+	var dtw: Tween = create_tween()
+	dtw.tween_property(deck_node, "position", deck_pos, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_render_dock()
 
 	for i in range(3):
@@ -988,19 +1175,31 @@ func _deal_rival_card(idx: int) -> void:
 	tw.tween_property(cv, "position", targets[idx], 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(cv, "rotation_degrees", rots[idx], 0.30)
 
-func _drama(text: String, voice_key: String) -> void:
+func _drama(text: String, voice_key: String, speaker_is_rival: bool = false) -> void:
+	var is_r: bool = speaker_is_rival or (not voice_key.begins_with("p_") and voice_key != "voz_mazo" and voice_key != "voz_flor_p")
 	AudioManager.play_voice(voice_key)
-	if not voice_key.begins_with("p_"):
-		_set_rival_pose("shout", 1.15)
+	if is_r:
+		_set_rival_pose("shout", 1.18)
 		_rival_lean_in()
+		_show_rival_reply(text, 1.9)
+		shout_speaker.text = str(_rival()["name"]).to_upper()
+		shout_speaker.add_theme_color_override("font_color", Color(1.0, 0.56, 0.42))
+		shout_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.30))
+		flash_rect.color = Color(0.78, 0.12, 0.14, 0.40)
+	else:
+		shout_speaker.text = "VOS"
+		shout_speaker.add_theme_color_override("font_color", Color(0.98, 0.90, 0.66))
+		shout_label.add_theme_color_override("font_color", Color(0.99, 0.82, 0.42))
+		flash_rect.color = Color(0.85, 0.65, 0.22, 0.24)
+	shout_speaker.modulate.a = 1.0
 	shout_label.text = text
 	shout_label.modulate.a = 1.0
 	shout_label.scale = Vector2(0.45, 0.45)
-	flash_rect.color = Color(0.78, 0.14, 0.16, 0.38)
 	var tw: Tween = create_tween().set_parallel(true)
 	tw.tween_property(shout_label, "scale", Vector2(1.06, 1.06), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(flash_rect, "color:a", 0.0, 0.42)
-	tw.chain().tween_property(shout_label, "modulate:a", 0.0, 0.30).set_delay(0.55)
+	tw.chain().tween_property(shout_label, "modulate:a", 0.0, 0.30).set_delay(0.75)
+	tw.parallel().tween_property(shout_speaker, "modulate:a", 0.0, 0.30).set_delay(0.75)
 
 func _sync_hud() -> void:
 	var rv: Dictionary = _rival()
@@ -1308,7 +1507,8 @@ func _player_flor() -> void:
 	pending.clear()
 	flor_done = true
 	envido_done = true
-	_drama("¡FLOR!", "voz_flor")
+	_drama("¡FLOR!", "voz_flor_p", false)
+	AudioManager.play_voice("voz_flor", 1.0)
 	_show_dialogue("¡Y una Flor en el ojal! (+3)")
 	_add_points("player", 3)
 	_render_dock()
@@ -1321,13 +1521,15 @@ func _player_envido(call: String) -> void:
 	envido_reject = maxi(1, envido_accept)
 	if call == "FALTA":
 		envido_accept = _falta_envido_cost()
-		_drama("¡FALTA ENVIDO!", "voz_falta")
+		_drama("¡FALTA ENVIDO!", "voz_falta", false)
+		AudioManager.play_voice("voz_falta", 1.0)
 	elif call == "REAL":
 		envido_accept += 3
-		_drama("¡REAL ENVIDO!", "voz_real")
+		_drama("¡REAL ENVIDO!", "voz_real", false)
+		AudioManager.play_voice("voz_real", 1.0)
 	else:
 		envido_accept += 2
-		_drama("¡ENVIDO!", "p_envido")
+		_drama("¡ENVIDO!", "p_envido", false)
 	pending = {"type": "envido", "by": "player", "call": call}
 	busy = true
 	_render_dock()
@@ -1386,12 +1588,16 @@ func _rival_respond_envido(last_call: String) -> void:
 		need_to_call -= 2
 	var ok: bool = re >= need_to_call or (re >= 21 and randf() < bluff + susp * 0.4)
 	if ok:
-		_drama("¡QUIERO!", "voz_quiero")
-		_resolve_envido(true)
+		_drama("¡QUIERO!", "voz_quiero", true)
+		get_tree().create_timer(0.95).timeout.connect(func():
+			_resolve_envido(true)
+		)
 	else:
 		_rival_recoil()
-		_drama("NO QUIERO", "voz_noquiero")
-		_resolve_envido(false)
+		_drama("NO QUIERO", "voz_noquiero", true)
+		get_tree().create_timer(0.95).timeout.connect(func():
+			_resolve_envido(false)
+		)
 
 func _resolve_envido(accepted: bool) -> void:
 	var caller: String = str(pending.get("by", "player"))
@@ -1408,7 +1614,7 @@ func _resolve_envido(accepted: bool) -> void:
 		var w: String = "player" if pe > re else ("rival" if re > pe else ("player" if mano_is_player else "rival"))
 		if w == "player" and caller == "player":
 			p_envido_wins += 1
-		_show_dialogue("Tanto: Vos %d — %s %d" % [pe, str(_rival()["name"]), re], 3.8)
+		_show_envido_card(pe, re, w, envido_accept)
 		_add_points(w, envido_accept)
 	_render_dock()
 
@@ -1420,7 +1626,9 @@ func _player_truco(lvl: int) -> void:
 			p_truco_weak_reveals += 1
 	var nm: String = "¡TRUCO!" if lvl == 1 else ("¡RETRUCO!" if lvl == 2 else "¡VALE CUATRO!")
 	var vk: String = "p_truco" if lvl == 1 else ("voz_retruco" if lvl == 2 else "voz_vale4")
-	_drama(nm, vk)
+	_drama(nm, vk, false)
+	if lvl > 1:
+		AudioManager.play_voice(vk, 1.0)
 	pending = {"type": "truco", "by": "player", "level": lvl}
 	busy = true
 	_render_dock()
@@ -1457,11 +1665,13 @@ func _rival_respond_truco(lvl: int) -> void:
 		truco_level = lvl
 		truco_owner = "rival"
 		pending.clear()
-		busy = false
-		_drama("¡QUIERO!", "voz_quiero")
-		_render_dock()
-		if turn == "rival":
-			_rival_act()
+		_drama("¡QUIERO!", "voz_quiero", true)
+		get_tree().create_timer(0.95).timeout.connect(func():
+			busy = false
+			_render_dock()
+			if turn == "rival":
+				_rival_act()
+		)
 	else:
 		pending.clear()
 		busy = false
@@ -1557,8 +1767,18 @@ func _finish_hand(winner: String, pts: int) -> void:
 	hand_over = true
 	idle_timer.stop()
 	mano_is_player = not mano_is_player
+	var w_msg: String = "Ganaste la mano (+%d)" % final_pts if winner == "player" else "Ganó %s (+%d)" % [str(_rival()["name"]), final_pts]
+	_show_dialogue(w_msg, 1.55)
 	_add_points(winner, final_pts)
 	_render_dock()
+	var tgt: int = int(_rival()["target"])
+	if p_score < tgt and r_score < tgt:
+		hand_reset_id += 1
+		var rid: int = hand_reset_id
+		get_tree().create_timer(1.65).timeout.connect(func():
+			if rid == hand_reset_id and hand_over and not overlay.visible:
+				_start_hand()
+		)
 
 func _end_battle(won: bool) -> void:
 	var rv: Dictionary = _rival()
