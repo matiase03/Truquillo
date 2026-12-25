@@ -1,0 +1,37 @@
+name: Compilar APK Godot 4
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.3
+  EXPORT_NAME: truco-sin-patron
+
+jobs:
+  export-android:
+    name: Exportar APK Android (Godot 4)
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar carpeta de salida y Android SDK
+        run: |
+          mkdir -v -p build
+          mkdir -v -p ~/.local/share/godot/export_templates
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable || true
+
+      - name: Exportar APK debug instalable
+        run: godot --headless --verbose --export-debug "Android" "build/${EXPORT_NAME}.apk"
+
+      - name: Subir APK listo para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: Truco-Sin-Patron-Godot-APK
+          path: build/${EXPORT_NAME}.apk
+          retention-days: 30
