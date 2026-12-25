@@ -18,11 +18,11 @@ var current_base_music_db: float = BASE_MUSIC_DB
 
 # Perfil sonoro distinto por rival / escenario
 const AUDIO_PROFILES: Dictionary = {
-	"pulpero":   {"voice_pitch": 0.96, "music_pitch": 1.00, "music_db": -7.0, "reverb": false},
-	"payador":   {"voice_pitch": 1.07, "music_pitch": 0.92, "music_db": -7.5, "reverb": true},
-	"matrero":   {"voice_pitch": 0.89, "music_pitch": 0.95, "music_db": -6.5, "reverb": false},
-	"mandinga":  {"voice_pitch": 0.78, "music_pitch": 0.82, "music_db": -6.0, "reverb": true},
-	"tata":      {"voice_pitch": 0.72, "music_pitch": 0.76, "music_db": -5.5, "reverb": true},
+	"pulpero":   {"voice_pitch": 0.86, "music_pitch": 1.00, "music_db": -7.0, "reverb": true},
+	"payador":   {"voice_pitch": 0.92, "music_pitch": 0.92, "music_db": -7.5, "reverb": true},
+	"matrero":   {"voice_pitch": 0.80, "music_pitch": 0.95, "music_db": -6.5, "reverb": true},
+	"mandinga":  {"voice_pitch": 0.71, "music_pitch": 0.82, "music_db": -6.0, "reverb": true},
+	"tata":      {"voice_pitch": 0.66, "music_pitch": 0.76, "music_db": -5.5, "reverb": true},
 }
 
 var voice_reverb_idx: int = -1
@@ -52,6 +52,17 @@ func _ready() -> void:
 		AudioServer.add_bus_effect(vbus, rev)
 		voice_reverb_idx = AudioServer.get_bus_effect_count(vbus) - 1
 		AudioServer.set_bus_effect_enabled(vbus, voice_reverb_idx, false)
+		# Filtro low-pass cálido para oscurecer las voces (menos "citadinas" / TTS brillante)
+		var lpf: AudioEffectLowPassFilter = AudioEffectLowPassFilter.new()
+		lpf.cutoff_hz = 2900.0
+		lpf.resonance = 0.25
+		AudioServer.add_bus_effect(vbus, lpf)
+		var dist: AudioEffectDistortion = AudioEffectDistortion.new()
+		dist.mode = AudioEffectDistortion.MODE_OVERDRIVE
+		dist.pre_gain = 1.5
+		dist.drive = 0.14
+		dist.post_gain = -1.5
+		AudioServer.add_bus_effect(vbus, dist)
 
 	_preload_all()
 

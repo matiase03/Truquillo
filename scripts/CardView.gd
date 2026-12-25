@@ -204,11 +204,17 @@ func _build_visuals() -> void:
 	# Suit emblem badge on full-art figures so player always reads the suit at a glance
 	var tex: Texture2D = suit_textures.get(s)
 	if is_full_art and tex != null and n >= 10:
+		var badge_bg := ColorRect.new()
+		badge_bg.position = Vector2(8, 42)
+		badge_bg.size = Vector2(36, 36)
+		badge_bg.color = Color(0.92, 0.83, 0.65, 0.88)
+		badge_bg.mouse_filter = MOUSE_FILTER_IGNORE
+		front.add_child(badge_bg)
 		var badge := TextureRect.new()
 		badge.texture = tex
 		badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		badge.position = Vector2(size.x - 42, 12)
+		badge.position = Vector2(10, 44)
 		badge.size = Vector2(32, 32)
 		badge.mouse_filter = MOUSE_FILTER_IGNORE
 		front.add_child(badge)
@@ -261,3 +267,7 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventScreenTouch and event.pressed:
 		accept_event()
 		card_pressed.emit(self)
+
+func set_winner_glow(on: bool) -> void:
+	if glow_border != null:
+		glow_border.visible = on or (is_playable and face_up)

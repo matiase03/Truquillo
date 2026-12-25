@@ -1,11 +1,13 @@
 extends Control
 
 const MatchstickBoardScript = preload("res://scripts/MatchstickBoard.gd")
+const TrucoAIScript = preload("res://scripts/TrucoAI.gd")
+const TrucoQuotesScript = preload("res://scripts/TrucoQuotes.gd")
 
 const BOSS_DATA := {
 	"pulpero": {
 		"id": "pulpero", "chapter": "Capítulo I", "name": "El Pulpero", "title": "Pulpería del Bajo",
-		"target": 12, "reward": 5, "bg": "res://assets/layers/bg_pulperia.jpg",
+		"target": 30, "reward": 5, "bg": "res://assets/layers/bg_pulperia.jpg",
 		"aspect": 0.8875, "accent": Color(0.58, 0.14, 0.11), "glow": Color(0.95, 0.48, 0.12, 0.10),
 		"poses": {
 			"idle":  "res://assets/layers/rival_pulpero.png",
@@ -24,12 +26,15 @@ const BOSS_DATA := {
 	},
 	"payador": {
 		"id": "payador", "chapter": "Capítulo II", "name": "Payador Maldito", "title": "Cruce de las Ánimas",
-		"target": 15, "reward": 7, "bg": "res://assets/layers/bg_payador.jpg",
+		"target": 30, "reward": 7, "bg": "res://assets/layers/bg_payador.jpg",
 		"aspect": 0.9339, "accent": Color(0.14, 0.34, 0.38), "glow": Color(0.18, 0.62, 0.65, 0.10),
 		"poses": {
 			"idle":  "res://assets/layers/rival_payador.png",
+			"wink":  "res://assets/layers/payador_wink.png",
+			"brows": "res://assets/layers/payador_brows.png",
 			"shout": "res://assets/layers/payador_shout.png",
-			"play":  "res://assets/layers/payador_play.png"
+			"play":  "res://assets/layers/payador_play.png",
+			"angry": "res://assets/layers/payador_angry.png"
 		},
 		"story": "Canta versos en la sombra para quebrarte la cabeza.",
 		"stake": "En juego: La senda hacia el monte y 7 oros.",
@@ -40,12 +45,15 @@ const BOSS_DATA := {
 	},
 	"matrero": {
 		"id": "matrero", "chapter": "Capítulo III", "name": "Gaucho Matrero", "title": "Monte de Espinas",
-		"target": 15, "reward": 9, "bg": "res://assets/layers/bg_matrero.jpg",
+		"target": 30, "reward": 9, "bg": "res://assets/layers/bg_matrero.jpg",
 		"aspect": 1.0250, "accent": Color(0.36, 0.30, 0.12), "glow": Color(0.68, 0.55, 0.18, 0.09),
 		"poses": {
 			"idle":  "res://assets/layers/rival_matrero.png",
+			"wink":  "res://assets/layers/matrero_wink.png",
+			"brows": "res://assets/layers/matrero_brows.png",
 			"shout": "res://assets/layers/matrero_shout.png",
-			"play":  "res://assets/layers/matrero_play.png"
+			"play":  "res://assets/layers/matrero_play.png",
+			"angry": "res://assets/layers/matrero_angry.png"
 		},
 		"story": "Ni cura ni comisario le manda. Respeta el cuero duro.",
 		"stake": "En juego: El paso a la cueva y 9 oros.",
@@ -56,12 +64,15 @@ const BOSS_DATA := {
 	},
 	"mandinga": {
 		"id": "mandinga", "chapter": "Capítulo IV", "name": "Mandinga", "title": "La Salamanca",
-		"target": 18, "reward": 12, "bg": "res://assets/layers/bg_mandinga.jpg",
+		"target": 30, "reward": 12, "bg": "res://assets/layers/bg_mandinga.jpg",
 		"aspect": 0.8839, "accent": Color(0.62, 0.08, 0.12), "glow": Color(0.88, 0.12, 0.14, 0.14),
 		"poses": {
 			"idle":  "res://assets/layers/rival_mandinga.png",
+			"wink":  "res://assets/layers/mandinga_wink.png",
+			"brows": "res://assets/layers/mandinga_brows.png",
 			"shout": "res://assets/layers/mandinga_shout.png",
-			"play":  "res://assets/layers/mandinga_play.png"
+			"play":  "res://assets/layers/mandinga_play.png",
+			"angry": "res://assets/layers/mandinga_angry.png"
 		},
 		"story": "El Diablo se le plantó al Tata y perdió. Ganale para subir.",
 		"stake": "En juego: La llave negra del Cielo y 12 oros.",
@@ -72,12 +83,15 @@ const BOSS_DATA := {
 	},
 	"tata": {
 		"id": "tata", "chapter": "Capítulo V — Final", "name": "El Tata", "title": "Estancia del Cielo Negro",
-		"target": 24, "reward": 0, "bg": "res://assets/layers/bg_tata.jpg",
+		"target": 30, "reward": 0, "bg": "res://assets/layers/bg_tata.jpg",
 		"aspect": 0.9161, "accent": Color(0.56, 0.40, 0.12), "glow": Color(0.95, 0.75, 0.25, 0.11),
 		"poses": {
 			"idle":  "res://assets/layers/rival_tata.png",
+			"wink":  "res://assets/layers/tata_wink.png",
+			"brows": "res://assets/layers/tata_brows.png",
 			"shout": "res://assets/layers/tata_shout.png",
-			"play":  "res://assets/layers/tata_play.png"
+			"play":  "res://assets/layers/tata_play.png",
+			"angry": "res://assets/layers/tata_angry.png"
 		},
 		"story": "El patrón eterno te espera con su aureola de hierro.",
 		"stake": "En juego: Tu libertad definitiva.",
@@ -92,7 +106,7 @@ const BOSS_DATA := {
 const CAMPAIGN_NODES := [
 	{
 		"base": "pulpero", "is_boss": false, "chapter": "Posta I", "name": "El Parroquiano",
-		"title": "Mesa de la Entrada", "target": 9, "reward": 3, "tint": Color(1, 1, 1),
+		"title": "Mesa de la Entrada", "target": 15, "reward": 3, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_parroquiano.png", "aspect": 1.0741,
 		"story": "Un viejo borracho te desafía antes de dejarte acercar al mostrador.",
 		"stake": "Recompensa: 3 oros y paso al Pulpero.",
@@ -101,7 +115,7 @@ const CAMPAIGN_NODES := [
 	{"base": "pulpero", "is_boss": true},
 	{
 		"base": "payador", "is_boss": false, "chapter": "Posta II", "name": "El Resero",
-		"title": "Huella del Cruce", "target": 9, "reward": 4, "tint": Color(1, 1, 1),
+		"title": "Huella del Cruce", "target": 15, "reward": 4, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_resero.png", "aspect": 1.0315,
 		"story": "Un tropero sin sombra vigila la bifurcación hacia el payador.",
 		"stake": "Recompensa: 4 oros y paso al Payador Maldito.",
@@ -110,7 +124,7 @@ const CAMPAIGN_NODES := [
 	{"base": "payador", "is_boss": true},
 	{
 		"base": "matrero", "is_boss": false, "chapter": "Posta III", "name": "El Rastreador",
-		"title": "Orilla del Monte", "target": 12, "reward": 5, "tint": Color(1, 1, 1),
+		"title": "Orilla del Monte", "target": 15, "reward": 5, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_rastreador.png", "aspect": 1.0296,
 		"story": "Sabe contar huellas en la oscuridad. Si ganás, te guía al Matrero.",
 		"stake": "Recompensa: 5 oros y paso al Gaucho Matrero.",
@@ -119,7 +133,7 @@ const CAMPAIGN_NODES := [
 	{"base": "matrero", "is_boss": true},
 	{
 		"base": "mandinga", "is_boss": false, "chapter": "Posta IV", "name": "Diablo Menor",
-		"title": "Boca de la Cueva", "target": 12, "reward": 6, "tint": Color(1, 1, 1),
+		"title": "Boca de la Cueva", "target": 15, "reward": 6, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_diablo_menor.png", "aspect": 0.9056,
 		"story": "Cobra peaje de fuego en la entrada de La Salamanca.",
 		"stake": "Recompensa: 6 oros y paso a Mandinga.",
@@ -128,7 +142,7 @@ const CAMPAIGN_NODES := [
 	{"base": "mandinga", "is_boss": true},
 	{
 		"base": "tata", "is_boss": false, "chapter": "Posta V", "name": "Capataz de Hierro",
-		"title": "Tranquera del Cielo", "target": 12, "reward": 8, "tint": Color(1, 1, 1),
+		"title": "Tranquera del Cielo", "target": 15, "reward": 8, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_capataz.png", "aspect": 1.0148,
 		"story": "El último sirviente fiel antes del trono de la Estancia.",
 		"stake": "Recompensa: 8 oros y duelo final contra El Tata.",
@@ -176,6 +190,7 @@ var envido_stack: Array = []
 var envido_accept: int = 0
 var envido_reject: int = 0
 var pending: Dictionary = {}
+var deferred_truco: Dictionary = {}
 var hand_over: bool = false
 var busy: bool = false
 
@@ -217,6 +232,8 @@ var shout_speaker: Label
 var shout_label: Label
 var mano_badge: Label
 var hand_reset_id: int = 0
+var dealing: bool = false
+const SAVE_PATH := "user://truco_sin_patron.cfg"
 var scoreboard: Control
 var stage_lbl: Label
 var relic_lbl: Label
@@ -322,13 +339,17 @@ func _total_nodes() -> int:
 func _process(delta: float) -> void:
 	anim_t += delta
 	if rival_sprite != null and rival_sprite.visible and not overlay.visible:
-		var bob_y: float = sin(anim_t * 1.9) * 5.0
-		var sway_x: float = sin(anim_t * 0.95) * 3.5
+		var p_style: String = str(_rival().get("style", "conservador"))
+		var freq: float = 2.6 if p_style == "matrero" else (1.2 if p_style == "calculador" else (2.1 if p_style == "envidero" else 1.7))
+		var amp_y: float = 6.5 if p_style == "envidero" else (3.5 if p_style == "calculador" else 5.0)
+		var amp_x: float = 5.0 if p_style == "matrero" else (2.0 if p_style == "calculador" else 3.5)
+		var bob_y: float = sin(anim_t * freq) * amp_y
+		var sway_x: float = sin(anim_t * (freq * 0.5)) * amp_x
 		if not busy:
 			rival_sprite.position = rival_base_pos + Vector2(sway_x, bob_y)
-			rival_sprite.rotation_degrees = sin(anim_t * 0.85) * 0.85
+			rival_sprite.rotation_degrees = sin(anim_t * (freq * 0.45)) * (1.2 if p_style == "envidero" else 0.75)
 		if rival_cards_layer != null:
-			rival_cards_layer.position = Vector2(sway_x * 1.3, bob_y * 1.2 + sin(anim_t * 2.5) * 1.8)
+			rival_cards_layer.position = Vector2(sway_x * 1.25, bob_y * 1.15 + sin(anim_t * 2.5) * 1.6)
 
 	if candle_glow != null:
 		var gl: Color = _rival()["glow"]
@@ -660,9 +681,11 @@ func _apply_layout() -> void:
 	table_sprite.position = Vector2(-10, table_top)
 	table_sprite.size = Vector2(vw + 20, vh - table_top + 16)
 
-	scoreboard.position = Vector2(18, 40)
-	scoreboard.size = Vector2(vw - 36, 132)
+	scoreboard.position = Vector2(14, 34)
+	scoreboard.size = Vector2(vw - 28, 152)
+	stage_lbl.position = Vector2(0, 190)
 	stage_lbl.size = Vector2(vw, 26)
+	relic_lbl.position = Vector2(0, 216)
 	relic_lbl.size = Vector2(vw, 22)
 
 	deck_pos = _deck_target_pos()
@@ -673,8 +696,8 @@ func _apply_layout() -> void:
 	dock.position = Vector2(18, vh - 460.0)
 	dock.size = Vector2(215, 420.0)
 
-	dialogue_panel.position = Vector2(86, table_top - 48.0)
-	dialogue_panel.size = Vector2(vw - 172, 48)
+	dialogue_panel.position = Vector2(44, table_top - 78.0)
+	dialogue_panel.size = Vector2(vw - 88, 76)
 	envido_panel.position = Vector2(56, table_top + 74.0)
 	envido_panel.size = Vector2(vw - 112, 138)
 	rival_reply_panel.position = Vector2(vw * 0.5 - 175.0, table_top - 178.0)
@@ -715,6 +738,31 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 	pose_reset_id += 1
 	var my_id: int = pose_reset_id
 	rival_sprite.texture = pose_textures[target_pose]
+	if target_pose != "idle":
+		rival_sprite.pivot_offset = rival_sprite.size * 0.5
+		var ptw: Tween = create_tween().set_parallel(true)
+		ptw.tween_property(rival_sprite, "modulate:a", 0.88, 0.05)
+		ptw.chain().tween_property(rival_sprite, "modulate:a", 1.0, 0.12)
+		if target_pose == "wink":
+			var wtw: Tween = create_tween()
+			wtw.tween_property(rival_sprite, "scale", Vector2(1.06, 1.06), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			wtw.parallel().tween_property(rival_sprite, "rotation_degrees", 2.8, 0.12)
+			wtw.tween_property(rival_sprite, "scale", Vector2(1.0, 1.0), 0.22).set_delay(0.28)
+			wtw.parallel().tween_property(rival_sprite, "rotation_degrees", 0.0, 0.22).set_delay(0.28)
+		elif target_pose == "brows":
+			var base_y: float = rival_sprite.position.y
+			var btw: Tween = create_tween()
+			btw.tween_property(rival_sprite, "position:y", base_y - 16.0, 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			btw.parallel().tween_property(rival_sprite, "scale", Vector2(1.05, 1.05), 0.11)
+			btw.tween_property(rival_sprite, "position:y", base_y, 0.20).set_delay(0.25)
+			btw.parallel().tween_property(rival_sprite, "scale", Vector2(1.0, 1.0), 0.20).set_delay(0.25)
+		elif target_pose == "angry":
+			var base_x: float = rival_sprite.position.x
+			var atw: Tween = create_tween()
+			atw.tween_property(rival_sprite, "position:x", base_x - 8.0, 0.05)
+			atw.tween_property(rival_sprite, "position:x", base_x + 8.0, 0.05)
+			atw.tween_property(rival_sprite, "position:x", base_x - 5.0, 0.05)
+			atw.tween_property(rival_sprite, "position:x", base_x, 0.06)
 	if revert_after > 0.0 and target_pose != "idle":
 		get_tree().create_timer(revert_after).timeout.connect(func():
 			if my_id == pose_reset_id and pose_textures.has("idle"):
@@ -869,6 +917,38 @@ func _clear_overlay() -> void:
 	for c in overlay.get_children():
 		c.queue_free()
 
+func _save_campaign() -> void:
+	if mode != "campaign":
+		return
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value("run", "node_idx", node_idx)
+	cfg.set_value("run", "gold", gold)
+	cfg.set_value("run", "vela", bool(relics["vela"]))
+	cfg.set_value("run", "cinta", bool(relics["cinta"]))
+	cfg.set_value("run", "mate_charges", int(relics["mate_charges"]))
+	cfg.save(SAVE_PATH)
+
+func _has_save() -> bool:
+	var cfg: ConfigFile = ConfigFile.new()
+	if cfg.load(SAVE_PATH) != OK:
+		return false
+	return int(cfg.get_value("run", "node_idx", 0)) > 0 or int(cfg.get_value("run", "gold", 5)) != 5
+
+func _load_campaign() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	if cfg.load(SAVE_PATH) != OK:
+		return
+	mode = "campaign"
+	node_idx = clampi(int(cfg.get_value("run", "node_idx", 0)), 0, CAMPAIGN_NODES.size() - 1)
+	gold = maxi(0, int(cfg.get_value("run", "gold", 5)))
+	relics["vela"] = bool(cfg.get_value("run", "vela", false))
+	relics["cinta"] = bool(cfg.get_value("run", "cinta", false))
+	relics["mate_charges"] = maxi(0, int(cfg.get_value("run", "mate_charges", 0)))
+
+func _clear_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(SAVE_PATH)
+
 func _show_intro() -> void:
 	overlay.visible = true
 	sena_timer.stop()
@@ -917,6 +997,15 @@ func _show_intro() -> void:
 		_begin_run()
 	))
 	vb.add_child(modes)
+	if _has_save():
+		var cfg_s: ConfigFile = ConfigFile.new()
+		if cfg_s.load(SAVE_PATH) == OK:
+			var sn: int = int(cfg_s.get_value("run", "node_idx", 0)) + 1
+			vb.add_child(_make_btn("CONTINUAR CAMPAÑA (Mesa %d / %d)" % [sn, CAMPAIGN_NODES.size()], Color(0.20, 0.42, 0.17), func():
+				AudioManager.start_music()
+				_load_campaign()
+				_show_map()
+			))
 
 func _begin_run() -> void:
 	AudioManager.start_music()
@@ -928,6 +1017,8 @@ func _begin_run() -> void:
 	p_truco_calls = 0
 	p_truco_weak_reveals = 0
 	if mode == "campaign":
+		_clear_save()
+		_save_campaign()
 		_show_map()
 	else:
 		_show_chapter()
@@ -939,63 +1030,95 @@ func _show_map() -> void:
 
 	var shade: ColorRect = ColorRect.new()
 	shade.set_anchors_preset(PRESET_FULL_RECT)
-	shade.color = Color(0.03, 0.01, 0.01, 0.84)
+	shade.color = Color(0.03, 0.01, 0.01, 0.88)
 	overlay.add_child(shade)
 
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.position = Vector2(44, vh * 0.14)
-	vb.size = Vector2(vw - 88, vh * 0.78)
-	vb.add_theme_constant_override("separation", 8)
-	overlay.add_child(vb)
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.position = Vector2(28, 54)
+	root_vb.size = Vector2(vw - 56, vh - 96)
+	root_vb.add_theme_constant_override("separation", 12)
+	overlay.add_child(root_vb)
 
 	var hdr: Label = Label.new()
 	hdr.text = "CAMINO DE POSTAS"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hdr.add_theme_color_override("font_color", Color(0.97, 0.81, 0.45))
-	hdr.add_theme_font_size_override("font_size", 32)
-	vb.add_child(hdr)
+	hdr.add_theme_font_size_override("font_size", 34)
+	root_vb.add_child(hdr)
 
 	var sub: Label = Label.new()
-	sub.text = "Oros: %d · Mesa %d / %d" % [gold, node_idx + 1, CAMPAIGN_NODES.size()]
+	sub.text = "Oros: %d  ·  Mesa %d / %d" % [gold, node_idx + 1, CAMPAIGN_NODES.size()]
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_color_override("font_color", Color(0.92, 0.78, 0.42))
-	sub.add_theme_font_size_override("font_size", 17)
-	vb.add_child(sub)
+	sub.add_theme_font_size_override("font_size", 19)
+	root_vb.add_child(sub)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root_vb.add_child(scroll)
+
+	var list_vb: VBoxContainer = VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.add_theme_constant_override("separation", 10)
+	scroll.add_child(list_vb)
 
 	for i in range(CAMPAIGN_NODES.size()):
 		var info: Dictionary = _get_node_rival(i)
 		var done: bool = i < node_idx
 		var curr: bool = i == node_idx
 		var is_boss: bool = bool(info.get("is_boss", true))
-		var prefix: String = "✓ " if done else ("► " if curr else "· ")
-		var tag: String = "JEFE" if is_boss else "POSTA"
-		var row_col: Color = Color(0.18, 0.10, 0.06, 0.94) if curr else (Color(0.09, 0.07, 0.05, 0.78) if done else Color(0.07, 0.04, 0.04, 0.65))
-		var b_col: Color = Color(0.92, 0.68, 0.28, 0.95) if curr else (Color(0.32, 0.50, 0.26, 0.7) if done else Color(0.30, 0.22, 0.16, 0.45))
-
-		var p: PanelContainer = PanelContainer.new()
+		var p_panel: PanelContainer = PanelContainer.new()
 		var st: StyleBoxFlat = StyleBoxFlat.new()
-		st.bg_color = row_col
-		st.border_color = b_col
-		st.set_border_width_all(3 if curr else 1)
-		st.set_corner_radius_all(6)
-		st.content_margin_left = 12
+		st.bg_color = Color(0.20, 0.11, 0.06, 0.96) if curr else (Color(0.09, 0.08, 0.05, 0.82) if done else Color(0.07, 0.05, 0.05, 0.72))
+		st.border_color = Color(0.95, 0.72, 0.28, 0.98) if curr else (Color(0.32, 0.54, 0.26, 0.80) if done else Color(0.28, 0.22, 0.18, 0.50))
+		st.set_border_width_all(4 if curr else 2)
+		st.set_corner_radius_all(10)
+		st.content_margin_left = 10
 		st.content_margin_right = 12
-		st.content_margin_top = 6
-		st.content_margin_bottom = 6
-		p.add_theme_stylebox_override("panel", st)
+		st.content_margin_top = 8
+		st.content_margin_bottom = 8
+		p_panel.add_theme_stylebox_override("panel", st)
 
-		var lbl: Label = Label.new()
-		lbl.text = "%s[%s] %s — %s (%d pts)" % [prefix, tag, str(info["name"]), str(info["title"]), int(info["target"])]
-		lbl.add_theme_color_override("font_color", Color(0.99, 0.90, 0.68) if curr else (Color(0.68, 0.80, 0.62) if done else Color(0.62, 0.56, 0.48)))
-		lbl.add_theme_font_size_override("font_size", 15 if not is_boss else 16)
-		p.add_child(lbl)
-		vb.add_child(p)
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		var thumb: TextureRect = TextureRect.new()
+		thumb.custom_minimum_size = Vector2(68, 74)
+		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var poses: Dictionary = info.get("poses", {})
+		var tp: String = str(poses.get("idle", ""))
+		if tp != "" and ResourceLoader.exists(tp):
+			thumb.texture = load(tp)
+		if not curr and not done:
+			thumb.modulate = Color(0.35, 0.32, 0.30, 0.80)
+		hb.add_child(thumb)
+
+		var tvb: VBoxContainer = VBoxContainer.new()
+		tvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var tag_txt: String = ("✓ COMPLETADO" if done else ("► TU PRÓXIMA MESA" if curr else "BLOQUEADO"))
+		var role_txt: String = "JEFE" if is_boss else "POSTA"
+		var top_l: Label = Label.new()
+		top_l.text = "[%s] %s  ·  %s" % [role_txt, str(info["name"]), tag_txt]
+		top_l.add_theme_color_override("font_color", Color(0.99, 0.90, 0.68) if curr else (Color(0.68, 0.84, 0.60) if done else Color(0.58, 0.52, 0.46)))
+		top_l.add_theme_font_size_override("font_size", 18)
+		tvb.add_child(top_l)
+
+		var bot_l: Label = Label.new()
+		bot_l.text = "%s · A %d pts · +%d oros" % [str(info["title"]), int(info["target"]), int(info["reward"])]
+		bot_l.add_theme_color_override("font_color", Color(0.86, 0.78, 0.65) if curr else Color(0.55, 0.50, 0.45))
+		bot_l.add_theme_font_size_override("font_size", 14)
+		tvb.add_child(bot_l)
+
+		hb.add_child(tvb)
+		p_panel.add_child(hb)
+		list_vb.add_child(p_panel)
 
 	var actions: HBoxContainer = HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 10)
+	actions.add_theme_constant_override("separation", 12)
 	actions.add_child(_make_btn("PULPERÍA", Color(0.46, 0.27, 0.11), _show_shop))
 	actions.add_child(_make_btn("IR A LA MESA ►", Color(0.58, 0.12, 0.14), _show_chapter))
-	vb.add_child(actions)
+	root_vb.add_child(actions)
 
 func _show_chapter() -> void:
 	overlay.visible = true
@@ -1086,6 +1209,10 @@ func _relayout_player_hand() -> void:
 		tw.tween_property(cv, "rotation_degrees", lay[i][1], 0.22)
 
 func _start_hand() -> void:
+	if dealing:
+		return
+	dealing = true
+	hand_reset_id += 1
 	_clear_cards()
 	_set_rival_pose("idle")
 	var deck: Array = TrucoRules.make_deck()
@@ -1104,6 +1231,7 @@ func _start_hand() -> void:
 	envido_reject = 0
 	player_bluffed_this_hand = false
 	pending.clear()
+	deferred_truco.clear()
 	hand_over = false
 	busy = true
 	turn = "player" if mano_is_player else "rival"
@@ -1125,6 +1253,7 @@ func _start_hand() -> void:
 		)
 
 	get_tree().create_timer(0.88).timeout.connect(func():
+		dealing = false
 		busy = false
 		_render_dock()
 		if turn == "rival":
@@ -1171,13 +1300,15 @@ func _deal_rival_card(idx: int) -> void:
 		Vector2(vw * 0.5 - 30.0,  table_top - 156.0),
 	]
 	var rots: Array = [-14.0, 0.0, 14.0]
+	cv.scale = Vector2(1.08, 1.08)
 	var tw: Tween = create_tween().set_parallel(true)
 	tw.tween_property(cv, "position", targets[idx], 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(cv, "rotation_degrees", rots[idx], 0.30)
+	tw.tween_property(cv, "scale", Vector2(1.0, 1.0), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _drama(text: String, voice_key: String, speaker_is_rival: bool = false) -> void:
-	var is_r: bool = speaker_is_rival or (not voice_key.begins_with("p_") and voice_key != "voz_mazo" and voice_key != "voz_flor_p")
-	AudioManager.play_voice(voice_key)
+	var is_r: bool = speaker_is_rival
+	AudioManager.play_voice(voice_key, -1.0 if speaker_is_rival else 1.0)
 	if is_r:
 		_set_rival_pose("shout", 1.18)
 		_rival_lean_in()
@@ -1217,23 +1348,46 @@ func _sync_hud() -> void:
 			tags.append("Mate (+2 fósforos)")
 		relic_lbl.text = " · ".join(tags)
 
+func _can_raise_envido(call: String) -> bool:
+	if envido_stack.has("FALTA"):
+		return false
+	if call == "ENVIDO":
+		return (not envido_stack.has("REAL")) and envido_stack.count("ENVIDO") < 2
+	if call == "REAL":
+		return not envido_stack.has("REAL")
+	if call == "FALTA":
+		return true
+	return false
+
 func _render_dock() -> void:
 	for c in dock.get_children():
 		c.queue_free()
 	if hand_over:
-		dock.add_child(_make_wood_btn("SIGUIENTE MANO", Color(0.46, 0.27, 0.11, 0.96), _start_hand))
 		return
 	if not pending.is_empty() and str(pending["by"]) == "rival":
+		if str(pending["type"]) == "contraflor":
+			dock.add_child(_make_wood_btn("¡CONTRAFLOR!", Color(0.70, 0.48, 0.10, 0.96), func():
+				_resolve_contraflor(true)
+			))
+			dock.add_child(_make_wood_btn("ACHICO (+3)", Color(0.26, 0.16, 0.13, 0.96), func():
+				_resolve_contraflor(false)
+			))
+			return
 		if str(pending["type"]) == "envido":
 			var p_flor_ok: bool = not flor_done and p_played.is_empty() and r_played.is_empty() and TrucoRules.has_flor(p_hand)
 			if p_flor_ok:
 				dock.add_child(_make_wood_btn("¡FLOR!", Color(0.66, 0.45, 0.10, 0.96), _player_flor))
-			if str(pending.get("call", "ENVIDO")) != "FALTA":
+			if _can_raise_envido("FALTA"):
 				dock.add_child(_make_wood_btn("FALTA ENVIDO", Color(0.48, 0.24, 0.10, 0.96), func():
 					_player_envido("FALTA")
 				))
+			if _can_raise_envido("REAL"):
 				dock.add_child(_make_wood_btn("REAL ENVIDO", Color(0.38, 0.20, 0.09, 0.96), func():
 					_player_envido("REAL")
+				))
+			if _can_raise_envido("ENVIDO"):
+				dock.add_child(_make_wood_btn("ENVIDO", Color(0.32, 0.18, 0.09, 0.96), func():
+					_player_envido("ENVIDO")
 				))
 			dock.add_child(_make_wood_btn("QUIERO", Color(0.20, 0.42, 0.17, 0.96), func():
 				_resolve_envido(true)
@@ -1242,7 +1396,23 @@ func _render_dock() -> void:
 				_resolve_envido(false)
 			))
 			return
-		var nxt: int = int(pending["level"]) + 1
+		var tr_lvl: int = int(pending["level"])
+		# REGLA OFICIAL: El Envido/Flor está primero si todavía no se jugó en la 1ra baza!
+		var can_env_over_truco: bool = (tr_lvl == 1 and not envido_done and not flor_done and p_played.is_empty() and r_played.size() <= 1)
+		if can_env_over_truco:
+			if TrucoRules.has_flor(p_hand):
+				dock.add_child(_make_wood_btn("¡FLOR!", Color(0.66, 0.45, 0.10, 0.96), _player_flor))
+			else:
+				dock.add_child(_make_wood_btn("FALTA ENVIDO", Color(0.48, 0.24, 0.10, 0.96), func():
+					_player_envido_over_truco("FALTA")
+				))
+				dock.add_child(_make_wood_btn("REAL ENVIDO", Color(0.38, 0.20, 0.09, 0.96), func():
+					_player_envido_over_truco("REAL")
+				))
+				dock.add_child(_make_wood_btn("ENVIDO", Color(0.32, 0.18, 0.09, 0.96), func():
+					_player_envido_over_truco("ENVIDO")
+				))
+		var nxt: int = tr_lvl + 1
 		dock.add_child(_make_wood_btn("QUIERO", Color(0.20, 0.42, 0.17, 0.96), func():
 			_resolve_truco(true)
 		))
@@ -1309,11 +1479,11 @@ func _on_player_card_tapped(cv: CardView) -> void:
 	AudioManager.play_card_snap()
 	_relayout_player_hand()
 
-	var slot_x: float = 200.0 + (p_played.size() - 1) * 112.0
-	var slot_y: float = table_top + 172.0
+	var slot_x: float = (vw * 0.5 - 198.0) + (p_played.size() - 1) * 132.0
+	var slot_y: float = table_top + 196.0
 	var tw: Tween = create_tween().set_parallel(true)
 	tw.tween_property(cv, "position", Vector2(slot_x, slot_y), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(cv, "scale", Vector2(0.74, 0.74), 0.25)
+	tw.tween_property(cv, "scale", Vector2(0.86, 0.86), 0.25)
 	tw.tween_property(cv, "rotation_degrees", randf_range(-5.5, 5.5), 0.25)
 	tw.chain().tween_callback(func():
 		_shake_table(4.5)
@@ -1339,12 +1509,7 @@ func _falta_envido_cost() -> int:
 	return maxi(1, tgt - maxi(p_score, r_score))
 
 func _rival_hand_strength() -> float:
-	if r_hand.is_empty():
-		return 0.0
-	var total: float = 0.0
-	for c in r_hand:
-		total += float(TrucoRules.truco_power(c))
-	return total / float(r_hand.size() * 14)
+	return TrucoAIScript.eval_truco_strength(r_hand, baza_results, cards_seen, TrucoRules, p_played, r_played, mano_is_player)
 
 func _count_high_cards_unseen() -> int:
 	var high_total: int = 4 # 1E, 1B, 7E, 7O
@@ -1358,54 +1523,7 @@ func _count_high_cards_unseen() -> int:
 	return maxi(0, high_total - seen_high)
 
 func _pick_rival_card_index() -> int:
-	if r_hand.size() <= 1:
-		return 0
-	var rv: Dictionary = _rival()
-	var agg: float = float(rv["agg"])
-	var style: String = str(rv["style"])
-	var responding: bool = p_played.size() > r_played.size()
-	if responding:
-		var target_pw: int = TrucoRules.truco_power(p_played.back())
-		var best_win_idx: int = -1
-		var best_win_pw: int = 999
-		var best_tie_idx: int = -1
-		var weak_idx: int = 0
-		var weak_pw: int = 999
-		for i in range(r_hand.size()):
-			var pw: int = TrucoRules.truco_power(r_hand[i])
-			if pw < weak_pw:
-				weak_pw = pw
-				weak_idx = i
-			if pw > target_pw and pw < best_win_pw:
-				best_win_pw = pw
-				best_win_idx = i
-			elif pw == target_pw and best_tie_idx == -1:
-				best_tie_idx = i
-		# Si ganó la primera baza y en la segunda puede empatar, empatar le da la mano!
-		if baza_results.size() == 1 and baza_results[0] == "rival" and best_tie_idx != -1:
-			return best_tie_idx
-		if best_win_idx != -1:
-			return best_win_idx
-		if best_tie_idx != -1:
-			return best_tie_idx
-		return weak_idx
-	else:
-		var sorted_idx: Array = []
-		for i in range(r_hand.size()):
-			sorted_idx.append(i)
-		sorted_idx.sort_custom(func(a, b):
-			return TrucoRules.truco_power(r_hand[a]) < TrucoRules.truco_power(r_hand[b])
-		)
-		if r_played.size() == 0:
-			var high_left: int = _count_high_cards_unseen()
-			# Calculador/conservador guarda anchos en primera si hay cartas fuertes afuera
-			if (style == "calculador" or style == "conservador") and high_left > 0:
-				return int(sorted_idx[sorted_idx.size() / 2])
-			# Matrero a veces tira fuerte en primera para intimidar
-			if randf() < agg * 0.52:
-				return int(sorted_idx[sorted_idx.size() - 1])
-			return int(sorted_idx[sorted_idx.size() / 2])
-		return int(sorted_idx[sorted_idx.size() - 1])
+	return TrucoAIScript.pick_card(r_hand, p_played, r_played, baza_results, cards_seen, _rival(), TrucoRules)
 
 func _rival_play_card() -> void:
 	if r_hand.is_empty() or r_card_views.is_empty():
@@ -1430,8 +1548,8 @@ func _rival_play_card() -> void:
 	cv.global_position = gp
 	cv.set_table_shadow(true)
 
-	var slot_x: float = 200.0 + (r_played.size() - 1) * 112.0
-	var slot_y: float = table_top + 38.0
+	var slot_x: float = (vw * 0.5 - 198.0) + (r_played.size() - 1) * 132.0
+	var slot_y: float = table_top + 28.0
 
 	_set_rival_pose("play", 0.65)
 	_rival_lean_in()
@@ -1439,7 +1557,7 @@ func _rival_play_card() -> void:
 
 	var tw: Tween = create_tween().set_parallel(true)
 	tw.tween_property(cv, "position", Vector2(slot_x, slot_y), 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_property(cv, "scale", Vector2(0.70, 0.70), 0.26)
+	tw.tween_property(cv, "scale", Vector2(0.82, 0.82), 0.26)
 	tw.tween_property(cv, "rotation_degrees", randf_range(-6.0, 6.0), 0.26)
 	cv.flip_to(true, 0.22)
 	tw.chain().tween_callback(func():
@@ -1455,11 +1573,24 @@ func _after_play(who: String) -> void:
 			player_bluffed_this_hand = true
 		var res: String = "player" if pp > rp else ("rival" if rp > pp else "tie")
 		baza_results.append(res)
+		var tgt_now: int = int(_rival()["target"])
 		if res == "player":
 			_rival_recoil()
+			if pp <= 4 and randf() < 0.85:
+				_show_dialogue(TrucoQuotesScript.pick("low_win", TrucoQuotesScript.LOW_CARD_WIN), 3.0)
+			elif tgt_now - p_score <= 3 and randf() < 0.70:
+				_show_dialogue(TrucoQuotesScript.pick("mp_danger", TrucoQuotesScript.MATCH_POINT_DANGER), 3.0)
+			elif p_score - r_score >= 6 and randf() < 0.65:
+				_show_dialogue(TrucoQuotesScript.pick("losing_big", TrucoQuotesScript.LOSING_BIG), 3.0)
+			elif randf() < 0.65:
+				_show_dialogue(TrucoQuotesScript.pick("lose_b", TrucoQuotesScript.LOSE_BAZA), 2.4)
 		elif res == "rival":
 			_set_rival_pose("wink", 1.1)
 			_rival_lean_in()
+			if tgt_now - r_score <= 3 and randf() < 0.70:
+				_show_dialogue(TrucoQuotesScript.pick("mp_ahead", TrucoQuotesScript.MATCH_POINT_AHEAD), 3.0)
+			elif randf() < 0.65:
+				_show_dialogue(TrucoQuotesScript.pick("win_b", TrucoQuotesScript.WIN_BAZA), 2.4)
 		var winner: String = _check_hand_winner()
 		if winner != "":
 			busy = true
@@ -1504,14 +1635,46 @@ func _check_hand_winner() -> String:
 
 func _player_flor() -> void:
 	idle_timer.stop()
+	if not pending.is_empty() and str(pending.get("type", "")) == "truco":
+		deferred_truco = pending.duplicate(true)
 	pending.clear()
 	flor_done = true
 	envido_done = true
-	_drama("¡FLOR!", "voz_flor_p", false)
-	AudioManager.play_voice("voz_flor", 1.0)
-	_show_dialogue("¡Y una Flor en el ojal! (+3)")
-	_add_points("player", 3)
+	_drama("¡FLOR!", "voz_flor", false)
+	if TrucoRules.has_flor(r_hand):
+		var rv_f: Dictionary = _rival()
+		var pf: int = TrucoRules.calc_flor(p_hand)
+		var rf: int = TrucoRules.calc_flor(r_hand)
+		var rival_contra: bool = rf >= 30 or (rf >= 25 and randf() < float(rv_f["agg"]) + float(rv_f["bluff"]) * 0.45)
+		if rival_contra:
+			var w: String = "player" if pf > rf else ("rival" if rf > pf else ("player" if mano_is_player else "rival"))
+			_show_dialogue("¡CONTRAFLOR! Los dos tienen Flor...", 2.8)
+			_show_envido_card(pf, rf, w, 6)
+			_add_points(w, 6)
+		else:
+			_show_dialogue("Me achico con tu Flor... (+3 pa' vos)", 2.8)
+			_add_points("player", 3)
+	else:
+		_show_dialogue("¡Y una Flor en el ojal! (+3)")
+		_add_points("player", 3)
+	if not deferred_truco.is_empty() and not hand_over:
+		pending = deferred_truco.duplicate(true)
+		deferred_truco.clear()
 	_render_dock()
+	# FIX SOFTLOCK: si era turno del rival (ej. cantó envido y respondiste FLOR), retoma _rival_act()!
+	if not hand_over and pending.is_empty() and turn == "rival":
+		busy = true
+		get_tree().create_timer(0.75).timeout.connect(func():
+			busy = false
+			_rival_act()
+		)
+
+func _player_envido_over_truco(call: String) -> void:
+	# El envido está primero: guardamos el Truco pendiente y lo retomamos al terminar el tanto.
+	if not pending.is_empty() and str(pending.get("type", "")) == "truco":
+		deferred_truco = pending.duplicate(true)
+		pending.clear()
+	_player_envido(call)
 
 func _player_envido(call: String) -> void:
 	idle_timer.stop()
@@ -1522,11 +1685,9 @@ func _player_envido(call: String) -> void:
 	if call == "FALTA":
 		envido_accept = _falta_envido_cost()
 		_drama("¡FALTA ENVIDO!", "voz_falta", false)
-		AudioManager.play_voice("voz_falta", 1.0)
 	elif call == "REAL":
 		envido_accept += 3
 		_drama("¡REAL ENVIDO!", "voz_real", false)
-		AudioManager.play_voice("voz_real", 1.0)
 	else:
 		envido_accept += 2
 		_drama("¡ENVIDO!", "p_envido", false)
@@ -1543,7 +1704,8 @@ func _rival_respond_envido(last_call: String) -> void:
 		busy = false
 		envido_done = true
 		flor_done = true
-		_drama("¡FLOR!", "voz_flor")
+		_drama("¡FLOR!", "voz_flor", true)
+		_show_dialogue(TrucoQuotesScript.pick("flor", TrucoQuotesScript.FLORES), 4.0)
 		_add_points("rival", 3)
 		_render_dock()
 		return
@@ -1560,33 +1722,40 @@ func _rival_respond_envido(last_call: String) -> void:
 	# JUGADA MAESTRA: si a la IA le falta poco (ej. 1 punto) y la Falta Envido cuesta
 	# MENOS que el envido común que se está jugando, ¡le canta FALTA ENVIDO para ver
 	# tus puntos y arriesgar solo 1 punto en vez de 2 (o más)!
-	if last_call != "FALTA" and falta_cost < envido_accept and r_need <= 2:
+	if _can_raise_envido("FALTA") and falta_cost < envido_accept and r_need <= 2:
+		envido_stack.append("FALTA")
 		envido_reject = maxi(1, envido_accept)
 		envido_accept = falta_cost
 		pending = {"type": "envido", "by": "rival", "call": "FALTA"}
 		busy = false
-		_drama("¡FALTA ENVIDO!", "voz_falta")
+		_drama("¡FALTA ENVIDO!", "voz_falta", true)
 		_show_dialogue("A %s le falta poco... arriesga %d punto(s) por ver tus cartas." % [str(rv["name"]), falta_cost], 3.4)
 		_render_dock()
 		return
 
 	# Si es muy envidero (Payador) y tiene buen tanto, puede subir a Real Envido
-	if last_call == "ENVIDO" and re >= 29 and style == "envidero" and randf() < 0.55:
+	if _can_raise_envido("REAL") and re >= 29 and style == "envidero" and randf() < 0.55:
+		envido_stack.append("REAL")
 		envido_reject = maxi(1, envido_accept)
 		envido_accept += 3
 		pending = {"type": "envido", "by": "rival", "call": "REAL"}
 		busy = false
-		_drama("¡REAL ENVIDO!", "voz_real")
+		_drama("¡REAL ENVIDO!", "voz_real", true)
 		_render_dock()
 		return
 
 	# Decisión normal con sospecha de bluff
-	var need_to_call: int = 27 if last_call == "FALTA" else 25
+	var known_e: Array = cards_seen.duplicate()
+	for c in r_hand:
+		known_e.append(c)
+	var unseen_e: Array = TrucoAIScript.build_unseen_deck(known_e)
+	var win_p: float = TrucoAIScript.envido_win_prob(re, r_hand, unseen_e, not mano_is_player, TrucoRules, 120)
+	var ev_thresh: float = 0.50 if last_call == "FALTA" else 0.42
 	if style == "envidero":
-		need_to_call -= 2
+		ev_thresh -= 0.06
 	if susp > 0.20:
-		need_to_call -= 2
-	var ok: bool = re >= need_to_call or (re >= 21 and randf() < bluff + susp * 0.4)
+		ev_thresh -= 0.08
+	var ok: bool = win_p >= ev_thresh or (win_p >= 0.30 and randf() < bluff + susp * 0.35)
 	if ok:
 		_drama("¡QUIERO!", "voz_quiero", true)
 		get_tree().create_timer(0.95).timeout.connect(func():
@@ -1597,6 +1766,31 @@ func _rival_respond_envido(last_call: String) -> void:
 		_drama("NO QUIERO", "voz_noquiero", true)
 		get_tree().create_timer(0.95).timeout.connect(func():
 			_resolve_envido(false)
+		)
+
+func _resolve_contraflor(accept: bool) -> void:
+	pending.clear()
+	flor_done = true
+	envido_done = true
+	busy = false
+	if not accept:
+		_drama("ACHICO", "p_noquiero", false)
+		_add_points("rival", 3)
+	else:
+		var pf: int = TrucoRules.calc_flor(p_hand)
+		var rf: int = TrucoRules.calc_flor(r_hand)
+		var w: String = "player" if pf > rf else ("rival" if rf > pf else ("player" if mano_is_player else "rival"))
+		_show_envido_card(pf, rf, w, 6)
+		_add_points(w, 6)
+	if not deferred_truco.is_empty() and not hand_over:
+		pending = deferred_truco.duplicate(true)
+		deferred_truco.clear()
+	_render_dock()
+	if not hand_over and pending.is_empty() and turn == "rival":
+		busy = true
+		get_tree().create_timer(0.65).timeout.connect(func():
+			busy = false
+			_rival_act()
 		)
 
 func _resolve_envido(accepted: bool) -> void:
@@ -1616,7 +1810,18 @@ func _resolve_envido(accepted: bool) -> void:
 			p_envido_wins += 1
 		_show_envido_card(pe, re, w, envido_accept)
 		_add_points(w, envido_accept)
+	if not deferred_truco.is_empty() and not hand_over:
+		pending = deferred_truco.duplicate(true)
+		deferred_truco.clear()
+		_show_dialogue("Ahora sí... ¡el Truco sigue en pie!", 2.4)
 	_render_dock()
+	# FIX SOFTLOCK: si era turno del rival y no hay truco pendiente, retoma _rival_act()!
+	if not hand_over and pending.is_empty() and turn == "rival":
+		busy = true
+		get_tree().create_timer(0.75).timeout.connect(func():
+			busy = false
+			_rival_act()
+		)
 
 func _player_truco(lvl: int) -> void:
 	idle_timer.stop()
@@ -1627,8 +1832,6 @@ func _player_truco(lvl: int) -> void:
 	var nm: String = "¡TRUCO!" if lvl == 1 else ("¡RETRUCO!" if lvl == 2 else "¡VALE CUATRO!")
 	var vk: String = "p_truco" if lvl == 1 else ("voz_retruco" if lvl == 2 else "voz_vale4")
 	_drama(nm, vk, false)
-	if lvl > 1:
-		AudioManager.play_voice(vk, 1.0)
 	pending = {"type": "truco", "by": "player", "level": lvl}
 	busy = true
 	_render_dock()
@@ -1656,11 +1859,22 @@ func _rival_respond_truco(lvl: int) -> void:
 		truco_owner = "rival"
 		pending = {"type": "truco", "by": "rival", "level": nxt}
 		busy = false
-		_drama("¡RETRUCO!" if nxt == 2 else "¡VALE CUATRO!", "voz_retruco" if nxt == 2 else "voz_vale4")
+		_drama("¡RETRUCO!" if nxt == 2 else "¡VALE CUATRO!", "voz_retruco" if nxt == 2 else "voz_vale4", true)
 		_render_dock()
 		return
 
-	var accept: bool = str_val >= threshold or randf() < (bluff * 0.5 + susp * 0.35)
+	var guaranteed: bool = TrucoAIScript.is_guaranteed_win(r_hand, p_played, r_played, baza_results, cards_seen, mano_is_player, TrucoRules)
+	if guaranteed and lvl < 3:
+		var gnxt: int = lvl + 1
+		truco_level = lvl
+		truco_owner = "rival"
+		pending = {"type": "truco", "by": "rival", "level": gnxt}
+		busy = false
+		_drama("¡RETRUCO!" if gnxt == 2 else "¡VALE CUATRO!", "voz_retruco" if gnxt == 2 else "voz_vale4", true)
+		_show_dialogue(TrucoQuotesScript.pick("retruco", TrucoQuotesScript.RETRUCOS), 4.0)
+		_render_dock()
+		return
+	var accept: bool = guaranteed or str_val >= threshold or randf() < (bluff * 0.5 + susp * 0.35)
 	if accept:
 		truco_level = lvl
 		truco_owner = "rival"
@@ -1676,7 +1890,7 @@ func _rival_respond_truco(lvl: int) -> void:
 		pending.clear()
 		busy = false
 		_rival_recoil()
-		_drama("NO QUIERO", "voz_noquiero")
+		_drama("NO QUIERO", "voz_noquiero", true)
 		_finish_hand("player", maxi(1, lvl))
 
 func _resolve_truco(accept: bool) -> void:
@@ -1684,6 +1898,8 @@ func _resolve_truco(accept: bool) -> void:
 	pending.clear()
 	if not accept:
 		_drama("NO QUIERO", "p_noquiero")
+		if lvl >= 2:
+			_show_dialogue(TrucoQuotesScript.pick("big_fold", TrucoQuotesScript.BIG_FOLD), 3.4)
 		_finish_hand("rival", maxi(1, lvl))
 		return
 	truco_level = lvl
@@ -1707,7 +1923,12 @@ func _rival_act() -> void:
 	if not flor_done and not envido_done and p_played.is_empty() and r_played.is_empty() and TrucoRules.has_flor(r_hand):
 		flor_done = true
 		envido_done = true
-		_drama("¡FLOR!", "voz_flor")
+		_drama("¡FLOR!", "voz_flor", true)
+		_show_dialogue(TrucoQuotesScript.pick("flor", TrucoQuotesScript.FLORES), 4.0)
+		if TrucoRules.has_flor(p_hand):
+			pending = {"type": "contraflor", "by": "rival"}
+			_render_dock()
+			return
 		_add_points("rival", 3)
 		if hand_over:
 			return
@@ -1716,17 +1937,21 @@ func _rival_act() -> void:
 		var re: int = TrucoRules.calc_envido(r_hand)
 		var call_chance: float = 0.78 if style == "envidero" else 0.58
 		if re >= 28 and randf() < call_chance:
+			envido_stack = ["ENVIDO"]
 			envido_accept = 2
 			envido_reject = 1
 			pending = {"type": "envido", "by": "rival", "call": "ENVIDO"}
-			_drama("¡ENVIDO!", "voz_envido")
+			_drama("¡ENVIDO!", "voz_envido", true)
+			_show_dialogue(TrucoQuotesScript.pick("envido", TrucoQuotesScript.ENVIDOS), 4.2)
 			_render_dock()
 			return
 		elif re >= 23 and (style == "envidero" or randf() < bluff * 0.65):
+			envido_stack = ["ENVIDO"]
 			envido_accept = 2
 			envido_reject = 1
 			pending = {"type": "envido", "by": "rival", "call": "ENVIDO"}
-			_drama("¡ENVIDO!", "voz_envido")
+			_drama("¡ENVIDO!", "voz_envido", true)
+			_show_dialogue(TrucoQuotesScript.pick("envido", TrucoQuotesScript.ENVIDOS), 4.2)
 			_render_dock()
 			return
 
@@ -1737,7 +1962,9 @@ func _rival_act() -> void:
 	if truco_level < 3 and (truco_owner == "" or truco_owner == "rival") and want_truco:
 		var nxt: int = truco_level + 1
 		pending = {"type": "truco", "by": "rival", "level": nxt}
-		_drama("¡TRUCO!" if nxt == 1 else ("¡RETRUCO!" if nxt == 2 else "¡VALE CUATRO!"), "voz_truco" if nxt == 1 else ("voz_retruco" if nxt == 2 else "voz_vale4"))
+		var t_quote: String = TrucoQuotesScript.pick("truco", TrucoQuotesScript.TRUCOS) if nxt == 1 else (TrucoQuotesScript.pick("retruco", TrucoQuotesScript.RETRUCOS) if nxt == 2 else TrucoQuotesScript.pick("vale4", TrucoQuotesScript.VALE4))
+		_drama("¡TRUCO!" if nxt == 1 else ("¡RETRUCO!" if nxt == 2 else "¡VALE CUATRO!"), "voz_truco" if nxt == 1 else ("voz_retruco" if nxt == 2 else "voz_vale4"), true)
+		_show_dialogue(t_quote, 4.4)
 		_render_dock()
 		return
 	_rival_play_card()
@@ -1782,8 +2009,12 @@ func _finish_hand(winner: String, pts: int) -> void:
 
 func _end_battle(won: bool) -> void:
 	var rv: Dictionary = _rival()
+	var last_node: bool = node_idx >= _total_nodes() - 1
 	if won and mode == "campaign":
 		gold += int(rv["reward"])
+		if not last_node:
+			node_idx += 1
+			_save_campaign()
 	_sync_hud()
 
 	overlay.visible = true
@@ -1799,7 +2030,6 @@ func _end_battle(won: bool) -> void:
 	vb.add_theme_constant_override("separation", 16)
 	overlay.add_child(vb)
 
-	var last_node: bool = node_idx >= _total_nodes() - 1
 	var t: Label = Label.new()
 	t.text = "LIBERTAD" if (won and last_node and mode == "campaign") else ("VICTORIA" if won else "DERROTADO")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1823,11 +2053,9 @@ func _end_battle(won: bool) -> void:
 		rew.add_theme_font_size_override("font_size", 18)
 		vb.add_child(rew)
 		vb.add_child(_make_btn("VER CAMINO DE POSTAS →", Color(0.46, 0.27, 0.11), func():
-			node_idx += 1
 			_show_map()
 		))
 		vb.add_child(_make_btn("PULPERÍA DE MACUMBAS", Color(0.28, 0.38, 0.16), func():
-			node_idx += 1
 			_show_shop()
 		))
 	elif not won and mode == "campaign":
@@ -1860,10 +2088,11 @@ func _show_shop() -> void:
 	vb.add_child(hdr)
 
 	var g_lbl: Label = Label.new()
-	g_lbl.text = "Oros disponibles: %d" % gold
+	g_lbl.text = "Oros: %d  ·  “%s”" % [gold, TrucoQuotesScript.rumor_for_node(node_idx)]
 	g_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	g_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	g_lbl.add_theme_color_override("font_color", Color(0.95, 0.78, 0.30))
-	g_lbl.add_theme_font_size_override("font_size", 20)
+	g_lbl.add_theme_font_size_override("font_size", 17)
 	vb.add_child(g_lbl)
 
 	for item in SHOP_ITEMS:
@@ -1911,6 +2140,7 @@ func _show_shop() -> void:
 				relics["cinta"] = true
 			elif iid == "mate":
 				relics["mate_charges"] = int(relics["mate_charges"]) + 1
+			_save_campaign()
 			_sync_hud()
 			_show_shop()
 		)
@@ -1951,8 +2181,7 @@ func _on_idle_taunt() -> void:
 		return
 	var rv: Dictionary = _rival()
 	var k: String = "voz_apura1" if taunt_idx % 2 == 0 else "voz_apura2"
-	var ts: Array = rv["taunts"]
-	var txt: String = str(ts[taunt_idx % ts.size()])
+	var txt: String = TrucoQuotesScript.boss_taunt(str(rv["id"]))
 	taunt_idx += 1
 	_set_rival_pose("shout", 1.10)
 	_show_dialogue(txt, 3.5)
