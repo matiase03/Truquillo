@@ -1,10 +1,12 @@
 extends Node
 
 var music_player: AudioStreamPlayer
+var ambient_player: AudioStreamPlayer
 var voice_player: AudioStreamPlayer
 var sfx_player: AudioStreamPlayer
 var duck_tween: Tween
 var music_tween: Tween
+var ambient_tween: Tween
 var music_enabled: bool = true
 var voice_enabled: bool = true
 
@@ -23,6 +25,7 @@ const AUDIO_PROFILES: Dictionary = {
 	"pulpero":   {"voice_pitch": 0.86, "music_pitch": 1.00, "music_db": -7.0, "reverb": true},
 	"payador":   {"voice_pitch": 0.92, "music_pitch": 0.92, "music_db": -7.5, "reverb": true},
 	"matrero":   {"voice_pitch": 0.80, "music_pitch": 0.95, "music_db": -6.5, "reverb": true},
+	"bruja":     {"voice_pitch": 1.00, "music_pitch": 0.86, "music_db": -6.5, "reverb": true},
 	"mandinga":  {"voice_pitch": 0.71, "music_pitch": 0.82, "music_db": -6.0, "reverb": true},
 	"tata":      {"voice_pitch": 0.66, "music_pitch": 0.76, "music_db": -5.5, "reverb": true},
 }
@@ -42,6 +45,10 @@ func _ready() -> void:
 	sfx_player = AudioStreamPlayer.new()
 	sfx_player.bus = &"SFX"
 	add_child(sfx_player)
+
+	ambient_player = AudioStreamPlayer.new()
+	ambient_player.bus = &"SFX"
+	add_child(ambient_player)
 
 	# Agregar efecto de reverb sutil al bus Voices (se prende solo en jefes sobrenaturales)
 	var vbus: int = AudioServer.get_bus_index("Voices")
@@ -75,12 +82,12 @@ func _load_mp3(path: String) -> AudioStream:
 
 func _preload_all() -> void:
 	var keys: Array = [
-		"bg_music", "music_payador", "music_matrero", "music_mandinga", "music_tata",
+		"bg_music", "ambient_pulperia", "music_payador", "music_matrero", "music_mandinga", "music_tata",
 		"p_truco", "p_envido", "p_quiero", "p_noquiero",
 		"voz_truco", "voz_envido", "voz_real", "voz_falta",
 		"voz_retruco", "voz_vale4", "voz_quiero", "voz_noquiero",
 		"voz_mazo", "voz_flor", "voz_apura1", "voz_apura2",
-		"pulpero_intro", "payador_intro", "matrero_intro", "mandinga_intro", "tata_intro"
+		"narra_intro", "narra_pulpero", "narra_payador", "narra_matrero", "narra_bruja", "narra_mandinga", "narra_tata", "pulpero_intro", "payador_intro", "matrero_intro", "bruja_intro", "mandinga_intro", "tata_intro"
 	]
 	for k in keys:
 		var s: AudioStream = _load_mp3("res://assets/audio/%s.mp3" % str(k))
@@ -143,8 +150,40 @@ func toggle_music() -> void:
 	music_enabled = not music_enabled
 	if music_enabled:
 		start_music()
+		start_ambient(-18.0)
 	else:
 		music_player.stop()
+		stop_ambient()
+
+func start_ambient(target_db: float = -10.0) -> void:
+	if not music_enabled or ambient_player == null:
+		return
+	var s: AudioStream = streams.get("ambient_pulperia")
+	if s == null:
+		return
+	if s is AudioStreamMP3:
+		s.loop = true
+	if ambient_player.stream != s:
+		ambient_player.stream = s
+	if not ambient_player.playing:
+		ambient_player.volume_db = -36.0
+		ambient_player.play()
+	fade_ambient(target_db, 1.1)
+
+func fade_ambient(target_db: float, dur: float = 0.8) -> void:
+	if ambient_player == null:
+		return
+	if ambient_tween:
+		ambient_tween.kill()
+	ambient_tween = create_tween()
+	ambient_tween.tween_property(ambient_player, "volume_db", target_db, dur)
+
+func stop_ambient() -> void:
+	if ambient_player == null:
+		return
+	if ambient_tween:
+		ambient_tween.kill()
+	ambient_player.stop()
 
 func toggle_voice() -> void:
 	voice_enabled = not voice_enabled
@@ -181,7 +220,7 @@ func play_voice(key: String, pitch_override: float = -1.0) -> void:
 	var pitch: float = 1.0
 	if pitch_override > 0.0:
 		pitch = pitch_override
-	elif key.begins_with("p_"):
+	elif key.begins_with("p_") or key.begins_with("narra_") or key == "bruja_intro":
 		pitch = 1.0
 	else:
 		pitch = current_voice_pitch
@@ -190,7 +229,7 @@ func play_voice(key: String, pitch_override: float = -1.0) -> void:
 func play_quote(boss_id: String, text: String) -> float:
 	if not voice_enabled or text.is_empty():
 		return 0.0
-	var path: String = "res://assets/audio/frases/%s/%s.mp3" % [boss_id, text.md5_text()]
+	var path: String = "res://assets/audio/frases_shared/%s.mp3" % text.md5_text()
 	var s: AudioStream = null
 	if quote_cache.has(path):
 		s = quote_cache[path]
@@ -204,7 +243,8 @@ func play_quote(boss_id: String, text: String) -> float:
 		return 0.0
 	var dur: float = s.get_length()
 	var extra: float = 0.65 if voice_player.playing else 0.0
-	_enqueue_stream(s, 1.0)
+	var q_pitch: float = 1.0 if (boss_id == "curandera" or boss_id == "bruja" or boss_id == "lechuza") else current_voice_pitch
+	_enqueue_stream(s, q_pitch)
 	return dur + extra
 
 func play_card_snap() -> void:

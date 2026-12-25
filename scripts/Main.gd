@@ -62,8 +62,27 @@ const BOSS_DATA := {
 		"lose_line": "Volvete al pueblo con la cola entre las piernas.",
 		"bluff": 0.50, "agg": 0.72, "deception": 0.42, "style": "matrero"
 	},
+	"bruja": {
+		"id": "bruja", "chapter": "Capítulo IV", "name": "La Bruja del Monte", "title": "Tapera del Monte",
+		"target": 30, "reward": 10, "bg": "res://assets/layers/bg_bruja.jpg",
+		"aspect": 0.925, "accent": Color(0.42, 0.16, 0.44), "glow": Color(0.76, 0.34, 0.85, 0.12),
+		"poses": {
+			"idle":  "res://assets/layers/rival_bruja.png",
+			"wink":  "res://assets/layers/bruja_wink.png",
+			"brows": "res://assets/layers/bruja_brows.png",
+			"shout": "res://assets/layers/bruja_shout.png",
+			"play":  "res://assets/layers/bruja_play.png",
+			"angry": "res://assets/layers/bruja_angry.png"
+		},
+		"story": "Lee las cartas en el humo del brasero y cobra con secretos del monte.",
+		"stake": "En juego: El amuleto hacia La Salamanca y 10 oros.",
+		"taunts": ["Las velas no mienten, paisano... y la tuya ya está chisporroteando.", "¿Te asustó el humo o se te acabaron las cartas buenas?"],
+		"win_line": "Tenés buena estrella, forastero. Cuidate de Mandinga allá abajo.",
+		"lose_line": "Quedás atado al humo de este rancho.",
+		"bluff": 0.36, "agg": 0.68, "deception": 0.44, "style": "envidero"
+	},
 	"mandinga": {
-		"id": "mandinga", "chapter": "Capítulo IV", "name": "Mandinga", "title": "La Salamanca",
+		"id": "mandinga", "chapter": "Capítulo V", "name": "Mandinga", "title": "La Salamanca",
 		"target": 30, "reward": 12, "bg": "res://assets/layers/bg_mandinga.jpg",
 		"aspect": 0.8839, "accent": Color(0.62, 0.08, 0.12), "glow": Color(0.88, 0.12, 0.14, 0.14),
 		"poses": {
@@ -82,7 +101,7 @@ const BOSS_DATA := {
 		"bluff": 0.42, "agg": 0.76, "deception": 0.48, "style": "tramposo"
 	},
 	"tata": {
-		"id": "tata", "chapter": "Capítulo V — Final", "name": "El Tata", "title": "Estancia del Cielo Negro",
+		"id": "tata", "chapter": "Capítulo VI — Final", "name": "El Tata", "title": "Estancia del Cielo Negro",
 		"target": 30, "reward": 0, "bg": "res://assets/layers/bg_tata.jpg",
 		"aspect": 0.9161, "accent": Color(0.56, 0.40, 0.12), "glow": Color(0.95, 0.75, 0.25, 0.11),
 		"poses": {
@@ -108,7 +127,7 @@ const CAMPAIGN_NODES := [
 		"base": "pulpero", "is_boss": false, "chapter": "Posta I", "name": "El Parroquiano",
 		"title": "Mesa de la Entrada", "target": 15, "reward": 3, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_parroquiano.png", "aspect": 1.0741,
-		"story": "Un viejo borracho te desafía antes de dejarte acercar al mostrador.",
+		"story": "Un viejo medio entonao te corta el paso junto al mostrador y te pela el mazo antes de darte las buenas.",
 		"stake": "Recompensa: 3 oros y paso al Pulpero.",
 		"bluff": 0.18, "agg": 0.28, "deception": 0.08, "style": "conservador"
 	},
@@ -117,7 +136,7 @@ const CAMPAIGN_NODES := [
 		"base": "payador", "is_boss": false, "chapter": "Posta II", "name": "El Resero",
 		"title": "Huella del Cruce", "target": 15, "reward": 4, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_resero.png", "aspect": 1.0315,
-		"story": "Un tropero sin sombra vigila la bifurcación hacia el payador.",
+		"story": "Un tropero sin sombra vigila la huella del cruce. Hasta no ganarle tres bazas, no soltás el freno.",
 		"stake": "Recompensa: 4 oros y paso al Payador Maldito.",
 		"bluff": 0.28, "agg": 0.38, "deception": 0.20, "style": "envidero"
 	},
@@ -126,32 +145,41 @@ const CAMPAIGN_NODES := [
 		"base": "matrero", "is_boss": false, "chapter": "Posta III", "name": "El Rastreador",
 		"title": "Orilla del Monte", "target": 15, "reward": 5, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_rastreador.png", "aspect": 1.0296,
-		"story": "Sabe contar huellas en la oscuridad. Si ganás, te guía al Matrero.",
+		"story": "Le lee el rastro a la noche como si fuera de día. Si le tumbás el envido, te señala la güella del Matrero.",
 		"stake": "Recompensa: 5 oros y paso al Gaucho Matrero.",
 		"bluff": 0.38, "agg": 0.56, "deception": 0.28, "style": "matrero"
 	},
 	{"base": "matrero", "is_boss": true},
 	{
-		"base": "mandinga", "is_boss": false, "chapter": "Posta IV", "name": "Diablo Menor",
+		"base": "bruja", "is_boss": false, "chapter": "Posta IV", "name": "La Lechuza",
+		"title": "Posta de la Tapera", "target": 15, "reward": 6, "tint": Color(1, 1, 1),
+		"sprite": "res://assets/layers/posta_lechuza.png", "aspect": 0.9148,
+		"story": "Una lechuza vieja chista desde el alero. Si no le aguantás la mirada ni el truco, ni dentrés a la tapera.",
+		"stake": "Recompensa: 6 oros y paso a La Bruja del Monte.",
+		"bluff": 0.32, "agg": 0.58, "deception": 0.34, "style": "envidero"
+	},
+	{"base": "bruja", "is_boss": true},
+	{
+		"base": "mandinga", "is_boss": false, "chapter": "Posta V", "name": "Diablo Menor",
 		"title": "Boca de la Cueva", "target": 15, "reward": 6, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_diablo_menor.png", "aspect": 0.9056,
-		"story": "Cobra peaje de fuego en la entrada de La Salamanca.",
+		"story": "Se sienta en la boca e' la cueva con las cartas calientes, cobrando peaje a los que se animan a bajar.",
 		"stake": "Recompensa: 6 oros y paso a Mandinga.",
 		"bluff": 0.36, "agg": 0.64, "deception": 0.35, "style": "tramposo"
 	},
 	{"base": "mandinga", "is_boss": true},
 	{
-		"base": "tata", "is_boss": false, "chapter": "Posta V", "name": "Capataz de Hierro",
+		"base": "tata", "is_boss": false, "chapter": "Posta VI", "name": "Capataz de Hierro",
 		"title": "Tranquera del Cielo", "target": 15, "reward": 8, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_capataz.png", "aspect": 1.0148,
-		"story": "El último sirviente fiel antes del trono de la Estancia.",
+		"story": "El último perro fiel de la Estancia. Con espuelas de fierro y pocas palabras, te espera junto a la tranquera.",
 		"stake": "Recompensa: 8 oros y duelo final contra El Tata.",
 		"bluff": 0.26, "agg": 0.72, "deception": 0.18, "style": "calculador"
 	},
 	{"base": "tata", "is_boss": true}
 ]
 
-const CLASSIC_BOSS_KEYS := ["pulpero", "payador", "matrero", "mandinga", "tata"]
+const CLASSIC_BOSS_KEYS := ["pulpero", "payador", "matrero", "bruja", "mandinga", "tata"]
 
 const SHOP_ITEMS := [
 	{
@@ -333,6 +361,18 @@ func _get_node_rival(idx: int) -> Dictionary:
 		crv["tint"] = Color(1, 1, 1)
 		crv["target"] = 15 if mode == "classic15" else 30
 		return crv
+
+func _rival_voice_id() -> String:
+	var rv: Dictionary = _rival()
+	if not bool(rv.get("is_boss", true)):
+		var nm: String = str(rv.get("name", "")).to_lower()
+		if "parroquiano" in nm: return "parroquiano"
+		if "resero" in nm: return "resero"
+		if "rastreador" in nm: return "rastreador"
+		if "lechuza" in nm: return "lechuza"
+		if "diablo" in nm: return "diablo_menor"
+		if "capataz" in nm: return "capataz"
+	return str(rv.get("id", "pulpero"))
 
 func _rival() -> Dictionary:
 	return _get_node_rival(node_idx)
@@ -882,24 +922,65 @@ func _hand_kick() -> void:
 	tw.tween_property(player_hand_fg, "position", hand_base_pos + Vector2(-24, -36), 0.10).set_ease(Tween.EASE_OUT)
 	tw.tween_property(player_hand_fg, "position", hand_base_pos, 0.18).set_ease(Tween.EASE_IN_OUT)
 
+func _apply_ornate_style(b: Button, bg: Color, radius: int = 13) -> void:
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = bg
+	st.border_color = Color(0.84, 0.66, 0.34, 0.94)
+	st.border_width_left = 2
+	st.border_width_top = 2
+	st.border_width_right = 3
+	st.border_width_bottom = 5
+	st.border_blend = true
+	st.corner_radius_top_left = radius
+	st.corner_radius_top_right = radius
+	st.corner_radius_bottom_left = radius
+	st.corner_radius_bottom_right = radius
+	st.shadow_color = Color(0.0, 0.0, 0.0, 0.78)
+	st.shadow_size = 8
+	st.shadow_offset = Vector2(0, 4)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 8
+	st.content_margin_bottom = 10
+	b.add_theme_stylebox_override("normal", st)
+
+	var hov: StyleBoxFlat = st.duplicate()
+	hov.bg_color = bg.lightened(0.14)
+	hov.border_color = Color(0.98, 0.84, 0.48, 1.0)
+	hov.shadow_size = 10
+	b.add_theme_stylebox_override("hover", hov)
+
+	var prs: StyleBoxFlat = st.duplicate()
+	prs.bg_color = bg.darkened(0.12)
+	prs.border_color = Color(0.90, 0.72, 0.36, 0.95)
+	prs.border_width_top = 4
+	prs.border_width_bottom = 2
+	prs.shadow_size = 3
+	prs.shadow_offset = Vector2(0, 2)
+	prs.content_margin_top = 10
+	prs.content_margin_bottom = 8
+	b.add_theme_stylebox_override("pressed", prs)
+
+	var dis: StyleBoxFlat = st.duplicate()
+	dis.bg_color = Color(0.14, 0.11, 0.09, 0.85)
+	dis.border_color = Color(0.42, 0.34, 0.24, 0.55)
+	dis.shadow_size = 2
+	b.add_theme_stylebox_override("disabled", dis)
+
+	b.add_theme_color_override("font_color", Color(0.99, 0.92, 0.75))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.84))
+	b.add_theme_color_override("font_pressed_color", Color(0.95, 0.84, 0.62))
+	b.add_theme_color_override("font_disabled_color", Color(0.60, 0.54, 0.46, 0.75))
+	b.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.82))
+	b.add_theme_constant_override("shadow_offset_x", 0)
+	b.add_theme_constant_override("shadow_offset_y", 2)
+
 func _make_wood_btn(label: String, tint: Color, cb: Callable) -> Button:
 	var b: Button = Button.new()
 	b.text = label
 	b.custom_minimum_size = Vector2(210, 62)
 	b.add_theme_font_size_override("font_size", 18)
-	b.add_theme_color_override("font_color", Color(0.98, 0.89, 0.69))
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = tint
-	st.border_color = Color(0.76, 0.58, 0.28, 0.88)
-	st.set_border_width_all(3)
-	st.set_corner_radius_all(6)
-	st.shadow_color = Color(0, 0, 0, 0.78)
-	st.shadow_size = 6
-	b.add_theme_stylebox_override("normal", st)
-	var hov: StyleBoxFlat = st.duplicate()
-	hov.bg_color = tint.lightened(0.14)
-	b.add_theme_stylebox_override("hover", hov)
-	b.add_theme_stylebox_override("pressed", hov)
+	_apply_ornate_style(b, tint, 12)
 	b.pressed.connect(cb)
 	return b
 
@@ -909,17 +990,7 @@ func _make_btn(label: String, bg: Color, cb: Callable) -> Button:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.custom_minimum_size = Vector2(0, 62)
 	b.add_theme_font_size_override("font_size", 18)
-	b.add_theme_color_override("font_color", Color(0.98, 0.90, 0.74))
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = bg
-	st.border_color = Color(0.76, 0.58, 0.28, 0.9)
-	st.set_border_width_all(3)
-	st.set_corner_radius_all(7)
-	b.add_theme_stylebox_override("normal", st)
-	var hov: StyleBoxFlat = st.duplicate()
-	hov.bg_color = bg.lightened(0.14)
-	b.add_theme_stylebox_override("hover", hov)
-	b.add_theme_stylebox_override("pressed", hov)
+	_apply_ornate_style(b, bg, 14)
 	b.pressed.connect(cb)
 	return b
 
@@ -967,58 +1038,157 @@ func _show_intro() -> void:
 	AudioManager.stop_voice()
 	AudioManager.set_rival_profile("pulpero", true)
 	AudioManager.start_music()
+	AudioManager.start_ambient(-9.0)
 	_clear_overlay()
 	_load_rival_art()
+
+	# Fondo cinematográfico con leve movimiento Ken Burns
+	var intro_bg: TextureRect = TextureRect.new()
+	intro_bg.set_anchors_preset(PRESET_FULL_RECT)
+	intro_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	intro_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	intro_bg.pivot_offset = Vector2(vw * 0.5, vh * 0.5)
+	if ResourceLoader.exists("res://assets/layers/bg_intro.jpg"):
+		intro_bg.texture = load("res://assets/layers/bg_intro.jpg")
+	else:
+		intro_bg.texture = load("res://assets/layers/bg_pulperia.jpg")
+	overlay.add_child(intro_bg)
+
+	var kb: Tween = intro_bg.create_tween().set_loops()
+	kb.tween_property(intro_bg, "scale", Vector2(1.07, 1.07), 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	kb.parallel().tween_property(intro_bg, "position", Vector2(-12.0, -8.0), 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	kb.tween_property(intro_bg, "scale", Vector2(1.01, 1.01), 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	kb.parallel().tween_property(intro_bg, "position", Vector2(0.0, 0.0), 9.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	# Resplandor cálido parpadeante (farol y vela)
+	var flicker: ColorRect = ColorRect.new()
+	flicker.set_anchors_preset(PRESET_FULL_RECT)
+	flicker.color = Color(0.95, 0.58, 0.16, 0.06)
+	flicker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(flicker)
+	var fl: Tween = flicker.create_tween().set_loops()
+	fl.tween_property(flicker, "color:a", 0.13, 0.42).set_trans(Tween.TRANS_SINE)
+	fl.tween_property(flicker, "color:a", 0.04, 0.31).set_trans(Tween.TRANS_SINE)
+	fl.tween_property(flicker, "color:a", 0.11, 0.55).set_trans(Tween.TRANS_SINE)
+	fl.tween_property(flicker, "color:a", 0.06, 0.48).set_trans(Tween.TRANS_SINE)
+
+	# Brasas y polvo flotando en el aire cálido
+	var embers: CPUParticles2D = CPUParticles2D.new()
+	embers.position = Vector2(vw * 0.5, vh * 0.78)
+	embers.amount = 28
+	embers.lifetime = 4.6
+	embers.preprocess = 2.0
+	embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	embers.emission_rect_extents = Vector2(vw * 0.48, vh * 0.18)
+	embers.direction = Vector2(-0.18, -1.0)
+	embers.spread = 28.0
+	embers.gravity = Vector2(0.0, -14.0)
+	embers.initial_velocity_min = 18.0
+	embers.initial_velocity_max = 52.0
+	embers.scale_amount_min = 2.0
+	embers.scale_amount_max = 4.5
+	var grad: Gradient = Gradient.new()
+	grad.add_point(0.0, Color(1.0, 0.85, 0.42, 0.0))
+	grad.add_point(0.25, Color(1.0, 0.72, 0.25, 0.88))
+	grad.add_point(0.75, Color(0.95, 0.42, 0.12, 0.55))
+	grad.add_point(1.0, Color(0.65, 0.18, 0.05, 0.0))
+	embers.color_ramp = grad
+	overlay.add_child(embers)
+
+	# Sombra suave para legibilidad de título y botones
 	var shade: ColorRect = ColorRect.new()
 	shade.set_anchors_preset(PRESET_FULL_RECT)
-	shade.color = Color(0.02, 0.01, 0.01, 0.62)
+	shade.color = Color(0.02, 0.01, 0.01, 0.34)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(shade)
 
+	var bot_shade: ColorRect = ColorRect.new()
+	bot_shade.position = Vector2(0, vh * 0.42)
+	bot_shade.size = Vector2(vw, vh * 0.58)
+	bot_shade.color = Color(0.03, 0.015, 0.01, 0.56)
+	bot_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(bot_shade)
+
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.position = Vector2(52, vh * 0.50)
-	vb.size = Vector2(vw - 104, 460)
-	vb.add_theme_constant_override("separation", 18)
+	vb.position = Vector2(46, vh * 0.44)
+	vb.size = Vector2(vw - 92, 540)
+	vb.add_theme_constant_override("separation", 14)
 	overlay.add_child(vb)
 
 	var title: Label = Label.new()
 	title.text = "TRUCO:\nSIN PATRÓN"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_color", Color(0.97, 0.81, 0.45))
-	title.add_theme_font_size_override("font_size", 54)
+	title.add_theme_color_override("font_color", Color(0.99, 0.84, 0.47))
+	title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.92))
+	title.add_theme_constant_override("shadow_offset_x", 0)
+	title.add_theme_constant_override("shadow_offset_y", 5)
+	title.add_theme_font_size_override("font_size", 56)
 	vb.add_child(title)
+
+	var t_tw: Tween = title.create_tween().set_loops()
+	t_tw.tween_property(title, "modulate", Color(1.0, 0.97, 0.88, 1.0), 2.4).set_trans(Tween.TRANS_SINE)
+	t_tw.tween_property(title, "modulate", Color(0.96, 0.88, 0.72, 1.0), 2.4).set_trans(Tween.TRANS_SINE)
+
+	var ornament: Label = Label.new()
+	ornament.text = "───  ✦  ───"
+	ornament.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ornament.add_theme_color_override("font_color", Color(0.88, 0.68, 0.34, 0.90))
+	ornament.add_theme_font_size_override("font_size", 18)
+	vb.add_child(ornament)
 
 	var desc: Label = Label.new()
 	desc.text = "El cielo es una estancia con cadenas de oro.\nRecorré las postas hasta quebrarlo al Tata."
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_color_override("font_color", Color(0.93, 0.85, 0.70))
-	desc.add_theme_font_size_override("font_size", 21)
+	desc.add_theme_color_override("font_color", Color(0.95, 0.88, 0.74))
+	desc.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	desc.add_theme_constant_override("shadow_offset_y", 2)
+	desc.add_theme_font_size_override("font_size", 20)
 	vb.add_child(desc)
 
-	var modes: HBoxContainer = HBoxContainer.new()
-	modes.add_theme_constant_override("separation", 10)
-	modes.add_child(_make_btn("Campaña", Color(0.55, 0.12, 0.14), func():
+	var play_btn: Button = _make_btn("►  JUGAR CAMPAÑA", Color(0.56, 0.11, 0.13), func():
+		AudioManager.fade_ambient(-20.0, 0.9)
 		mode = "campaign"
 		_begin_run()
-	))
+	)
+	play_btn.custom_minimum_size = Vector2(0, 72)
+	play_btn.add_theme_font_size_override("font_size", 22)
+	vb.add_child(play_btn)
+
+	var modes: HBoxContainer = HBoxContainer.new()
+	modes.add_theme_constant_override("separation", 12)
 	modes.add_child(_make_btn("Clásico 15", Color(0.30, 0.18, 0.09), func():
+		AudioManager.fade_ambient(-20.0, 0.9)
 		mode = "classic15"
 		_begin_run()
 	))
 	modes.add_child(_make_btn("Clásico 30", Color(0.30, 0.18, 0.09), func():
+		AudioManager.fade_ambient(-20.0, 0.9)
 		mode = "classic30"
 		_begin_run()
 	))
 	vb.add_child(modes)
+
+	var lore_btn: Button = _make_btn("♪  Escuchar relato", Color(0.18, 0.14, 0.11), func():
+		AudioManager.stop_voice()
+		AudioManager.play_voice("narra_intro", 1.0)
+	)
+	lore_btn.custom_minimum_size = Vector2(0, 50)
+	lore_btn.add_theme_font_size_override("font_size", 16)
+	vb.add_child(lore_btn)
+
 	if _has_save():
 		var cfg_s: ConfigFile = ConfigFile.new()
 		if cfg_s.load(SAVE_PATH) == OK:
 			var sn: int = int(cfg_s.get_value("run", "node_idx", 0)) + 1
-			vb.add_child(_make_btn("CONTINUAR CAMPAÑA (Mesa %d / %d)" % [sn, CAMPAIGN_NODES.size()], Color(0.20, 0.42, 0.17), func():
+			var cont_btn: Button = _make_btn("CONTINUAR CAMPAÑA (Mesa %d / %d)" % [sn, CAMPAIGN_NODES.size()], Color(0.19, 0.40, 0.17), func():
 				AudioManager.start_music()
+				AudioManager.fade_ambient(-18.0, 0.9)
 				_load_campaign()
 				_show_map()
-			))
+			)
+			cont_btn.custom_minimum_size = Vector2(0, 60)
+			vb.add_child(cont_btn)
 
 func _begin_run() -> void:
 	AudioManager.start_music()
@@ -1043,29 +1213,41 @@ func _show_map() -> void:
 	_clear_overlay()
 	_load_rival_art()
 
+	# Fondo de mapa en pergamino envejecido
+	var map_tex: TextureRect = TextureRect.new()
+	map_tex.set_anchors_preset(PRESET_FULL_RECT)
+	map_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if ResourceLoader.exists("res://assets/layers/map_bg.jpg"):
+		map_tex.texture = load("res://assets/layers/map_bg.jpg")
+	map_tex.modulate = Color(0.42, 0.36, 0.30, 1.0)
+	overlay.add_child(map_tex)
+
 	var shade: ColorRect = ColorRect.new()
 	shade.set_anchors_preset(PRESET_FULL_RECT)
-	shade.color = Color(0.03, 0.01, 0.01, 0.88)
+	shade.color = Color(0.05, 0.02, 0.01, 0.45)
 	overlay.add_child(shade)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
-	root_vb.position = Vector2(28, 54)
-	root_vb.size = Vector2(vw - 56, vh - 96)
-	root_vb.add_theme_constant_override("separation", 12)
+	root_vb.position = Vector2(20, 48)
+	root_vb.size = Vector2(vw - 40, vh - 86)
+	root_vb.add_theme_constant_override("separation", 10)
 	overlay.add_child(root_vb)
 
 	var hdr: Label = Label.new()
 	hdr.text = "CAMINO DE POSTAS"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_color_override("font_color", Color(0.97, 0.81, 0.45))
+	hdr.add_theme_color_override("font_color", Color(0.99, 0.85, 0.50))
+	hdr.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	hdr.add_theme_constant_override("shadow_offset_y", 3)
 	hdr.add_theme_font_size_override("font_size", 34)
 	root_vb.add_child(hdr)
 
 	var sub: Label = Label.new()
-	sub.text = "Oros: %d  ·  Mesa %d / %d" % [gold, node_idx + 1, CAMPAIGN_NODES.size()]
+	sub.text = "Oros: %d  ·  Mesa %d / %d  ·  Tocá cualquier parada para verla" % [gold, node_idx + 1, CAMPAIGN_NODES.size()]
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_color_override("font_color", Color(0.92, 0.78, 0.42))
-	sub.add_theme_font_size_override("font_size", 19)
+	sub.add_theme_color_override("font_color", Color(0.96, 0.86, 0.60))
+	sub.add_theme_font_size_override("font_size", 15)
 	root_vb.add_child(sub)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
@@ -1075,7 +1257,7 @@ func _show_map() -> void:
 
 	var list_vb: VBoxContainer = VBoxContainer.new()
 	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list_vb.add_theme_constant_override("separation", 10)
+	list_vb.add_theme_constant_override("separation", 6)
 	scroll.add_child(list_vb)
 
 	for i in range(CAMPAIGN_NODES.size()):
@@ -1083,57 +1265,189 @@ func _show_map() -> void:
 		var done: bool = i < node_idx
 		var curr: bool = i == node_idx
 		var is_boss: bool = bool(info.get("is_boss", true))
-		var p_panel: PanelContainer = PanelContainer.new()
-		var st: StyleBoxFlat = StyleBoxFlat.new()
-		st.bg_color = Color(0.20, 0.11, 0.06, 0.96) if curr else (Color(0.09, 0.08, 0.05, 0.82) if done else Color(0.07, 0.05, 0.05, 0.72))
-		st.border_color = Color(0.95, 0.72, 0.28, 0.98) if curr else (Color(0.32, 0.54, 0.26, 0.80) if done else Color(0.28, 0.22, 0.18, 0.50))
-		st.set_border_width_all(4 if curr else 2)
-		st.set_corner_radius_all(10)
-		st.content_margin_left = 10
-		st.content_margin_right = 12
-		st.content_margin_top = 8
-		st.content_margin_bottom = 8
-		p_panel.add_theme_stylebox_override("panel", st)
+		var row_hb: HBoxContainer = HBoxContainer.new()
+		row_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var pad_l: Control = Control.new()
+		var pad_r: Control = Control.new()
+		pad_l.custom_minimum_size = Vector2(36 if (i % 2 == 1) else 0, 0)
+		pad_r.custom_minimum_size = Vector2(36 if (i % 2 == 0) else 0, 0)
+		row_hb.add_child(pad_l)
 
-		var hb: HBoxContainer = HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 12)
+		var card_btn: Button = Button.new()
+		card_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card_btn.custom_minimum_size = Vector2(0, 96 if is_boss else 84)
+		var st: StyleBoxFlat = StyleBoxFlat.new()
+		st.bg_color = Color(0.24, 0.13, 0.06, 0.96) if curr else (Color(0.11, 0.12, 0.07, 0.88) if done else Color(0.09, 0.06, 0.05, 0.84))
+		st.border_color = Color(0.98, 0.78, 0.30, 1.0) if curr else (Color(0.38, 0.66, 0.28, 0.90) if done else Color(0.45, 0.36, 0.28, 0.65))
+		st.set_border_width_all(4 if curr else 2)
+		st.set_corner_radius_all(12)
+		card_btn.add_theme_stylebox_override("normal", st)
+		card_btn.add_theme_stylebox_override("hover", st)
+		card_btn.add_theme_stylebox_override("pressed", st)
+		var target_i: int = i
+		card_btn.pressed.connect(func():
+			_show_node_preview(target_i)
+		)
+
+		var inner_hb: HBoxContainer = HBoxContainer.new()
+		inner_hb.set_anchors_preset(PRESET_FULL_RECT)
+		inner_hb.offset_left = 10
+		inner_hb.offset_right = -12
+		inner_hb.offset_top = 8
+		inner_hb.offset_bottom = -8
+		inner_hb.add_theme_constant_override("separation", 12)
+		inner_hb.mouse_filter = MOUSE_FILTER_IGNORE
+		card_btn.add_child(inner_hb)
+
 		var thumb: TextureRect = TextureRect.new()
-		thumb.custom_minimum_size = Vector2(68, 74)
+		thumb.custom_minimum_size = Vector2(72 if is_boss else 62, 74 if is_boss else 64)
 		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		thumb.mouse_filter = MOUSE_FILTER_IGNORE
 		var poses: Dictionary = info.get("poses", {})
 		var tp: String = str(poses.get("idle", ""))
 		if tp != "" and ResourceLoader.exists(tp):
 			thumb.texture = load(tp)
 		if not curr and not done:
-			thumb.modulate = Color(0.35, 0.32, 0.30, 0.80)
-		hb.add_child(thumb)
+			thumb.modulate = Color(0.75, 0.70, 0.65, 0.90)
+		inner_hb.add_child(thumb)
 
 		var tvb: VBoxContainer = VBoxContainer.new()
 		tvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var tag_txt: String = ("✓ COMPLETADO" if done else ("► TU PRÓXIMA MESA" if curr else "BLOQUEADO"))
+		tvb.alignment = BoxContainer.ALIGNMENT_CENTER
+		tvb.mouse_filter = MOUSE_FILTER_IGNORE
+		var tag_txt: String = ("✓ VENCIDO" if done else ("► ACTUAL" if curr else "🔒 VER"))
 		var role_txt: String = "JEFE" if is_boss else "POSTA"
 		var top_l: Label = Label.new()
 		top_l.text = "[%s] %s  ·  %s" % [role_txt, str(info["name"]), tag_txt]
-		top_l.add_theme_color_override("font_color", Color(0.99, 0.90, 0.68) if curr else (Color(0.68, 0.84, 0.60) if done else Color(0.58, 0.52, 0.46)))
-		top_l.add_theme_font_size_override("font_size", 18)
+		top_l.add_theme_color_override("font_color", Color(0.99, 0.90, 0.62) if curr else (Color(0.68, 0.88, 0.56) if done else Color(0.84, 0.76, 0.64)))
+		top_l.add_theme_font_size_override("font_size", 17)
+		top_l.mouse_filter = MOUSE_FILTER_IGNORE
 		tvb.add_child(top_l)
 
 		var bot_l: Label = Label.new()
 		bot_l.text = "%s · A %d pts · +%d oros" % [str(info["title"]), int(info["target"]), int(info["reward"])]
-		bot_l.add_theme_color_override("font_color", Color(0.86, 0.78, 0.65) if curr else Color(0.55, 0.50, 0.45))
-		bot_l.add_theme_font_size_override("font_size", 14)
+		bot_l.add_theme_color_override("font_color", Color(0.92, 0.84, 0.68) if curr else Color(0.72, 0.64, 0.54))
+		bot_l.add_theme_font_size_override("font_size", 13)
+		bot_l.mouse_filter = MOUSE_FILTER_IGNORE
 		tvb.add_child(bot_l)
 
-		hb.add_child(tvb)
-		p_panel.add_child(hb)
-		list_vb.add_child(p_panel)
+		inner_hb.add_child(tvb)
+		row_hb.add_child(card_btn)
+		row_hb.add_child(pad_r)
+		list_vb.add_child(row_hb)
+
+		if i < CAMPAIGN_NODES.size() - 1:
+			var trail_lbl: Label = Label.new()
+			trail_lbl.text = "⋮"
+			trail_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			trail_lbl.add_theme_color_override("font_color", Color(0.95, 0.78, 0.38, 0.90) if i < node_idx else Color(0.70, 0.58, 0.42, 0.65))
+			trail_lbl.add_theme_font_size_override("font_size", 22)
+			list_vb.add_child(trail_lbl)
 
 	var actions: HBoxContainer = HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 12)
 	actions.add_child(_make_btn("PULPERÍA", Color(0.46, 0.27, 0.11), _show_shop))
 	actions.add_child(_make_btn("IR A LA MESA ►", Color(0.58, 0.12, 0.14), _show_chapter))
 	root_vb.add_child(actions)
+
+func _show_node_preview(idx: int) -> void:
+	overlay.visible = true
+	_clear_overlay()
+	var info: Dictionary = _get_node_rival(idx)
+	var locked: bool = idx > node_idx
+	var done: bool = idx < node_idx
+	var is_boss: bool = bool(info.get("is_boss", true))
+	if is_boss and not locked:
+		AudioManager.play_voice("%s_intro" % str(info["id"]))
+
+	var bg_t: TextureRect = TextureRect.new()
+	bg_t.set_anchors_preset(PRESET_FULL_RECT)
+	bg_t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var bp: String = str(info.get("bg", ""))
+	if bp != "" and ResourceLoader.exists(bp):
+		bg_t.texture = load(bp)
+	bg_t.modulate = Color(0.45, 0.38, 0.35, 1.0)
+	overlay.add_child(bg_t)
+
+	var shade: ColorRect = ColorRect.new()
+	shade.set_anchors_preset(PRESET_FULL_RECT)
+	shade.color = Color(0.02, 0.01, 0.01, 0.52)
+	overlay.add_child(shade)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.position = Vector2(36, 70)
+	vb.size = Vector2(vw - 72, vh - 120)
+	vb.add_theme_constant_override("separation", 14)
+	overlay.add_child(vb)
+
+	var port: TextureRect = TextureRect.new()
+	port.custom_minimum_size = Vector2(0, 380)
+	port.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var poses: Dictionary = info.get("poses", {})
+	var ip: String = str(poses.get("idle", ""))
+	if ip != "" and ResourceLoader.exists(ip):
+		port.texture = load(ip)
+	if locked:
+		port.modulate = Color(0.75, 0.70, 0.68, 0.92)
+	vb.add_child(port)
+
+	var ch_l: Label = Label.new()
+	ch_l.text = "%s · %s" % [str(info["chapter"]), str(info["title"])]
+	ch_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ch_l.add_theme_color_override("font_color", Color(0.95, 0.78, 0.38))
+	ch_l.add_theme_font_size_override("font_size", 18)
+	vb.add_child(ch_l)
+
+	var nm_l: Label = Label.new()
+	nm_l.text = str(info["name"])
+	nm_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm_l.add_theme_color_override("font_color", Color(0.99, 0.91, 0.72))
+	nm_l.add_theme_font_size_override("font_size", 36)
+	vb.add_child(nm_l)
+
+	var st_l: Label = Label.new()
+	st_l.text = str(info["story"])
+	st_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	st_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	st_l.add_theme_color_override("font_color", Color(0.92, 0.85, 0.72))
+	st_l.add_theme_font_size_override("font_size", 19)
+	vb.add_child(st_l)
+
+	var sk_l: Label = Label.new()
+	sk_l.text = "%s  ·  A %d puntos" % [str(info["stake"]), int(info["target"])]
+	sk_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sk_l.add_theme_color_override("font_color", Color(0.96, 0.74, 0.34))
+	sk_l.add_theme_font_size_override("font_size", 16)
+	vb.add_child(sk_l)
+
+	if is_boss:
+		var narr_key: String = "narra_" + str(info.get("id", "pulpero"))
+		var nbtn: Button = _make_btn("♪  Escuchar relato", Color(0.20, 0.14, 0.10), func():
+			AudioManager.stop_voice()
+			AudioManager.play_voice(narr_key, 1.0)
+		)
+		nbtn.custom_minimum_size = Vector2(0, 50)
+		nbtn.add_theme_font_size_override("font_size", 16)
+		vb.add_child(nbtn)
+
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	hb.add_child(_make_btn("← VOLVER AL MAPA", Color(0.30, 0.18, 0.09), _show_map))
+	if idx == node_idx:
+		hb.add_child(_make_btn("SENTARSE A JUGAR ►", Color(0.58, 0.12, 0.14), _show_chapter))
+	elif done:
+		var db: Button = _make_btn("YA VENCIDO", Color(0.20, 0.36, 0.18), func(): pass)
+		db.disabled = true
+		hb.add_child(db)
+	else:
+		var lb: Button = _make_btn("🔒 BLOQUEADO", Color(0.24, 0.20, 0.18), func(): pass)
+		lb.disabled = true
+		hb.add_child(lb)
+	vb.add_child(hb)
 
 func _show_chapter() -> void:
 	overlay.visible = true
@@ -1608,20 +1922,20 @@ func _after_play(who: String) -> void:
 		if res == "player":
 			_rival_recoil()
 			if pp <= 4 and randf() < 0.85:
-				_show_dialogue(TrucoQuotesScript.pick("low_win", TrucoQuotesScript.LOW_CARD_WIN), 3.0)
+				_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "low_win", TrucoQuotesScript.LOW_CARD_WIN), 3.0)
 			elif tgt_now - p_score <= 3 and randf() < 0.70:
-				_show_dialogue(TrucoQuotesScript.pick("mp_danger", TrucoQuotesScript.MATCH_POINT_DANGER), 3.0)
+				_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "mp_danger", TrucoQuotesScript.MATCH_POINT_DANGER), 3.0)
 			elif p_score - r_score >= 6 and randf() < 0.65:
-				_show_dialogue(TrucoQuotesScript.pick("losing_big", TrucoQuotesScript.LOSING_BIG), 3.0)
+				_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "losing_big", TrucoQuotesScript.LOSING_BIG), 3.0)
 			elif randf() < 0.65:
-				_show_dialogue(TrucoQuotesScript.pick("lose_b", TrucoQuotesScript.LOSE_BAZA), 2.4)
+				_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "lose", TrucoQuotesScript.LOSE_BAZA), 2.4)
 		elif res == "rival":
 			_set_rival_pose("wink", 1.1)
 			_rival_lean_in()
 			if tgt_now - r_score <= 3 and randf() < 0.70:
-				_show_dialogue(TrucoQuotesScript.pick("mp_ahead", TrucoQuotesScript.MATCH_POINT_AHEAD), 3.0)
+				_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "match_point", TrucoQuotesScript.MATCH_POINT_AHEAD), 3.0)
 			elif randf() < 0.65:
-				_show_dialogue(TrucoQuotesScript.pick("win_b", TrucoQuotesScript.WIN_BAZA), 2.4)
+				_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "win", TrucoQuotesScript.WIN_BAZA), 2.4)
 		var winner: String = _check_hand_winner()
 		if winner != "":
 			busy = true
@@ -1742,7 +2056,7 @@ func _rival_respond_envido(last_call: String) -> void:
 		envido_done = true
 		flor_done = true
 		_drama("¡FLOR!", "voz_flor", true)
-		_show_dialogue(TrucoQuotesScript.pick("flor", TrucoQuotesScript.FLORES), 4.0)
+		_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "flor", TrucoQuotesScript.FLORES), 4.0)
 		_add_points("rival", 3)
 		_render_dock()
 		return
@@ -1818,6 +2132,16 @@ func _resolve_contraflor(accept: bool) -> void:
 		var rf: int = TrucoRules.calc_flor(r_hand)
 		var w: String = "player" if pf > rf else ("rival" if rf > pf else ("player" if mano_is_player else "rival"))
 		_show_envido_card(pf, rf, w, 6)
+		var tgt_cf: int = int(_rival()["target"])
+		var ends_cf: bool = ((w == "player" and p_score + 6 >= tgt_cf) or (w == "rival" and r_score + 6 >= tgt_cf))
+		if ends_cf:
+			busy = true
+			_render_dock()
+			get_tree().create_timer(2.0).timeout.connect(func():
+				busy = false
+				_add_points(w, 6)
+			)
+			return
 		_add_points(w, 6)
 	if not deferred_truco.is_empty() and not hand_over:
 		pending = deferred_truco.duplicate(true)
@@ -1846,6 +2170,16 @@ func _resolve_envido(accepted: bool) -> void:
 		if w == "player" and caller == "player":
 			p_envido_wins += 1
 		_show_envido_card(pe, re, w, envido_accept)
+		var tgt_e: int = int(_rival()["target"])
+		var ends_e: bool = ((w == "player" and p_score + envido_accept >= tgt_e) or (w == "rival" and r_score + envido_accept >= tgt_e))
+		if ends_e:
+			busy = true
+			_render_dock()
+			get_tree().create_timer(2.0).timeout.connect(func():
+				busy = false
+				_add_points(w, envido_accept)
+			)
+			return
 		_add_points(w, envido_accept)
 	if not deferred_truco.is_empty() and not hand_over:
 		pending = deferred_truco.duplicate(true)
@@ -1917,7 +2251,7 @@ func _rival_respond_truco(lvl: int) -> void:
 		pending = {"type": "truco", "by": "rival", "level": gnxt}
 		busy = false
 		_drama("¡RETRUCO!" if gnxt == 2 else "¡VALE CUATRO!", "voz_retruco" if gnxt == 2 else "voz_vale4", true)
-		_show_dialogue(TrucoQuotesScript.pick("retruco", TrucoQuotesScript.RETRUCOS), 4.0)
+		_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "retruco", TrucoQuotesScript.RETRUCOS), 4.0)
 		_render_dock()
 		return
 	var accept: bool = guaranteed or str_val >= threshold or randf() < (bluff * 0.5 + susp * 0.35)
@@ -1946,7 +2280,7 @@ func _resolve_truco(accept: bool) -> void:
 		p_folds += 1
 		_drama("NO QUIERO", "p_noquiero")
 		if lvl >= 2:
-			_show_dialogue(TrucoQuotesScript.pick("big_fold", TrucoQuotesScript.BIG_FOLD), 3.4)
+			_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "fold", TrucoQuotesScript.BIG_FOLD), 3.4)
 		_finish_hand("rival", maxi(1, lvl))
 		return
 	truco_level = lvl
@@ -1978,7 +2312,7 @@ func _rival_act() -> void:
 		flor_done = true
 		envido_done = true
 		_drama("¡FLOR!", "voz_flor", true)
-		_show_dialogue(TrucoQuotesScript.pick("flor", TrucoQuotesScript.FLORES), 4.0)
+		_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "flor", TrucoQuotesScript.FLORES), 4.0)
 		if TrucoRules.has_flor(p_hand):
 			pending = {"type": "contraflor", "by": "rival"}
 			_render_dock()
@@ -1996,7 +2330,7 @@ func _rival_act() -> void:
 			envido_reject = 1
 			pending = {"type": "envido", "by": "rival", "call": "ENVIDO"}
 			_drama("¡ENVIDO!", "voz_envido", true)
-			_show_dialogue(TrucoQuotesScript.pick("envido", TrucoQuotesScript.ENVIDOS), 4.2)
+			_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "envido", TrucoQuotesScript.ENVIDOS), 4.2)
 			_render_dock()
 			return
 		elif re >= 23 and (style == "envidero" or randf() < bluff * 0.65):
@@ -2005,7 +2339,7 @@ func _rival_act() -> void:
 			envido_reject = 1
 			pending = {"type": "envido", "by": "rival", "call": "ENVIDO"}
 			_drama("¡ENVIDO!", "voz_envido", true)
-			_show_dialogue(TrucoQuotesScript.pick("envido", TrucoQuotesScript.ENVIDOS), 4.2)
+			_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "envido", TrucoQuotesScript.ENVIDOS), 4.2)
 			_render_dock()
 			return
 
@@ -2016,7 +2350,7 @@ func _rival_act() -> void:
 	if truco_level < 3 and (truco_owner == "" or truco_owner == "rival") and want_truco:
 		var nxt: int = truco_level + 1
 		pending = {"type": "truco", "by": "rival", "level": nxt}
-		var t_quote: String = TrucoQuotesScript.pick("truco", TrucoQuotesScript.TRUCOS) if nxt == 1 else (TrucoQuotesScript.pick("retruco", TrucoQuotesScript.RETRUCOS) if nxt == 2 else TrucoQuotesScript.pick("vale4", TrucoQuotesScript.VALE4))
+		var t_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "truco", TrucoQuotesScript.TRUCOS) if nxt == 1 else (TrucoQuotesScript.pick_for(_rival_voice_id(), "retruco", TrucoQuotesScript.RETRUCOS) if nxt == 2 else TrucoQuotesScript.pick_for(_rival_voice_id(), "vale4", TrucoQuotesScript.VALE4))
 		_drama("¡TRUCO!" if nxt == 1 else ("¡RETRUCO!" if nxt == 2 else "¡VALE CUATRO!"), "voz_truco" if nxt == 1 else ("voz_retruco" if nxt == 2 else "voz_vale4"), true)
 		_show_dialogue(t_quote, 4.4)
 		_render_dock()
@@ -2144,7 +2478,7 @@ func _show_shop() -> void:
 	vb.add_child(hdr)
 
 	var shop_rumor: String = TrucoQuotesScript.rumor_for_node(node_idx)
-	AudioManager.play_quote("pulpero", shop_rumor)
+	AudioManager.play_quote("curandera", shop_rumor)
 	var g_lbl: Label = Label.new()
 	g_lbl.text = "Oros: %d  ·  “%s”" % [gold, shop_rumor]
 	g_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
