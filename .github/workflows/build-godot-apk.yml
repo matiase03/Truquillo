@@ -50,11 +50,14 @@ jobs:
           cat "$HOME/.config/godot/editor_settings-4.tres"
 
       - name: Exportar APK debug instalable
-        run: godot --headless --verbose --export-debug "Android" "build/${EXPORT_NAME}.apk"
+        run: |
+          godot --headless --verbose --export-debug "Android" "build/${EXPORT_NAME}.apk"
+          ls -lh build/
 
       - name: Subir APK listo para descargar
         uses: actions/upload-artifact@v4
         with:
           name: Truco-Sin-Patron-Godot-APK
-          path: build/${EXPORT_NAME}.apk
+          path: build/${{ env.EXPORT_NAME }}.apk
+          if-no-files-found: error
           retention-days: 30
