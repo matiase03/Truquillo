@@ -20,7 +20,12 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar templates, Java SDK, Android SDK y debug keystore
+      - name: Configurar templates, Java SDK, Android SDK y firma persistente
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           mkdir -p build
           mkdir -p "$HOME/.local/share/godot/export_templates"
@@ -37,19 +42,32 @@ jobs:
             ANDROID_PATH="/opt/android-sdk"
           fi
 
+          # Auto-bump version/code para que Android permita pisar la APK anterior
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+
           KEYSTORE="$HOME/.android/debug.keystore"
-          if [ ! -f "$KEYSTORE" ]; then
+          KS_USER="androiddebugkey"
+          KS_PASS="android"
+
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "Usando keystore persistente desde GitHub Secrets (mantiene datos al actualizar)!"
+            KEYSTORE="$HOME/.android/truco-persistente.keystore"
+            echo "$KEYSTORE_B64" | tr -d ' \n\r' | base64 -d > "$KEYSTORE"
+            KS_USER="$KEY_ALIAS"
+            KS_PASS="${KEY_PASS:-$KEYSTORE_PASS}"
+            # Exportar en modo debug usando siempre la misma llave persistente
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "%s"\nexport/android/debug_keystore_pass = "%s"\n' \
+              "$JAVA_PATH" "$ANDROID_PATH" "$KEYSTORE" "$KS_USER" "$KS_PASS" > "$HOME/.config/godot/editor_settings-4.tres"
+          else
+            echo "AVISO: Sin ANDROID_KEYSTORE_BASE64 configurado. Usando keystore temporal."
             keytool -keyalg RSA -genkeypair -alias androiddebugkey \
               -keypass android -keystore "$KEYSTORE" -storepass android \
               -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' \
+              "$JAVA_PATH" "$ANDROID_PATH" "$KEYSTORE" > "$HOME/.config/godot/editor_settings-4.tres"
           fi
 
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' \
-            "$JAVA_PATH" "$ANDROID_PATH" "$KEYSTORE" > "$HOME/.config/godot/editor_settings-4.tres"
-
-          cat "$HOME/.config/godot/editor_settings-4.tres"
-
-      - name: Exportar APK debug instalable
+      - name: Exportar APK instalable (misma firma persistente)
         run: |
           godot --headless --verbose --export-debug "Android" "build/${EXPORT_NAME}.apk"
           ls -lh build/
