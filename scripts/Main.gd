@@ -797,18 +797,21 @@ func _loop_ember(dot: ColorRect, first: bool) -> void:
 		_loop_ember(dot, false)
 	)
 
-func _show_dialogue(txt: String, duration: float = 3.2, boss_id: String = "") -> void:
-	var bid: String = boss_id if boss_id != "" else str(_rival().get("id", "pulpero"))
-	var qlen: float = AudioManager.play_quote(bid, txt)
-	var show_dur: float = maxf(duration, qlen + 0.5) if qlen > 0.0 else duration
+func _show_dialogue_text_only(txt: String, duration: float = 3.2) -> void:
 	dialogue_lbl.text = txt
 	dialogue_panel.visible = true
 	dialogue_panel.modulate.a = 1.0
 	var tw: Tween = create_tween()
-	tw.tween_property(dialogue_panel, "modulate:a", 0.0, 0.4).set_delay(show_dur)
+	tw.tween_property(dialogue_panel, "modulate:a", 0.0, 0.4).set_delay(duration)
 	tw.tween_callback(func():
 		dialogue_panel.visible = false
 	)
+
+func _show_dialogue(txt: String, duration: float = 3.2, boss_id: String = "") -> void:
+	var bid: String = boss_id if boss_id != "" else str(_rival().get("id", "pulpero"))
+	var qlen: float = AudioManager.play_quote(bid, txt)
+	var show_dur: float = maxf(duration, qlen + 0.5) if qlen > 0.0 else duration
+	_show_dialogue_text_only(txt, show_dur)
 
 func _show_rival_reply(txt: String, duration: float = 1.9) -> void:
 	rival_reply_id += 1
@@ -961,6 +964,9 @@ func _show_intro() -> void:
 	sena_timer.stop()
 	idle_timer.stop()
 	node_idx = 0
+	AudioManager.stop_voice()
+	AudioManager.set_rival_profile("pulpero", true)
+	AudioManager.start_music()
 	_clear_overlay()
 	_load_rival_art()
 	var shade: ColorRect = ColorRect.new()
@@ -1032,6 +1038,8 @@ func _begin_run() -> void:
 
 func _show_map() -> void:
 	overlay.visible = true
+	sena_timer.stop()
+	idle_timer.stop()
 	_clear_overlay()
 	_load_rival_art()
 
@@ -1129,6 +1137,8 @@ func _show_map() -> void:
 
 func _show_chapter() -> void:
 	overlay.visible = true
+	sena_timer.stop()
+	idle_timer.stop()
 	_clear_overlay()
 	_load_rival_art()
 	var rv: Dictionary = _rival()
@@ -1949,6 +1959,13 @@ func _resolve_truco(accept: bool) -> void:
 func _rival_act() -> void:
 	if hand_over or busy or not pending.is_empty() or turn != "rival":
 		return
+	if AudioManager.is_voice_busy():
+		var w_tok: int = hand_reset_id
+		get_tree().create_timer(0.30).timeout.connect(func():
+			if w_tok == hand_reset_id and not hand_over and turn == "rival" and pending.is_empty():
+				_rival_act()
+		)
+		return
 	var rv: Dictionary = _rival()
 	var style: String = str(rv["style"])
 	var bluff: float = float(rv["bluff"])
@@ -2105,6 +2122,8 @@ func _end_battle(won: bool) -> void:
 
 func _show_shop() -> void:
 	overlay.visible = true
+	sena_timer.stop()
+	idle_timer.stop()
 	_clear_overlay()
 	var shade: ColorRect = ColorRect.new()
 	shade.set_anchors_preset(PRESET_FULL_RECT)
@@ -2223,13 +2242,19 @@ func _on_rival_sena_tick() -> void:
 		_set_rival_pose("angry", 0.85)
 
 func _on_idle_taunt() -> void:
-	if hand_over or busy or turn != "player":
+	if overlay.visible or hand_over or busy or turn != "player":
+		return
+	if AudioManager.is_voice_busy():
 		return
 	var rv: Dictionary = _rival()
 	var k: String = "voz_apura1" if taunt_idx % 2 == 0 else "voz_apura2"
 	var txt: String = TrucoQuotesScript.boss_taunt(str(rv["id"]))
 	taunt_idx += 1
 	_set_rival_pose("shout", 1.10)
-	_show_dialogue(txt, 3.5)
+	var had_quote: bool = AudioManager.play_quote(str(rv["id"]), txt) > 0.0
+	if had_quote:
+		_show_dialogue_text_only(txt, 3.5)
+	else:
+		_show_dialogue(txt, 3.5)
+		AudioManager.play_voice(k)
 	_rival_lean_in()
-	AudioManager.play_voice(k)

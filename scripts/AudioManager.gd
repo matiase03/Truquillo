@@ -13,7 +13,7 @@ const DUCK_MUSIC_DB: float = -22.0
 
 var streams: Dictionary = {}
 var quote_cache: Dictionary = {}
-var pending_quote: AudioStream = null
+var voice_queue: Array = [] # each entry: {"stream": AudioStream, "pitch": float}
 var current_voice_pitch: float = 1.0
 var current_music_pitch: float = 1.0
 var current_base_music_db: float = BASE_MUSIC_DB
@@ -152,9 +152,25 @@ func toggle_voice() -> void:
 		stop_voice()
 
 func stop_voice() -> void:
-	pending_quote = null
+	voice_queue.clear()
 	voice_player.stop()
 	_unduck_music()
+
+func is_voice_busy() -> bool:
+	return voice_player.playing or not voice_queue.is_empty()
+
+func _enqueue_stream(s: AudioStream, pitch: float) -> void:
+	if s == null or not voice_enabled:
+		return
+	if voice_player.playing:
+		# Limitar cola para no acumular demoras largas
+		if voice_queue.size() < 3:
+			voice_queue.append({"stream": s, "pitch": pitch})
+		return
+	voice_player.stream = s
+	voice_player.pitch_scale = pitch
+	_duck_music()
+	voice_player.play()
 
 func play_voice(key: String, pitch_override: float = -1.0) -> void:
 	if not voice_enabled:
@@ -162,18 +178,14 @@ func play_voice(key: String, pitch_override: float = -1.0) -> void:
 	var s: AudioStream = streams.get(key)
 	if s == null:
 		return
-	voice_player.stop()
-	voice_player.stream = s
-	# La voz del protagonista (p_*) siempre mantiene su tono natural (1.0)
+	var pitch: float = 1.0
 	if pitch_override > 0.0:
-		voice_player.pitch_scale = pitch_override
+		pitch = pitch_override
 	elif key.begins_with("p_"):
-		voice_player.pitch_scale = 1.0
+		pitch = 1.0
 	else:
-		voice_player.pitch_scale = current_voice_pitch
-	pending_quote = null
-	_duck_music()
-	voice_player.play()
+		pitch = current_voice_pitch
+	_enqueue_stream(s, pitch)
 
 func play_quote(boss_id: String, text: String) -> float:
 	if not voice_enabled or text.is_empty():
@@ -191,14 +203,9 @@ func play_quote(boss_id: String, text: String) -> float:
 	if s == null:
 		return 0.0
 	var dur: float = s.get_length()
-	if voice_player.playing:
-		pending_quote = s
-		return dur + 0.65
-	voice_player.stream = s
-	voice_player.pitch_scale = 1.0
-	_duck_music()
-	voice_player.play()
-	return dur
+	var extra: float = 0.65 if voice_player.playing else 0.0
+	_enqueue_stream(s, 1.0)
+	return dur + extra
 
 func play_card_snap() -> void:
 	var gen: AudioStreamGenerator = AudioStreamGenerator.new()
@@ -228,11 +235,10 @@ func _unduck_music() -> void:
 	duck_tween.tween_property(music_player, "volume_db", current_base_music_db, 0.45)
 
 func _on_voice_finished() -> void:
-	if pending_quote != null and voice_enabled:
-		var nxt: AudioStream = pending_quote
-		pending_quote = null
-		voice_player.stream = nxt
-		voice_player.pitch_scale = 1.0
+	if not voice_queue.is_empty() and voice_enabled:
+		var item: Dictionary = voice_queue.pop_front()
+		voice_player.stream = item["stream"]
+		voice_player.pitch_scale = float(item["pitch"])
 		voice_player.play()
 		return
 	_unduck_music()
