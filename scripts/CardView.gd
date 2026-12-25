@@ -117,17 +117,22 @@ func _build_visuals() -> void:
 	var n: int = card_data.get("n", 1)
 	var s: String = card_data.get("s", "espada")
 
-	# Pick full illustrated background for iconic cards!
+	# Pick dedicated dark-folklore illustration for every Ace and Spanish figure!
 	var bg_path := "res://assets/cards/card_parchment.jpg"
 	var is_full_art := false
-	if n == 1 and s == "espada" and ResourceLoader.exists("res://assets/cards/card_ace_espada.jpg"):
-		bg_path = "res://assets/cards/card_ace_espada.jpg"
+	if n == 1:
+		var ace_path := "res://assets/cards/card_ace_%s.jpg" % s
+		if ResourceLoader.exists(ace_path):
+			bg_path = ace_path
+			is_full_art = true
+	elif n == 10 and ResourceLoader.exists("res://assets/cards/card_sota.jpg"):
+		bg_path = "res://assets/cards/card_sota.jpg"
 		is_full_art = true
-	elif n == 1 and s == "basto" and ResourceLoader.exists("res://assets/cards/card_ace_basto.jpg"):
-		bg_path = "res://assets/cards/card_ace_basto.jpg"
+	elif n == 11 and ResourceLoader.exists("res://assets/cards/card_caballo.jpg"):
+		bg_path = "res://assets/cards/card_caballo.jpg"
 		is_full_art = true
-	elif n >= 10 and ResourceLoader.exists("res://assets/cards/card_figure.jpg"):
-		bg_path = "res://assets/cards/card_figure.jpg"
+	elif n == 12 and ResourceLoader.exists("res://assets/cards/card_rey.jpg"):
+		bg_path = "res://assets/cards/card_rey.jpg"
 		is_full_art = true
 
 	var bg_tex := TextureRect.new()
