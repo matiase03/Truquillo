@@ -1,9 +1,9 @@
-name: Descomprimir update.zip en la raíz
+name: Descomprimir cualquier zip en la raíz
 
 on:
   push:
     paths:
-      - 'update.zip'
+      - '*.zip'
   workflow_dispatch:
 
 jobs:
@@ -19,14 +19,19 @@ jobs:
           token: ${{ secrets.GH_PAT }}
           fetch-depth: 0
 
-      - name: Descomprimir update.zip en la raíz del repo
+      - name: Descomprimir todos los .zip de la raíz
         run: |
-          if [ ! -f "update.zip" ]; then
-            echo "No se encontró update.zip en la raíz"
-            exit 1
+          shopt -s nullglob
+          zips=( *.zip )
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "No se encontraron archivos .zip en la raíz."
+            exit 0
           fi
-          unzip -o update.zip -d .
-          rm -f update.zip
+          for z in "${zips[@]}"; do
+            echo "Descomprimiendo $z ..."
+            unzip -o "$z" -d .
+            rm -f "$z"
+          done
 
       - name: Guardar cambios en el repositorio
         run: |
@@ -36,6 +41,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "Sin cambios nuevos para commitear."
           else
-            git commit -m "Actualización desde update.zip"
+            git commit -m "Actualización automática desde archivos .zip"
             git push
           fi
