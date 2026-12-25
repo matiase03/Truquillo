@@ -20,11 +20,34 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Preparar carpeta de salida y Android SDK
+      - name: Configurar templates, Java SDK, Android SDK y debug keystore
         run: |
-          mkdir -v -p build
-          mkdir -v -p ~/.local/share/godot/export_templates
-          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable || true
+          mkdir -p build
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          mkdir -p "$HOME/.config/godot"
+          mkdir -p "$HOME/.android"
+
+          if [ -d "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" ] && [ ! -d "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable" ]; then
+            cp -r "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          fi
+
+          JAVA_PATH="${JAVA_HOME:-$(dirname $(dirname $(readlink -f $(which javac))))}"
+          ANDROID_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/lib/android-sdk}}"
+          if [ ! -d "$ANDROID_PATH" ]; then
+            ANDROID_PATH="/opt/android-sdk"
+          fi
+
+          KEYSTORE="$HOME/.android/debug.keystore"
+          if [ ! -f "$KEYSTORE" ]; then
+            keytool -keyalg RSA -genkeypair -alias androiddebugkey \
+              -keypass android -keystore "$KEYSTORE" -storepass android \
+              -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          fi
+
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' \
+            "$JAVA_PATH" "$ANDROID_PATH" "$KEYSTORE" > "$HOME/.config/godot/editor_settings-4.tres"
+
+          cat "$HOME/.config/godot/editor_settings-4.tres"
 
       - name: Exportar APK debug instalable
         run: godot --headless --verbose --export-debug "Android" "build/${EXPORT_NAME}.apk"
