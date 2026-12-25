@@ -452,8 +452,7 @@ func _show_dialogue(txt: String, duration: float = 3.2) -> void:
 	dialogue_panel.modulate.a = 1.0
 	var tw := create_tween()
 	tw.tween_property(dialogue_panel, "modulate:a", 0.0, 0.4).set_delay(duration)
-	tw.tween_callback(func(): dialogue_panel.visible = false
-	dialogue_panel.mouse_filter = MOUSE_FILTER_IGNORE)
+	tw.tween_callback(func(): dialogue_panel.visible = false)
 
 func _rival_lean_in() -> void:
 	if not rival_sprite.visible:
