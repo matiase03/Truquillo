@@ -992,7 +992,7 @@ func _table_slam(strength: float = 1.0) -> void:
 		var ztw: Tween = create_tween()
 		ztw.tween_property(stage_root, "scale", Vector2(1.0 + 0.028 * strength, 1.0 + 0.028 * strength), 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		ztw.tween_property(stage_root, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if _fx_slam_tex != null and table_group != null:
+	if _fx_slam_tex != null and table_layer != null:
 		var ring: TextureRect = TextureRect.new()
 		ring.texture = _fx_slam_tex
 		ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1003,7 +1003,7 @@ func _table_slam(strength: float = 1.0) -> void:
 		ring.scale = Vector2(0.28, 0.18)
 		ring.modulate = Color(1.0, 0.88, 0.65, 0.92)
 		ring.mouse_filter = MOUSE_FILTER_IGNORE
-		table_group.add_child(ring)
+		table_layer.add_child(ring)
 		var rtw: Tween = create_tween().set_parallel(true)
 		rtw.tween_property(ring, "scale", Vector2(1.55 * strength, 0.92 * strength), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		rtw.tween_property(ring, "modulate:a", 0.0, 0.34).set_ease(Tween.EASE_IN)
@@ -2655,11 +2655,20 @@ func _end_battle(won: bool) -> void:
 	overlay.add_child(shade)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.position = Vector2(56, vh * 0.46)
+	vb.position = Vector2(56, vh * 0.34)
 	vb.size = Vector2(vw - 112, 420)
 	vb.add_theme_constant_override("separation", 16)
 	overlay.add_child(vb)
 
+	if ResourceLoader.exists("res://assets/layers/protagonista_avatar.png"):
+		var pav: TextureRect = TextureRect.new()
+		pav.texture = load("res://assets/layers/protagonista_avatar.png")
+		pav.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pav.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pav.custom_minimum_size = Vector2(116, 116)
+		pav.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		pav.mouse_filter = MOUSE_FILTER_IGNORE
+		vb.add_child(pav)
 	var t: Label = Label.new()
 	t.text = "LIBERTAD" if (won and last_node and mode == "campaign") else ("VICTORIA" if won else "DERROTADO")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
