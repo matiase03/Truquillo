@@ -7,8 +7,12 @@ var card_data: Dictionary = {}
 var face_up := false
 var is_playable := false
 var hand_index := -1
+var base_scale := Vector2.ONE
+var base_pos := Vector2.ZERO
+var base_rot := 0.0
 
-var front: Control
+var shadow_rect: Panel
+var front: Panel
 var back_img: TextureRect
 var suit_textures := {}
 var back_texture: Texture2D
@@ -27,8 +31,8 @@ const PIP_LAYOUTS := {
 func setup(data: Dictionary, start_face_up: bool = true) -> void:
 	card_data = data
 	face_up = start_face_up
-	custom_minimum_size = Vector2(126, 188)
-	size = Vector2(126, 188)
+	custom_minimum_size = Vector2(132, 196)
+	size = Vector2(132, 196)
 	pivot_offset = size * 0.5
 
 	for s in ["espada", "basto", "oro", "copa"]:
@@ -45,42 +49,80 @@ func _build_visuals() -> void:
 	for c in get_children():
 		c.queue_free()
 
-	# Card back
+	# Physical contact drop shadow on wood table
+	shadow_rect = Panel.new()
+	shadow_rect.position = Vector2(6, 10)
+	shadow_rect.size = size
+	shadow_rect.mouse_filter = MOUSE_FILTER_IGNORE
+	var sh_style := StyleBoxFlat.new()
+	sh_style.bg_color = Color(0.02, 0.01, 0.0, 0.62)
+	sh_style.set_corner_radius_all(9)
+	shadow_rect.add_theme_stylebox_override("panel", sh_style)
+	add_child(shadow_rect)
+
+	# Card back with crisp dark ink border
+	var back_frame := Panel.new()
+	back_frame.set_anchors_preset(PRESET_FULL_RECT)
+	back_frame.mouse_filter = MOUSE_FILTER_IGNORE
+	var bf_style := StyleBoxFlat.new()
+	bf_style.bg_color = Color(0.09, 0.04, 0.02, 1.0)
+	bf_style.border_color = Color(0.05, 0.02, 0.01, 1.0)
+	bf_style.set_border_width_all(3)
+	bf_style.set_corner_radius_all(8)
+	back_frame.add_theme_stylebox_override("panel", bf_style)
+	add_child(back_frame)
+
 	back_img = TextureRect.new()
 	back_img.set_anchors_preset(PRESET_FULL_RECT)
+	back_img.offset_left = 3
+	back_img.offset_top = 3
+	back_img.offset_right = -3
+	back_img.offset_bottom = -3
 	back_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	back_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	back_img.texture = back_texture
 	back_img.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(back_img)
+	back_frame.add_child(back_img)
+	set_meta("back_frame", back_frame)
 
-	# Aged parchment front
+	# Aged dark-parchment front
 	front = Panel.new()
 	front.set_anchors_preset(PRESET_FULL_RECT)
 	front.mouse_filter = MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.89, 0.79, 0.60, 1.0)
-	style.border_color = Color(0.08, 0.04, 0.02, 1.0)
+	style.bg_color = Color(0.86, 0.75, 0.56, 1.0)
+	style.border_color = Color(0.07, 0.03, 0.01, 1.0)
 	style.set_border_width_all(4)
 	style.set_corner_radius_all(8)
-	style.shadow_color = Color(0, 0, 0, 0.75)
-	style.shadow_size = 8
 	front.add_theme_stylebox_override("panel", style)
 	add_child(front)
+
+	# Inner worn parchment border
+	var inner := Panel.new()
+	inner.position = Vector2(7, 7)
+	inner.size = size - Vector2(14, 14)
+	inner.mouse_filter = MOUSE_FILTER_IGNORE
+	var ist := StyleBoxFlat.new()
+	ist.bg_color = Color(0, 0, 0, 0)
+	ist.border_color = Color(0.28, 0.16, 0.08, 0.55)
+	ist.set_border_width_all(2)
+	ist.set_corner_radius_all(4)
+	inner.add_theme_stylebox_override("panel", ist)
+	front.add_child(inner)
 
 	var n: int = card_data.get("n", 1)
 	var s: String = card_data.get("s", "espada")
 
 	# Top & bottom Pintas
 	var segs: int = PINTA_SEGS.get(s, 1)
-	for edge_y in [10.0, size.y - 13.0]:
-		var total_w := size.x - 24.0
+	for edge_y in [11.0, size.y - 14.0]:
+		var total_w := size.x - 26.0
 		var gap := 6.0
 		var seg_w := (total_w - gap * (segs - 1)) / segs
 		for i in range(segs):
 			var bar := ColorRect.new()
-			bar.color = Color(0.11, 0.06, 0.03, 1.0)
-			bar.position = Vector2(12.0 + i * (seg_w + gap), edge_y)
+			bar.color = Color(0.11, 0.05, 0.02, 1.0)
+			bar.position = Vector2(13.0 + i * (seg_w + gap), edge_y)
 			bar.size = Vector2(seg_w, 3.0)
 			bar.mouse_filter = MOUSE_FILTER_IGNORE
 			front.add_child(bar)
@@ -88,21 +130,21 @@ func _build_visuals() -> void:
 	# Corner numbers
 	var tl := Label.new()
 	tl.text = str(n)
-	tl.position = Vector2(10, 14)
-	tl.add_theme_color_override("font_color", Color(0.09, 0.04, 0.02))
-	tl.add_theme_font_size_override("font_size", 24)
+	tl.position = Vector2(11, 14)
+	tl.add_theme_color_override("font_color", Color(0.08, 0.03, 0.01))
+	tl.add_theme_font_size_override("font_size", 25)
 	tl.mouse_filter = MOUSE_FILTER_IGNORE
 	front.add_child(tl)
 
 	var br := Label.new()
 	br.text = str(n)
-	br.position = Vector2(size.x - 36, size.y - 44)
-	br.add_theme_color_override("font_color", Color(0.09, 0.04, 0.02))
-	br.add_theme_font_size_override("font_size", 24)
+	br.position = Vector2(size.x - 36, size.y - 45)
+	br.add_theme_color_override("font_color", Color(0.08, 0.03, 0.01))
+	br.add_theme_font_size_override("font_size", 25)
 	br.mouse_filter = MOUSE_FILTER_IGNORE
 	front.add_child(br)
 
-	# Illustrated dark-ink suit pips or Sota/Caballo/Rey frame
+	# Suit illustrations
 	var tex: Texture2D = suit_textures.get(s)
 	if n <= 7 and tex != null:
 		for pos in PIP_LAYOUTS[n]:
@@ -121,9 +163,9 @@ func _build_visuals() -> void:
 		var ftitle := Label.new()
 		ftitle.text = lbl_name
 		ftitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		ftitle.position = Vector2(0, 38)
+		ftitle.position = Vector2(0, 42)
 		ftitle.size = Vector2(size.x, 26)
-		ftitle.add_theme_color_override("font_color", Color(0.22, 0.09, 0.05))
+		ftitle.add_theme_color_override("font_color", Color(0.24, 0.09, 0.04))
 		ftitle.add_theme_font_size_override("font_size", 15)
 		ftitle.mouse_filter = MOUSE_FILTER_IGNORE
 		front.add_child(ftitle)
@@ -132,27 +174,34 @@ func _build_visuals() -> void:
 		fig.texture = tex
 		fig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		fig.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		fig.position = Vector2(size.x * 0.2, 62)
-		fig.size = Vector2(size.x * 0.6, size.y * 0.45)
+		fig.position = Vector2(size.x * 0.18, 66)
+		fig.size = Vector2(size.x * 0.64, size.y * 0.44)
 		fig.mouse_filter = MOUSE_FILTER_IGNORE
 		front.add_child(fig)
+
+func set_table_shadow(on_table: bool) -> void:
+	if shadow_rect != null:
+		shadow_rect.position = Vector2(5, 8) if on_table else Vector2(8, 16)
+		shadow_rect.modulate.a = 0.85 if on_table else 0.45
 
 func _sync_face() -> void:
 	if front != null:
 		front.visible = face_up
-	if back_img != null:
-		back_img.visible = not face_up
+	var bf: Panel = get_meta("back_frame", null)
+	if bf != null:
+		bf.visible = not face_up
 
-func flip_to(target_face_up: bool, duration: float = 0.24) -> void:
+func flip_to(target_face_up: bool, duration: float = 0.22) -> void:
 	if face_up == target_face_up:
 		return
+	var target_sx := scale.x if abs(scale.x) > 0.05 else 1.0
 	var tw := create_tween()
-	tw.tween_property(self, "scale:x", 0.0, duration * 0.5).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "scale:x", 0.02, duration * 0.5).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		face_up = target_face_up
 		_sync_face()
 	)
-	tw.tween_property(self, "scale:x", 1.0, duration * 0.5).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "scale:x", target_sx, duration * 0.5).set_ease(Tween.EASE_OUT)
 
 func _gui_input(event: InputEvent) -> void:
 	if not is_playable:
