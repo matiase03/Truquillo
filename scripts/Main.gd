@@ -298,6 +298,15 @@ var _pending_end_reveal_txt: String = ""
 var _rival_anim_busy: bool = false
 var hand_base_pos: Vector2 = Vector2.ZERO
 
+# 1v1 Online
+var online_target: int = 15
+var online_peer_name: String = ""
+var online_peer_is_web: bool = false
+var online_status_lbl: Label = null
+var online_room_lbl: Label = null
+var online_waiting_next_hand: bool = false
+var online_last_envido_over_truco: bool = false
+
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.06, 0.03, 0.02, 1.0))
 	_compute_layout()
@@ -313,6 +322,11 @@ func _ready() -> void:
 	sena_timer.wait_time = 5.2
 	sena_timer.one_shot = false
 	sena_timer.timeout.connect(_on_rival_sena_tick)
+	OnlineClient.room_joined.connect(_on_online_room_joined)
+	OnlineClient.peer_ready.connect(_on_online_peer_ready)
+	OnlineClient.game_message.connect(_on_online_game_msg)
+	OnlineClient.status_changed.connect(_on_online_status)
+	OnlineClient.connection_failed.connect(_on_online_error)
 	add_child(sena_timer)
 
 	get_viewport().size_changed.connect(_on_viewport_resized)
@@ -380,7 +394,51 @@ func _rival_voice_id() -> String:
 		if "capataz" in nm: return "capataz"
 	return str(rv.get("id", "pulpero"))
 
+func _is_web_player() -> bool:
+	return OS.has_feature("web")
+
+func _my_display_name() -> String:
+	return "Sabri" if _is_web_player() else "Matías"
+
+func _my_avatar_path() -> String:
+	var p: String = "res://assets/layers/protagonista_web_avatar.png" if _is_web_player() else "res://assets/layers/protagonista_avatar.png"
+	if ResourceLoader.exists(p):
+		return p
+	return "res://assets/layers/protagonista_avatar.png"
+
+func _online_rival_dict() -> Dictionary:
+	var show_sabri: bool = online_peer_is_web if online_peer_name != "" else (not _is_web_player())
+	if show_sabri == _is_web_player() and online_peer_name == "":
+		show_sabri = not _is_web_player()
+	var nm: String = online_peer_name if online_peer_name != "" else ("Sabri" if show_sabri else "Matías")
+	var base: String = "res://assets/layers/protagonista_web" if show_sabri else "res://assets/layers/protagonista"
+	return {
+		"id": "online_sabri" if show_sabri else "online_matias",
+		"name": nm,
+		"chapter": "DUELO 1v1 EN VIVO",
+		"target": online_target,
+		"reward": 0,
+		"is_boss": false,
+		"agg": 0.5,
+		"bluff": 0.3,
+		"bg": "res://assets/layers/bg_pulperia.jpg",
+		"glow": Color(0.95, 0.62, 0.24, 0.14),
+		"tint": Color(1, 1, 1),
+		"poses": {
+			"idle": base + ".png",
+			"shout": base + "_shout.png",
+			"wink": base + "_wink.png",
+			"angry": base + "_angry.png",
+			"play": base + "_play.png",
+			"brows": base + "_brows.png",
+		},
+		"win_line": "¡Buena partida! ¿Sale revancha?",
+		"lose_line": "¡Esta te la llevaste vos! ¿La revancha?",
+	}
+
 func _rival() -> Dictionary:
+	if mode == "online":
+		return _online_rival_dict()
 	return _get_node_rival(node_idx)
 
 func _total_nodes() -> int:
@@ -1193,6 +1251,11 @@ func _show_intro() -> void:
 	overlay.visible = true
 	sena_timer.stop()
 	idle_timer.stop()
+	if mode == "online":
+		OnlineClient.disconnect_room()
+		mode = "campaign"
+	online_status_lbl = null
+	online_room_lbl = null
 	node_idx = 0
 	AudioManager.stop_voice()
 	AudioManager.set_rival_profile("pulpero", true)
@@ -1271,8 +1334,8 @@ func _show_intro() -> void:
 	overlay.add_child(bot_shade)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.position = Vector2(46, vh * 0.44)
-	vb.size = Vector2(vw - 92, 540)
+	vb.position = Vector2(46, vh * 0.41)
+	vb.size = Vector2(vw - 92, 620)
 	vb.add_theme_constant_override("separation", 14)
 	overlay.add_child(vb)
 
@@ -1329,6 +1392,14 @@ func _show_intro() -> void:
 		_begin_run()
 	))
 	vb.add_child(modes)
+
+	var online_btn: Button = _make_btn("⚔  1v1 ONLINE (SALA)", Color(0.16, 0.34, 0.42), func():
+		AudioManager.fade_ambient(-20.0, 0.9)
+		_show_online_lobby()
+	)
+	online_btn.custom_minimum_size = Vector2(0, 58)
+	online_btn.add_theme_font_size_override("font_size", 19)
+	vb.add_child(online_btn)
 
 	var lore_btn: Button = _make_btn("♪  Escuchar relato", Color(0.18, 0.14, 0.11), func():
 		AudioManager.stop_voice()
@@ -1703,6 +1774,22 @@ func _relayout_player_hand() -> void:
 func _start_hand() -> void:
 	if dealing:
 		return
+	if mode == "online":
+		if not OnlineClient.is_host:
+			online_waiting_next_hand = true
+			_show_dialogue("Esperando que reparta el anfitrión...", 2.5)
+			return
+		var o_deck: Array = TrucoRules.make_deck()
+		var h_cards: Array = o_deck.slice(0, 3)
+		var g_cards: Array = o_deck.slice(3, 6)
+		OnlineClient.send_game({
+			"type": "next_hand",
+			"host_is_mano": mano_is_player,
+			"host_cards": h_cards,
+			"guest_cards": g_cards,
+		})
+		_start_online_hand_with_cards(h_cards, g_cards, mano_is_player)
+		return
 	dealing = true
 	hand_reset_id += 1
 	_clear_cards()
@@ -1947,6 +2034,8 @@ func _render_dock() -> void:
 		))
 	dock.add_child(_make_wood_btn("AL MAZO", Color(0.22, 0.15, 0.12, 0.96), func():
 		AudioManager.play_voice("voz_mazo")
+		if mode == "online":
+			OnlineClient.send_game({"type": "mazo", "pts": maxi(1, truco_level + 1)})
 		_finish_hand("rival", maxi(1, truco_level + 1))
 	))
 
@@ -1978,6 +2067,8 @@ func _on_player_card_tapped(cv: CardView) -> void:
 	_hand_kick()
 	AudioManager.play_card_snap()
 	_relayout_player_hand()
+	if mode == "online":
+		OnlineClient.send_game({"type": "play_card", "card": data})
 
 	var slot_x: float = (vw * 0.5 - 198.0) + (p_played.size() - 1) * 132.0
 	var slot_y: float = table_top + 196.0
@@ -2087,21 +2178,23 @@ func _after_play(who: String) -> void:
 		var tgt_now: int = int(_rival()["target"])
 		if res == "player":
 			_rival_recoil()
-			if pp <= 4 and randf() < 0.85:
-				_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "low_win", TrucoQuotesScript.LOW_CARD_WIN), 3.0)
-			elif tgt_now - p_score <= 3 and randf() < 0.70:
-				_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "mp_danger", TrucoQuotesScript.MATCH_POINT_DANGER), 3.0)
-			elif p_score - r_score >= 6 and randf() < 0.65:
-				_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "losing_big", TrucoQuotesScript.LOSING_BIG), 3.0)
-			elif randf() < 0.65:
-				_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "lose", TrucoQuotesScript.LOSE_BAZA), 2.4)
+			if mode != "online":
+				if pp <= 4 and randf() < 0.85:
+					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "low_win", TrucoQuotesScript.LOW_CARD_WIN), 3.0)
+				elif tgt_now - p_score <= 3 and randf() < 0.70:
+					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "mp_danger", TrucoQuotesScript.MATCH_POINT_DANGER), 3.0)
+				elif p_score - r_score >= 6 and randf() < 0.65:
+					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "losing_big", TrucoQuotesScript.LOSING_BIG), 3.0)
+				elif randf() < 0.65:
+					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "lose", TrucoQuotesScript.LOSE_BAZA), 2.4)
 		elif res == "rival":
 			_set_rival_pose("wink", 1.1)
 			_rival_lean_in()
-			if tgt_now - r_score <= 3 and randf() < 0.70:
-				_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "match_point", TrucoQuotesScript.MATCH_POINT_AHEAD), 3.0)
-			elif randf() < 0.65:
-				_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "win", TrucoQuotesScript.WIN_BAZA), 2.4)
+			if mode != "online":
+				if tgt_now - r_score <= 3 and randf() < 0.70:
+					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "match_point", TrucoQuotesScript.MATCH_POINT_AHEAD), 3.0)
+				elif randf() < 0.65:
+					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "win", TrucoQuotesScript.WIN_BAZA), 2.4)
 		var winner: String = _check_hand_winner()
 		if winner != "":
 			busy = true
@@ -2118,12 +2211,13 @@ func _after_play(who: String) -> void:
 	if not hand_over and turn == "rival":
 		busy = true
 		_render_dock()
-		var r_token: int = hand_reset_id
-		get_tree().create_timer(0.65).timeout.connect(func():
-			if r_token == hand_reset_id and not hand_over and turn == "rival" and pending.is_empty():
-				busy = false
-				_rival_act()
-		)
+		if mode != "online":
+			var r_token: int = hand_reset_id
+			get_tree().create_timer(0.65).timeout.connect(func():
+				if r_token == hand_reset_id and not hand_over and turn == "rival" and pending.is_empty():
+					busy = false
+					_rival_act()
+			)
 	elif not hand_over:
 		busy = false
 		_render_dock()
@@ -2158,6 +2252,11 @@ func _player_flor() -> void:
 	flor_done = true
 	envido_done = true
 	_drama("¡FLOR!", "voz_flor", false)
+	if mode == "online":
+		OnlineClient.send_game({"type": "flor", "flor_val": TrucoRules.calc_flor(p_hand)})
+		busy = true
+		_render_dock()
+		return
 	if TrucoRules.has_flor(r_hand):
 		var rv_f: Dictionary = _rival()
 		var pf: int = TrucoRules.calc_flor(p_hand)
@@ -2217,6 +2316,9 @@ func _player_envido(call: String) -> void:
 	pending = {"type": "envido", "by": "player", "call": call}
 	busy = true
 	_render_dock()
+	if mode == "online":
+		OnlineClient.send_game({"type": "envido", "call": call, "accept_pts": envido_accept, "reject_pts": envido_reject})
+		return
 	get_tree().create_timer(1.25).timeout.connect(func():
 		_rival_respond_envido(call)
 	)
@@ -2292,6 +2394,8 @@ func _resolve_contraflor(accept: bool) -> void:
 	flor_done = true
 	envido_done = true
 	busy = false
+	if mode == "online":
+		OnlineClient.send_game({"type": "flor_resp", "contra": accept, "flor_val": TrucoRules.calc_flor(p_hand)})
 	if not accept:
 		_drama("ACHICO", "p_noquiero", false)
 		_add_points("rival", 3)
@@ -2317,7 +2421,7 @@ func _resolve_contraflor(accept: bool) -> void:
 		pending = deferred_truco.duplicate(true)
 		deferred_truco.clear()
 	_render_dock()
-	if not hand_over and pending.is_empty() and turn == "rival":
+	if not hand_over and pending.is_empty() and turn == "rival" and mode != "online":
 		busy = true
 		get_tree().create_timer(0.65).timeout.connect(func():
 			busy = false
@@ -2329,6 +2433,8 @@ func _resolve_envido(accepted: bool) -> void:
 	pending.clear()
 	envido_done = true
 	busy = false
+	if mode == "online":
+		OnlineClient.send_game({"type": "envido_resp", "accept": accepted, "accept_pts": envido_accept, "reject_pts": maxi(1, envido_reject)})
 	if not accepted:
 		_add_points(caller, maxi(1, envido_reject))
 	else:
@@ -2359,7 +2465,7 @@ func _resolve_envido(accepted: bool) -> void:
 		_show_dialogue("Ahora sí... ¡el Truco sigue en pie!", 2.4)
 	_render_dock()
 	# FIX SOFTLOCK: si era turno del rival y no hay truco pendiente, retoma _rival_act()!
-	if not hand_over and pending.is_empty() and turn == "rival":
+	if not hand_over and pending.is_empty() and turn == "rival" and mode != "online":
 		busy = true
 		get_tree().create_timer(0.75).timeout.connect(func():
 			busy = false
@@ -2378,6 +2484,9 @@ func _player_truco(lvl: int) -> void:
 	pending = {"type": "truco", "by": "player", "level": lvl}
 	busy = true
 	_render_dock()
+	if mode == "online":
+		OnlineClient.send_game({"type": "truco", "lvl": lvl})
+		return
 	get_tree().create_timer(1.15).timeout.connect(func():
 		_rival_respond_truco(lvl)
 	)
@@ -2511,10 +2620,12 @@ func _rival_respond_truco(lvl: int) -> void:
 func _resolve_truco(accept: bool) -> void:
 	var lvl: int = int(pending.get("level", 1))
 	pending.clear()
+	if mode == "online":
+		OnlineClient.send_game({"type": "truco_resp", "accept": accept, "lvl": lvl})
 	if not accept:
 		p_folds += 1
 		_drama("NO QUIERO", "p_noquiero")
-		if lvl >= 2:
+		if lvl >= 2 and mode != "online":
 			_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "fold", TrucoQuotesScript.BIG_FOLD), 3.4)
 		_finish_hand("rival", maxi(1, lvl))
 		return
@@ -2522,7 +2633,7 @@ func _resolve_truco(accept: bool) -> void:
 	truco_owner = "player"
 	_drama("¡QUIERO!", "p_quiero")
 	_render_dock()
-	if turn == "rival":
+	if turn == "rival" and mode != "online":
 		_rival_act()
 
 func _rival_act() -> void:
@@ -2681,9 +2792,10 @@ func _end_battle(won: bool) -> void:
 	vb.add_theme_constant_override("separation", 16)
 	overlay.add_child(vb)
 
-	if ResourceLoader.exists("res://assets/layers/protagonista_avatar.png"):
+	var my_av_path: String = _my_avatar_path()
+	if ResourceLoader.exists(my_av_path):
 		var pav: TextureRect = TextureRect.new()
-		pav.texture = load("res://assets/layers/protagonista_avatar.png")
+		pav.texture = load(my_av_path)
 		pav.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pav.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		pav.custom_minimum_size = Vector2(116, 116)
@@ -2723,6 +2835,18 @@ func _end_battle(won: bool) -> void:
 			_show_chapter()
 		))
 		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.30, 0.18, 0.09), _show_intro))
+	elif mode == "online":
+		vb.add_child(_make_btn("⚔  REVANCHA", Color(0.20, 0.42, 0.18), func():
+			OnlineClient.send_game({"type": "rematch"})
+			p_score = 0
+			r_score = 0
+			mano_is_player = OnlineClient.is_host
+			overlay.visible = false
+			_clear_overlay()
+			_load_rival_art()
+			_start_hand()
+		))
+		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.55, 0.12, 0.14), _show_intro))
 	else:
 		vb.add_child(_make_btn("VOLVER A LA NOCHE", Color(0.55, 0.12, 0.14), _show_intro))
 
@@ -2824,7 +2948,7 @@ func _show_shop() -> void:
 	vb.add_child(_make_btn("VOLVER AL CAMINO →", Color(0.58, 0.12, 0.14), _show_map))
 
 func _on_rival_sena_tick() -> void:
-	if hand_over or overlay.visible or r_hand.is_empty():
+	if mode == "online" or hand_over or overlay.visible or r_hand.is_empty():
 		return
 	var rv: Dictionary = _rival()
 	var deception: float = float(rv["deception"])
@@ -2848,7 +2972,7 @@ func _on_rival_sena_tick() -> void:
 		_set_rival_pose("angry", 0.85)
 
 func _on_idle_taunt() -> void:
-	if overlay.visible or hand_over or busy or turn != "player":
+	if mode == "online" or overlay.visible or hand_over or busy or turn != "player":
 		return
 	if AudioManager.is_voice_busy():
 		return
@@ -2864,3 +2988,448 @@ func _on_idle_taunt() -> void:
 		_show_dialogue(txt, 3.5)
 		AudioManager.play_voice(k)
 	_rival_lean_in()
+
+
+# ==========================================================
+# MODO 1v1 ONLINE (APK MATÍAS ↔ PWA SABRI)
+# ==========================================================
+func _show_online_lobby() -> void:
+	overlay.visible = true
+	sena_timer.stop()
+	idle_timer.stop()
+	_clear_overlay()
+
+	var bg: TextureRect = TextureRect.new()
+	bg.set_anchors_preset(PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.texture = load("res://assets/layers/bg_title_duo.jpg" if ResourceLoader.exists("res://assets/layers/bg_title_duo.jpg") else "res://assets/layers/bg_pulperia.jpg")
+	overlay.add_child(bg)
+
+	var shade: ColorRect = ColorRect.new()
+	shade.set_anchors_preset(PRESET_FULL_RECT)
+	shade.color = Color(0.03, 0.015, 0.01, 0.78)
+	overlay.add_child(shade)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.position = Vector2(44, 96)
+	vb.size = Vector2(vw - 88, vh - 140)
+	vb.add_theme_constant_override("separation", 14)
+	overlay.add_child(vb)
+
+	var ttl: Label = Label.new()
+	ttl.text = "DUELO 1v1 ONLINE"
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ttl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.47))
+	ttl.add_theme_font_size_override("font_size", 36)
+	vb.add_child(ttl)
+
+	var who_lbl: Label = Label.new()
+	who_lbl.text = "Jugás como: %s" % _my_display_name()
+	who_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	who_lbl.add_theme_color_override("font_color", Color(0.92, 0.85, 0.70))
+	who_lbl.add_theme_font_size_override("font_size", 18)
+	vb.add_child(who_lbl)
+
+	var pts_row: HBoxContainer = HBoxContainer.new()
+	pts_row.add_theme_constant_override("separation", 10)
+	var b15: Button = _make_btn("A 15 pts" + (" ✓" if online_target == 15 else ""), Color(0.32, 0.20, 0.10), func():
+		online_target = 15
+		_show_online_lobby()
+	)
+	var b30: Button = _make_btn("A 30 pts" + (" ✓" if online_target == 30 else ""), Color(0.32, 0.20, 0.10), func():
+		online_target = 30
+		_show_online_lobby()
+	)
+	pts_row.add_child(b15)
+	pts_row.add_child(b30)
+	vb.add_child(pts_row)
+
+	var create_btn: Button = _make_btn("CREAR SALA NUEVA", Color(0.56, 0.11, 0.13), func():
+		if not OnlineClient.is_configured():
+			_show_online_server_config()
+			return
+		mode = "online"
+		var code: String = OnlineClient.generate_room_code()
+		if online_room_lbl != null:
+			online_room_lbl.text = "SALA: %s" % code
+		OnlineClient.connect_room(code, true)
+	)
+	create_btn.custom_minimum_size = Vector2(0, 62)
+	vb.add_child(create_btn)
+
+	online_room_lbl = Label.new()
+	online_room_lbl.text = ""
+	online_room_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	online_room_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
+	online_room_lbl.add_theme_font_size_override("font_size", 34)
+	vb.add_child(online_room_lbl)
+
+	var sep_lbl: Label = Label.new()
+	sep_lbl.text = "— o entrá con el código —"
+	sep_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sep_lbl.add_theme_color_override("font_color", Color(0.82, 0.74, 0.58))
+	sep_lbl.add_theme_font_size_override("font_size", 16)
+	vb.add_child(sep_lbl)
+
+	var code_in: LineEdit = LineEdit.new()
+	code_in.placeholder_text = "Ej: AB12"
+	code_in.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	code_in.max_length = 6
+	code_in.custom_minimum_size = Vector2(0, 56)
+	code_in.add_theme_font_size_override("font_size", 26)
+	vb.add_child(code_in)
+
+	var join_btn: Button = _make_btn("UNIRSE A SALA", Color(0.19, 0.40, 0.17), func():
+		if not OnlineClient.is_configured():
+			_show_online_server_config()
+			return
+		var c: String = code_in.text.strip_edges().to_upper()
+		if c.length() < 3:
+			if online_status_lbl != null:
+				online_status_lbl.text = "Escribí el código de sala (mínimo 3 letras)."
+			return
+		mode = "online"
+		if online_room_lbl != null:
+			online_room_lbl.text = "SALA: %s" % c
+		OnlineClient.connect_room(c, false)
+	)
+	join_btn.custom_minimum_size = Vector2(0, 60)
+	vb.add_child(join_btn)
+
+	online_status_lbl = Label.new()
+	online_status_lbl.text = "Servidor listo ✓" if OnlineClient.is_configured() else "⚠ Primero configurá la URL gratis (Supabase o Worker)."
+	online_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	online_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	online_status_lbl.add_theme_color_override("font_color", Color(0.68, 0.94, 0.64) if OnlineClient.is_configured() else Color(0.98, 0.72, 0.36))
+	online_status_lbl.add_theme_font_size_override("font_size", 16)
+	vb.add_child(online_status_lbl)
+
+	var cfg_btn: Button = _make_btn("⚙  Configurar servidor gratis", Color(0.22, 0.24, 0.32), _show_online_server_config)
+	cfg_btn.custom_minimum_size = Vector2(0, 50)
+	vb.add_child(cfg_btn)
+
+	var back_btn: Button = _make_btn("← VOLVER", Color(0.24, 0.15, 0.11), _show_intro)
+	back_btn.custom_minimum_size = Vector2(0, 50)
+	vb.add_child(back_btn)
+
+func _show_online_server_config() -> void:
+	overlay.visible = true
+	_clear_overlay()
+	var shade: ColorRect = ColorRect.new()
+	shade.set_anchors_preset(PRESET_FULL_RECT)
+	shade.color = Color(0.04, 0.02, 0.015, 0.94)
+	overlay.add_child(shade)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.position = Vector2(40, 120)
+	vb.size = Vector2(vw - 80, vh - 200)
+	vb.add_theme_constant_override("separation", 14)
+	overlay.add_child(vb)
+
+	var ttl: Label = Label.new()
+	ttl.text = "SERVIDOR GRATIS (1v1)"
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ttl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.47))
+	ttl.add_theme_font_size_override("font_size", 30)
+	vb.add_child(ttl)
+
+	var help: Label = Label.new()
+	help.text = "Usá Supabase Realtime (gratis, sin PC prendida):
+Pegá tu Project URL y tu anon public key.
+(Si usás Cloudflare Worker, pegá wss://... y dejá la clave vacía)."
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.add_theme_color_override("font_color", Color(0.90, 0.84, 0.72))
+	help.add_theme_font_size_override("font_size", 16)
+	vb.add_child(help)
+
+	var url_in: LineEdit = LineEdit.new()
+	url_in.placeholder_text = "https://xxxxx.supabase.co"
+	url_in.text = OnlineClient.relay_url
+	url_in.custom_minimum_size = Vector2(0, 54)
+	vb.add_child(url_in)
+
+	var key_in: LineEdit = LineEdit.new()
+	key_in.placeholder_text = "anon public key (opcional para Worker)"
+	key_in.text = OnlineClient.api_key
+	key_in.custom_minimum_size = Vector2(0, 54)
+	vb.add_child(key_in)
+
+	vb.add_child(_make_btn("GUARDAR", Color(0.19, 0.40, 0.17), func():
+		OnlineClient.save_config(url_in.text, key_in.text)
+		_show_online_lobby()
+	))
+	vb.add_child(_make_btn("← VOLVER AL LOBBY", Color(0.28, 0.18, 0.12), _show_online_lobby))
+
+func _on_online_status(txt: String) -> void:
+	if online_status_lbl != null:
+		online_status_lbl.text = txt
+
+func _on_online_error(reason: String) -> void:
+	if online_status_lbl != null:
+		online_status_lbl.text = "⚠ " + reason
+		online_status_lbl.add_theme_color_override("font_color", Color(0.98, 0.48, 0.42))
+	elif mode == "online" and not overlay.visible:
+		_show_dialogue("Conexión perdida: " + reason, 3.5)
+
+func _on_online_room_joined(code: String) -> void:
+	if OnlineClient.is_host:
+		if online_status_lbl != null:
+			online_status_lbl.text = "Pasale el código %s a tu rival. Esperando..." % code
+	else:
+		if online_status_lbl != null:
+			online_status_lbl.text = "Entraste a %s. Esperando que empiece..." % code
+		OnlineClient.send_game({
+			"type": "join",
+			"name": _my_display_name(),
+			"is_web": _is_web_player(),
+		})
+
+func _on_online_peer_ready(msg: Dictionary) -> void:
+	var t: String = str(msg.get("type", ""))
+	if t == "join" and OnlineClient.is_host:
+		online_peer_name = str(msg.get("name", "Rival"))
+		online_peer_is_web = bool(msg.get("is_web", not _is_web_player()))
+		mode = "online"
+		p_score = 0
+		r_score = 0
+		mano_is_player = true
+		var o_deck: Array = TrucoRules.make_deck()
+		var h_cards: Array = o_deck.slice(0, 3)
+		var g_cards: Array = o_deck.slice(3, 6)
+		OnlineClient.send_game({
+			"type": "start",
+			"name": _my_display_name(),
+			"is_web": _is_web_player(),
+			"target": online_target,
+			"host_is_mano": true,
+			"host_cards": h_cards,
+			"guest_cards": g_cards,
+		})
+		overlay.visible = false
+		_clear_overlay()
+		_load_rival_art()
+		_start_online_hand_with_cards(h_cards, g_cards, true)
+	elif t == "start" and not OnlineClient.is_host:
+		online_peer_name = str(msg.get("name", "Rival"))
+		online_peer_is_web = bool(msg.get("is_web", not _is_web_player()))
+		online_target = int(msg.get("target", 15))
+		mode = "online"
+		p_score = 0
+		r_score = 0
+		var host_is_mano: bool = bool(msg.get("host_is_mano", true))
+		var i_am_mano: bool = not host_is_mano
+		overlay.visible = false
+		_clear_overlay()
+		_load_rival_art()
+		_start_online_hand_with_cards(msg.get("guest_cards", []), msg.get("host_cards", []), i_am_mano)
+
+func _start_online_hand_with_cards(my_cards: Array, opp_cards: Array, i_am_mano: bool) -> void:
+	online_waiting_next_hand = false
+	dealing = true
+	hand_reset_id += 1
+	_clear_cards()
+	_set_rival_pose("idle")
+	p_hand = my_cards.duplicate(true)
+	r_hand = opp_cards.duplicate(true)
+	mano_is_player = i_am_mano
+	p_played.clear()
+	r_played.clear()
+	cards_seen.clear()
+	baza_results.clear()
+	truco_level = 0
+	truco_owner = ""
+	envido_done = false
+	flor_done = false
+	envido_stack.clear()
+	envido_accept = 0
+	envido_reject = 0
+	player_bluffed_this_hand = false
+	pending.clear()
+	deferred_truco.clear()
+	_pending_end_reveal_txt = ""
+	hand_over = false
+	busy = true
+	turn = "player" if mano_is_player else "rival"
+	deck_pos = _deck_target_pos()
+	if mano_badge != null:
+		mano_badge.text = "MANO: VOS" if mano_is_player else "MANO"
+	var dtw: Tween = create_tween()
+	dtw.tween_property(deck_node, "position", deck_pos, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_render_dock()
+	for i in range(3):
+		var dp: float = i * 0.20
+		get_tree().create_timer(dp).timeout.connect(func():
+			_deal_player_card(i)
+		)
+		var dr: float = i * 0.20 + 0.10
+		get_tree().create_timer(dr).timeout.connect(func():
+			_deal_rival_card(i)
+		)
+	get_tree().create_timer(0.88).timeout.connect(func():
+		dealing = false
+		busy = (turn != "player")
+		_render_dock()
+	)
+
+func _on_online_game_msg(msg: Dictionary) -> void:
+	if mode != "online":
+		return
+	var t: String = str(msg.get("type", ""))
+	if t == "next_hand":
+		var host_mano: bool = bool(msg.get("host_is_mano", true))
+		_start_online_hand_with_cards(msg.get("guest_cards", []), msg.get("host_cards", []), not host_mano)
+	elif t == "play_card":
+		var c: Variant = msg.get("card", {})
+		if c is Dictionary:
+			_rival_play_remote_card(c)
+	elif t == "mazo":
+		_drama("AL MAZO", "voz_mazo", true)
+		_finish_hand("player", int(msg.get("pts", maxi(1, truco_level + 1))))
+	elif t == "truco":
+		var lvl: int = int(msg.get("lvl", 1))
+		var nm: String = "¡TRUCO!" if lvl == 1 else ("¡RETRUCO!" if lvl == 2 else "¡VALE CUATRO!")
+		_drama(nm, "p_truco" if lvl == 1 else ("voz_retruco" if lvl == 2 else "voz_vale4"), true)
+		pending = {"type": "truco", "by": "rival", "level": lvl}
+		busy = false
+		_render_dock()
+	elif t == "truco_resp":
+		var acc: bool = bool(msg.get("accept", false))
+		var lvl: int = int(msg.get("lvl", 1))
+		pending.clear()
+		if not acc:
+			_drama("NO QUIERO", "p_noquiero", true)
+			_finish_hand("player", maxi(1, lvl))
+		else:
+			truco_level = lvl
+			truco_owner = "rival"
+			_drama("¡QUIERO!", "p_quiero", true)
+			busy = (turn != "player")
+			_render_dock()
+	elif t == "envido":
+		var call: String = str(msg.get("call", "ENVIDO"))
+		envido_accept = int(msg.get("accept_pts", envido_accept + 2))
+		envido_reject = int(msg.get("reject_pts", 1))
+		envido_stack.append(call)
+		_drama("¡%s!" % call, "voz_falta" if call == "FALTA" else ("voz_real" if call == "REAL" else "p_envido"), true)
+		pending = {"type": "envido", "by": "rival", "call": call}
+		busy = false
+		_render_dock()
+	elif t == "envido_resp":
+		var acc: bool = bool(msg.get("accept", false))
+		var a_pts: int = int(msg.get("accept_pts", envido_accept))
+		var r_pts: int = int(msg.get("reject_pts", maxi(1, envido_reject)))
+		pending.clear()
+		envido_done = true
+		if not acc:
+			_drama("NO QUIERO", "p_noquiero", true)
+			_add_points("player", r_pts)
+		else:
+			_drama("¡QUIERO!", "p_quiero", true)
+			var pe: int = TrucoRules.calc_envido(p_hand)
+			var re: int = TrucoRules.calc_envido(r_hand)
+			var w: String = "player" if pe > re else ("rival" if re > pe else ("player" if mano_is_player else "rival"))
+			_show_envido_card(pe, re, w, a_pts)
+			var tgt_e: int = int(_rival()["target"])
+			if (w == "player" and p_score + a_pts >= tgt_e) or (w == "rival" and r_score + a_pts >= tgt_e):
+				_reveal_rival_cards("ENVIDO DEL RIVAL: %d" % re, 2.6)
+				get_tree().create_timer(2.7).timeout.connect(func():
+					_add_points(w, a_pts)
+				)
+				return
+			_pending_end_reveal_txt = "ENVIDO DEL RIVAL: %d" % re
+			_add_points(w, a_pts)
+		busy = (turn != "player")
+		_render_dock()
+	elif t == "flor":
+		flor_done = true
+		envido_done = true
+		_drama("¡FLOR!", "voz_flor", true)
+		if TrucoRules.has_flor(p_hand):
+			pending = {"type": "contraflor", "by": "rival"}
+			busy = false
+			_render_dock()
+		else:
+			_add_points("rival", 3)
+			busy = (turn != "player")
+			_render_dock()
+	elif t == "flor_resp":
+		var contra: bool = bool(msg.get("contra", false))
+		pending.clear()
+		flor_done = true
+		envido_done = true
+		if not contra:
+			_drama("ACHICO", "p_noquiero", true)
+			_add_points("player", 3)
+		else:
+			var pf: int = TrucoRules.calc_flor(p_hand)
+			var rf: int = TrucoRules.calc_flor(r_hand)
+			var w: String = "player" if pf > rf else ("rival" if rf > pf else ("player" if mano_is_player else "rival"))
+			_show_envido_card(pf, rf, w, 6)
+			_pending_end_reveal_txt = "FLOR DEL RIVAL: %d" % rf
+			_add_points(w, 6)
+		busy = (turn != "player")
+		_render_dock()
+	elif t == "rematch":
+		p_score = 0
+		r_score = 0
+		overlay.visible = false
+		_clear_overlay()
+		_load_rival_art()
+		if OnlineClient.is_host:
+			mano_is_player = true
+			_start_hand()
+		else:
+			_show_dialogue("Revancha aceptada. Esperando cartas...", 2.5)
+	elif t == "leave":
+		_show_dialogue("%s salió de la sala." % online_peer_name, 3.0)
+
+func _rival_play_remote_card(card_dict: Dictionary) -> void:
+	if hand_over or r_hand.is_empty() or r_card_views.is_empty():
+		return
+	var pick: int = 0
+	var want_suit: String = str(card_dict.get("suit", ""))
+	var want_rank: int = int(card_dict.get("rank", -1))
+	for i in range(r_hand.size()):
+		if str(r_hand[i].get("suit", "")) == want_suit and int(r_hand[i].get("rank", -1)) == want_rank:
+			pick = i
+			break
+	busy = true
+	var data: Dictionary = r_hand[pick]
+	r_hand.remove_at(pick)
+	var cv_idx: int = clampi(pick, 0, r_card_views.size() - 1)
+	var cv: CardView = r_card_views[cv_idx]
+	r_card_views.remove_at(cv_idx)
+	cv.card_data = data
+	cv._build_visuals()
+	cv.face_up = false
+	cv._sync_face()
+	r_played.append(data)
+	cards_seen.append(data)
+	played_views.append(cv)
+
+	var gp: Vector2 = cv.global_position
+	rival_cards_layer.remove_child(cv)
+	cards_layer.add_child(cv)
+	cv.global_position = gp
+	cv.set_table_shadow(true)
+
+	var slot_x: float = (vw * 0.5 - 198.0) + (r_played.size() - 1) * 132.0
+	var slot_y: float = table_top + 28.0
+	var is_bomb: bool = TrucoRules.truco_power(data) >= 11
+	_set_rival_pose("shout" if is_bomb else "play", 0.78 if is_bomb else 0.65)
+	_rival_lean_in(is_bomb)
+	AudioManager.play_card_snap()
+
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(cv, "position", Vector2(slot_x, slot_y), 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(cv, "scale", Vector2(0.82, 0.82), 0.26)
+	tw.tween_property(cv, "rotation_degrees", randf_range(-6.0, 6.0), 0.26)
+	cv.flip_to(true, 0.22)
+	var rv_token: int = hand_reset_id
+	tw.chain().tween_callback(func():
+		if rv_token == hand_reset_id and not hand_over:
+			_shake_table(6.5)
+			_after_play("rival")
+	)

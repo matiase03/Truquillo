@@ -15,6 +15,7 @@ buses/default_bus_layout="res://default_bus_layout.tres"
 
 TrucoRules="*res://scripts/TrucoRules.gd"
 AudioManager="*res://scripts/AudioManager.gd"
+OnlineClient="*res://scripts/OnlineClient.gd"
 
 [display]
 
