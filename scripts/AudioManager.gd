@@ -198,24 +198,28 @@ func stop_voice() -> void:
 func is_voice_busy() -> bool:
 	return voice_player.playing or not voice_queue.is_empty()
 
-func _enqueue_stream(s: AudioStream, pitch: float) -> void:
+func _enqueue_stream(s: AudioStream, pitch: float, interrupt: bool = false) -> void:
 	if s == null or not voice_enabled:
 		return
-	if voice_player.playing:
-		# Limitar cola para no acumular demoras largas
-		if voice_queue.size() < 3:
-			voice_queue.append({"stream": s, "pitch": pitch})
+	if interrupt:
+		stop_voice()
+	elif voice_player.playing:
+		# Sin cola larga: si ya habla, reemplazar en cola con máximo 1 clip reciente
+		voice_queue.clear()
+		voice_queue.append({"stream": s, "pitch": pitch})
 		return
 	voice_player.stream = s
 	voice_player.pitch_scale = pitch
 	_duck_music()
 	voice_player.play()
 
-func play_voice(key: String, pitch_override: float = -1.0) -> void:
+func play_voice(key: String, pitch_override: float = -1.0, interrupt: bool = false) -> void:
 	if not voice_enabled:
 		return
 	var s: AudioStream = streams.get(key)
 	if s == null:
+		if interrupt:
+			stop_voice()
 		return
 	var pitch: float = 1.0
 	if pitch_override > 0.0:
@@ -224,7 +228,8 @@ func play_voice(key: String, pitch_override: float = -1.0) -> void:
 		pitch = 1.0
 	else:
 		pitch = current_voice_pitch
-	_enqueue_stream(s, pitch)
+	var should_interrupt: bool = interrupt or key.begins_with("p_")
+	_enqueue_stream(s, pitch, should_interrupt)
 
 func play_quote(boss_id: String, text: String) -> float:
 	if not voice_enabled or text.is_empty():
@@ -242,7 +247,7 @@ func play_quote(boss_id: String, text: String) -> float:
 	if s == null:
 		return 0.0
 	var dur: float = s.get_length()
-	var extra: float = 0.65 if voice_player.playing else 0.0
+	var extra: float = 0.25 if voice_player.playing else 0.0
 	var q_pitch: float = 1.0 if (boss_id == "curandera" or boss_id == "bruja" or boss_id == "lechuza") else current_voice_pitch
 	_enqueue_stream(s, q_pitch)
 	return dur + extra

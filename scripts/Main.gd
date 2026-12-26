@@ -294,6 +294,7 @@ var rival_base_pos: Vector2 = Vector2.ZERO
 var _fx_slam_tex: Texture2D = null
 var _reveal_overlay: Control = null
 var _reveal_id: int = 0
+var _pending_end_reveal_txt: String = ""
 var _rival_anim_busy: bool = false
 var hand_base_pos: Vector2 = Vector2.ZERO
 
@@ -1205,7 +1206,9 @@ func _show_intro() -> void:
 	intro_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	intro_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	intro_bg.pivot_offset = Vector2(vw * 0.5, vh * 0.5)
-	if ResourceLoader.exists("res://assets/layers/bg_intro.jpg"):
+	if ResourceLoader.exists("res://assets/layers/bg_title_duo.jpg"):
+		intro_bg.texture = load("res://assets/layers/bg_title_duo.jpg")
+	elif ResourceLoader.exists("res://assets/layers/bg_intro.jpg"):
 		intro_bg.texture = load("res://assets/layers/bg_intro.jpg")
 	else:
 		intro_bg.texture = load("res://assets/layers/bg_pulperia.jpg")
@@ -1720,6 +1723,7 @@ func _start_hand() -> void:
 	player_bluffed_this_hand = false
 	pending.clear()
 	deferred_truco.clear()
+	_pending_end_reveal_txt = ""
 	hand_over = false
 	busy = true
 	turn = "player" if mano_is_player else "rival"
@@ -1796,8 +1800,10 @@ func _deal_rival_card(idx: int) -> void:
 
 func _drama(text: String, voice_key: String, speaker_is_rival: bool = false, play_voice: bool = true) -> void:
 	var is_r: bool = speaker_is_rival
+	if not speaker_is_rival:
+		AudioManager.stop_voice()
 	if play_voice:
-		AudioManager.play_voice(voice_key, -1.0 if speaker_is_rival else 1.0)
+		AudioManager.play_voice(voice_key, -1.0 if speaker_is_rival else 1.0, not speaker_is_rival)
 	if is_r:
 		_set_rival_pose("shout", 1.18)
 		_rival_lean_in()
@@ -2160,6 +2166,12 @@ func _player_flor() -> void:
 			var w: String = "player" if pf > rf else ("rival" if rf > pf else ("player" if mano_is_player else "rival"))
 			_show_dialogue("¡CONTRAFLOR! Los dos tienen Flor...", 2.8)
 			_show_envido_card(pf, rf, w, 6)
+			var tgt_pf: int = int(rv_f["target"])
+			var ends_pf: bool = ((w == "player" and p_score + 6 >= tgt_pf) or (w == "rival" and r_score + 6 >= tgt_pf))
+			if ends_pf:
+				_reveal_rival_cards("FLOR DEL RIVAL: %d" % rf, 2.6)
+			else:
+				_pending_end_reveal_txt = "FLOR DEL RIVAL: %d" % rf
 			_add_points(w, 6)
 		else:
 			_show_dialogue("Me achico con tu Flor... (+3 pa' vos)", 2.8)
@@ -2287,10 +2299,10 @@ func _resolve_contraflor(accept: bool) -> void:
 		var rf: int = TrucoRules.calc_flor(r_hand)
 		var w: String = "player" if pf > rf else ("rival" if rf > pf else ("player" if mano_is_player else "rival"))
 		_show_envido_card(pf, rf, w, 6)
-		_reveal_rival_cards("FLOR DEL RIVAL: %d" % rf, 2.6)
 		var tgt_cf: int = int(_rival()["target"])
 		var ends_cf: bool = ((w == "player" and p_score + 6 >= tgt_cf) or (w == "rival" and r_score + 6 >= tgt_cf))
 		if ends_cf:
+			_reveal_rival_cards("FLOR DEL RIVAL: %d" % rf, 2.6)
 			busy = true
 			_render_dock()
 			get_tree().create_timer(2.7).timeout.connect(func():
@@ -2298,6 +2310,7 @@ func _resolve_contraflor(accept: bool) -> void:
 				_add_points(w, 6)
 			)
 			return
+		_pending_end_reveal_txt = "FLOR DEL RIVAL: %d" % rf
 		_add_points(w, 6)
 	if not deferred_truco.is_empty() and not hand_over:
 		pending = deferred_truco.duplicate(true)
@@ -2326,10 +2339,10 @@ func _resolve_envido(accepted: bool) -> void:
 		if w == "player" and caller == "player":
 			p_envido_wins += 1
 		_show_envido_card(pe, re, w, envido_accept)
-		_reveal_rival_cards("ENVIDO DEL RIVAL: %d" % re, 2.6)
 		var tgt_e: int = int(_rival()["target"])
 		var ends_e: bool = ((w == "player" and p_score + envido_accept >= tgt_e) or (w == "rival" and r_score + envido_accept >= tgt_e))
 		if ends_e:
+			_reveal_rival_cards("ENVIDO DEL RIVAL: %d" % re, 2.6)
 			busy = true
 			_render_dock()
 			get_tree().create_timer(2.7).timeout.connect(func():
@@ -2337,6 +2350,7 @@ func _resolve_envido(accepted: bool) -> void:
 				_add_points(w, envido_accept)
 			)
 			return
+		_pending_end_reveal_txt = "ENVIDO DEL RIVAL: %d" % re
 		_add_points(w, envido_accept)
 	if not deferred_truco.is_empty() and not hand_over:
 		pending = deferred_truco.duplicate(true)
@@ -2515,7 +2529,7 @@ func _rival_act() -> void:
 		return
 	if AudioManager.is_voice_busy():
 		var w_tok: int = hand_reset_id
-		get_tree().create_timer(0.30).timeout.connect(func():
+		get_tree().create_timer(0.15).timeout.connect(func():
 			if w_tok == hand_reset_id and not hand_over and turn == "rival" and pending.is_empty():
 				_rival_act()
 		)
@@ -2540,8 +2554,8 @@ func _rival_act() -> void:
 			_render_dock()
 			return
 		var r_flor_pts: int = TrucoRules.calc_flor(r_hand)
-		_reveal_rival_cards("FLOR DEL RIVAL: %d" % r_flor_pts, 2.5)
 		if r_score + 3 >= tgt:
+			_reveal_rival_cards("FLOR DEL RIVAL: %d" % r_flor_pts, 2.5)
 			busy = true
 			_render_dock()
 			get_tree().create_timer(2.6).timeout.connect(func():
@@ -2549,6 +2563,7 @@ func _rival_act() -> void:
 				_add_points("rival", 3)
 			)
 			return
+		_pending_end_reveal_txt = "FLOR DEL RIVAL: %d" % r_flor_pts
 		_add_points("rival", 3)
 		if hand_over:
 			return
@@ -2628,11 +2643,16 @@ func _finish_hand(winner: String, pts: int) -> void:
 	_show_dialogue(w_msg, 1.55)
 	_add_points(winner, final_pts)
 	_render_dock()
+	var reveal_delay: float = 1.65
+	if _pending_end_reveal_txt != "":
+		_reveal_rival_cards(_pending_end_reveal_txt, 2.15)
+		_pending_end_reveal_txt = ""
+		reveal_delay = 2.30
 	var tgt: int = int(_rival()["target"])
 	if p_score < tgt and r_score < tgt:
 		hand_reset_id += 1
 		var rid: int = hand_reset_id
-		get_tree().create_timer(1.65).timeout.connect(func():
+		get_tree().create_timer(reveal_delay).timeout.connect(func():
 			if rid == hand_reset_id and hand_over and not overlay.visible:
 				_start_hand()
 		)
