@@ -27,11 +27,16 @@ const AUDIO_PROFILES: Dictionary = {
 	"payador":   {"voice_pitch": 0.92, "music_pitch": 0.92, "music_db": -7.5, "reverb": true},
 	"matrero":   {"voice_pitch": 0.80, "music_pitch": 0.95, "music_db": -6.5, "reverb": true},
 	"bruja":     {"voice_pitch": 1.00, "music_pitch": 0.86, "music_db": -6.5, "reverb": true},
-	"mandinga":  {"voice_pitch": 0.71, "music_pitch": 0.82, "music_db": -6.0, "reverb": true},
-	"tata":      {"voice_pitch": 0.66, "music_pitch": 0.76, "music_db": -5.5, "reverb": true},
+	"mandinga":      {"voice_pitch": 0.71, "music_pitch": 0.82, "music_db": -6.0, "reverb": true},
+	"tata":          {"voice_pitch": 0.66, "music_pitch": 0.76, "music_db": -5.5, "reverb": true},
+	"online_sabri":  {"voice_pitch": 1.00, "music_pitch": 1.00, "music_db": -7.0, "reverb": false},
+	"online_matias": {"voice_pitch": 1.00, "music_pitch": 1.00, "music_db": -7.0, "reverb": false},
 }
 
 var voice_reverb_idx: int = -1
+var voice_lpf_idx: int = -1
+var voice_dist_idx: int = -1
+var voice_lpf: AudioEffectLowPassFilter = null
 
 func _ready() -> void:
 	music_player = AudioStreamPlayer.new()
@@ -67,12 +72,15 @@ func _ready() -> void:
 		lpf.cutoff_hz = 2900.0
 		lpf.resonance = 0.25
 		AudioServer.add_bus_effect(vbus, lpf)
+		voice_lpf = lpf
+		voice_lpf_idx = AudioServer.get_bus_effect_count(vbus) - 1
 		var dist: AudioEffectDistortion = AudioEffectDistortion.new()
 		dist.mode = AudioEffectDistortion.MODE_OVERDRIVE
 		dist.pre_gain = 1.5
 		dist.drive = 0.14
 		dist.post_gain = -1.5
 		AudioServer.add_bus_effect(vbus, dist)
+		voice_dist_idx = AudioServer.get_bus_effect_count(vbus) - 1
 
 	_preload_all()
 
@@ -94,6 +102,18 @@ func _preload_all() -> void:
 		var s: AudioStream = _load_mp3("res://assets/audio/%s.mp3" % str(k))
 		if s != null:
 			streams[k] = s
+	_ensure_sabri_loaded()
+
+func _set_voice_clean(clean: bool) -> void:
+	var vbus: int = AudioServer.get_bus_index("Voices")
+	if vbus == -1:
+		return
+	if voice_lpf != null:
+		voice_lpf.cutoff_hz = 11000.0 if clean else 2900.0
+	if voice_dist_idx != -1:
+		AudioServer.set_bus_effect_enabled(vbus, voice_dist_idx, not clean)
+	if clean and voice_reverb_idx != -1:
+		AudioServer.set_bus_effect_enabled(vbus, voice_reverb_idx, false)
 
 func set_rival_profile(rival_id: String, is_boss: bool = true) -> void:
 	var prof: Dictionary = AUDIO_PROFILES.get(rival_id, AUDIO_PROFILES["pulpero"])
@@ -229,6 +249,7 @@ func play_voice(key: String, pitch_override: float = -1.0, interrupt: bool = fal
 		pitch = 1.0
 	else:
 		pitch = current_voice_pitch
+	_set_voice_clean(key.begins_with("p_") or key.begins_with("narra_"))
 	var should_interrupt: bool = interrupt or key.begins_with("p_")
 	_enqueue_stream(s, pitch, should_interrupt)
 
@@ -250,6 +271,7 @@ func play_quote(boss_id: String, text: String) -> float:
 	var dur: float = s.get_length()
 	var extra: float = 0.25 if voice_player.playing else 0.0
 	var q_pitch: float = 1.0 if (boss_id == "curandera" or boss_id == "bruja" or boss_id == "lechuza") else current_voice_pitch
+	_set_voice_clean(false)
 	_enqueue_stream(s, q_pitch)
 	return dur + extra
 
@@ -314,11 +336,19 @@ func play_sabri(key: String, interrupt: bool = false) -> bool:
 		return false
 	_ensure_sabri_loaded()
 	var pick_key: String = key
-	if key == "p_truco":
+	if key == "voz_truco":
+		pick_key = "p_truco"
+	elif key == "voz_envido":
+		pick_key = "p_envido"
+	elif key == "voz_quiero":
+		pick_key = "p_quiero"
+	elif key == "voz_noquiero":
+		pick_key = "p_noquiero"
+	if pick_key == "p_truco":
 		pick_key = "p_truco" if randf() < 0.55 else "p_truco_2"
-	elif key == "p_envido":
+	elif pick_key == "p_envido":
 		pick_key = "p_envido" if randf() < 0.55 else "p_envido_2"
-	elif key == "p_quiero":
+	elif pick_key == "p_quiero":
 		pick_key = "p_quiero" if randf() < 0.60 else "p_quiero_2"
 	elif key == "sabri_intro":
 		pick_key = "sabri_intro" if randf() < 0.50 else "sabri_intro_2"
@@ -332,5 +362,6 @@ func play_sabri(key: String, interrupt: bool = false) -> bool:
 	var s: AudioStream = sabri_streams.get(pick_key)
 	if s == null:
 		return false
+	_set_voice_clean(true)
 	_enqueue_stream(s, 1.0, interrupt)
 	return true

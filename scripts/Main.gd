@@ -618,7 +618,8 @@ func _build_ui() -> void:
 	stage_root.add_child(cards_layer)
 
 	player_hand_fg = TextureRect.new()
-	player_hand_fg.texture = load("res://assets/layers/player_hand_fg.png")
+	var hand_path: String = "res://assets/layers/player_hand_fg_web.png" if (_is_web_player() and ResourceLoader.exists("res://assets/layers/player_hand_fg_web.png")) else "res://assets/layers/player_hand_fg.png"
+	player_hand_fg.texture = load(hand_path)
 	player_hand_fg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	player_hand_fg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	player_hand_fg.size = Vector2(360, 385)
@@ -2072,7 +2073,8 @@ func _render_dock() -> void:
 			_player_truco(truco_level + 1)
 		))
 	dock.add_child(_make_wood_btn("AL MAZO", Color(0.22, 0.15, 0.12, 0.96), func():
-		AudioManager.play_voice("voz_mazo")
+		if not (_is_web_player() and AudioManager.play_sabri("voz_mazo", true)):
+			AudioManager.play_voice("voz_mazo", 1.0, true)
 		if mode == "online":
 			OnlineClient.send_game({"type": "mazo", "pts": maxi(1, truco_level + 1)})
 		_finish_hand("rival", maxi(1, truco_level + 1))
@@ -3274,6 +3276,7 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 		overlay.visible = false
 		_clear_overlay()
 		_load_rival_art()
+		AudioManager.set_rival_profile(str(_rival().get("id", "online_matias")), false)
 		if str(_rival().get("id", "")) == "online_sabri":
 			AudioManager.play_sabri("sabri_intro")
 		_start_online_hand_with_cards(h_cards, g_cards, true)
@@ -3289,6 +3292,7 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 		overlay.visible = false
 		_clear_overlay()
 		_load_rival_art()
+		AudioManager.set_rival_profile(str(_rival().get("id", "online_matias")), false)
 		_start_online_hand_with_cards(msg.get("guest_cards", []), msg.get("host_cards", []), i_am_mano)
 
 func _start_online_hand_with_cards(my_cards: Array, opp_cards: Array, i_am_mano: bool) -> void:
