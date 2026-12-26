@@ -15,6 +15,7 @@ const DUCK_MUSIC_DB: float = -22.0
 
 var streams: Dictionary = {}
 var quote_cache: Dictionary = {}
+var sabri_streams: Dictionary = {}
 var voice_queue: Array = [] # each entry: {"stream": AudioStream, "pitch": float}
 var current_voice_pitch: float = 1.0
 var current_music_pitch: float = 1.0
@@ -287,3 +288,49 @@ func _on_voice_finished() -> void:
 		voice_player.play()
 		return
 	_unduck_music()
+
+
+func _ensure_sabri_loaded() -> void:
+	if not sabri_streams.is_empty():
+		return
+	var sabri_keys: Array = [
+		"apura_1", "apura_2", "apura_3",
+		"carta_alta", "derrota", "envido_gana", "envido_pierde",
+		"gana_baza_1", "gana_baza_2", "match_point",
+		"p_envido", "p_envido_2", "p_noquiero",
+		"p_quiero", "p_quiero_2", "p_truco", "p_truco_2",
+		"pierde_baza_1", "pierde_baza_2",
+		"sabri_intro", "sabri_intro_2", "victoria",
+		"voz_falta", "voz_flor", "voz_mazo", "voz_real",
+		"voz_retruco", "voz_vale4",
+	]
+	for k in sabri_keys:
+		var path: String = "res://assets/audio/sabri/%s.mp3" % k
+		if ResourceLoader.exists(path):
+			sabri_streams[k] = load(path)
+
+func play_sabri(key: String, interrupt: bool = false) -> bool:
+	if not voice_enabled:
+		return false
+	_ensure_sabri_loaded()
+	var pick_key: String = key
+	if key == "p_truco":
+		pick_key = "p_truco" if randf() < 0.55 else "p_truco_2"
+	elif key == "p_envido":
+		pick_key = "p_envido" if randf() < 0.55 else "p_envido_2"
+	elif key == "p_quiero":
+		pick_key = "p_quiero" if randf() < 0.60 else "p_quiero_2"
+	elif key == "sabri_intro":
+		pick_key = "sabri_intro" if randf() < 0.50 else "sabri_intro_2"
+	elif key == "apura":
+		var ap: Array = ["apura_1", "apura_2", "apura_3"]
+		pick_key = str(ap[randi() % ap.size()])
+	elif key == "gana_baza":
+		pick_key = "gana_baza_1" if randf() < 0.50 else "gana_baza_2"
+	elif key == "pierde_baza":
+		pick_key = "pierde_baza_1" if randf() < 0.50 else "pierde_baza_2"
+	var s: AudioStream = sabri_streams.get(pick_key)
+	if s == null:
+		return false
+	_enqueue_stream(s, 1.0, interrupt)
+	return true

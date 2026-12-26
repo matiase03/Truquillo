@@ -436,9 +436,38 @@ func _online_rival_dict() -> Dictionary:
 		"lose_line": "¡Esta te la llevaste vos! ¿La revancha?",
 	}
 
+func _tutorial_rival_dict() -> Dictionary:
+	return {
+		"id": "gato_gaucho",
+		"name": "El Gato Gaucho",
+		"chapter": "PRÁCTICA · A 12",
+		"target": 12,
+		"reward": 0,
+		"is_boss": false,
+		"agg": 0.25,
+		"bluff": 0.12,
+		"deception": 0.15,
+		"intel": 0.25,
+		"bg": "res://assets/layers/bg_pulperia.jpg",
+		"glow": Color(0.95, 0.66, 0.24, 0.16),
+		"tint": Color(1, 1, 1),
+		"poses": {
+			"idle": "res://assets/layers/gato_gaucho.png",
+			"shout": "res://assets/layers/gato_gaucho_shout.png",
+			"wink": "res://assets/layers/gato_gaucho_wink.png",
+			"angry": "res://assets/layers/gato_gaucho_shout.png",
+			"play": "res://assets/layers/gato_gaucho.png",
+			"brows": "res://assets/layers/gato_gaucho_wink.png",
+		},
+		"win_line": "¡Muy bien, che! Ya le agarraste la mano al Truco.",
+		"lose_line": "¡Miau! Por hoy gané yo, pero ya sabés jugar.",
+	}
+
 func _rival() -> Dictionary:
 	if mode == "online":
 		return _online_rival_dict()
+	if mode == "tutorial":
+		return _tutorial_rival_dict()
 	return _get_node_rival(node_idx)
 
 func _total_nodes() -> int:
@@ -1334,8 +1363,8 @@ func _show_intro() -> void:
 	overlay.add_child(bot_shade)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.position = Vector2(46, vh * 0.41)
-	vb.size = Vector2(vw - 92, 620)
+	vb.position = Vector2(46, vh * 0.38)
+	vb.size = Vector2(vw - 92, 680)
 	vb.add_theme_constant_override("separation", 14)
 	overlay.add_child(vb)
 
@@ -1400,6 +1429,14 @@ func _show_intro() -> void:
 	online_btn.custom_minimum_size = Vector2(0, 58)
 	online_btn.add_theme_font_size_override("font_size", 19)
 	vb.add_child(online_btn)
+
+	var tut_btn: Button = _make_btn("📖  TUTORIAL (A 12)", Color(0.38, 0.26, 0.10), func():
+		AudioManager.fade_ambient(-20.0, 0.9)
+		_show_tutorial_rules()
+	)
+	tut_btn.custom_minimum_size = Vector2(0, 52)
+	tut_btn.add_theme_font_size_override("font_size", 18)
+	vb.add_child(tut_btn)
 
 	var lore_btn: Button = _make_btn("♪  Escuchar relato", Color(0.18, 0.14, 0.11), func():
 		AudioManager.stop_voice()
@@ -1891,7 +1928,9 @@ func _drama(text: String, voice_key: String, speaker_is_rival: bool = false, pla
 	if not speaker_is_rival:
 		AudioManager.stop_voice()
 	if play_voice:
-		AudioManager.play_voice(voice_key, -1.0 if speaker_is_rival else 1.0, not speaker_is_rival)
+		var use_sabri_voice: bool = (not speaker_is_rival and _is_web_player()) or (mode == "online" and speaker_is_rival and str(_rival().get("id", "")) == "online_sabri")
+		if not (use_sabri_voice and AudioManager.play_sabri(voice_key, not speaker_is_rival)):
+			AudioManager.play_voice(voice_key, -1.0 if speaker_is_rival else 1.0, not speaker_is_rival)
 	if is_r:
 		_set_rival_pose("shout", 1.18)
 		_rival_lean_in()
@@ -2178,7 +2217,9 @@ func _after_play(who: String) -> void:
 		var tgt_now: int = int(_rival()["target"])
 		if res == "player":
 			_rival_recoil()
-			if mode != "online":
+			if mode == "online" and str(_rival().get("id", "")) == "online_sabri" and randf() < 0.72:
+				AudioManager.play_sabri("pierde_baza")
+			elif mode != "online":
 				if pp <= 4 and randf() < 0.85:
 					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "low_win", TrucoQuotesScript.LOW_CARD_WIN), 3.0)
 				elif tgt_now - p_score <= 3 and randf() < 0.70:
@@ -2190,7 +2231,12 @@ func _after_play(who: String) -> void:
 		elif res == "rival":
 			_set_rival_pose("wink", 1.1)
 			_rival_lean_in()
-			if mode != "online":
+			if mode == "online" and str(_rival().get("id", "")) == "online_sabri":
+				if tgt_now - r_score <= 3:
+					AudioManager.play_sabri("match_point")
+				elif randf() < 0.72:
+					AudioManager.play_sabri("gana_baza")
+			elif mode != "online":
 				if tgt_now - r_score <= 3 and randf() < 0.70:
 					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "match_point", TrucoQuotesScript.MATCH_POINT_AHEAD), 3.0)
 				elif randf() < 0.65:
@@ -2835,7 +2881,21 @@ func _end_battle(won: bool) -> void:
 			_show_chapter()
 		))
 		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.30, 0.18, 0.09), _show_intro))
+	elif mode == "tutorial":
+		vb.add_child(_make_btn("▶  OTRA PRÁCTICA (A 12)", Color(0.20, 0.42, 0.18), func():
+			p_score = 0
+			r_score = 0
+			mano_is_player = true
+			overlay.visible = false
+			_clear_overlay()
+			_load_rival_art()
+			_start_hand()
+		))
+		vb.add_child(_make_btn("VER REGLAS", Color(0.38, 0.26, 0.10), _show_tutorial_rules))
+		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.55, 0.12, 0.14), _show_intro))
 	elif mode == "online":
+		if str(_rival().get("id", "")) == "online_sabri":
+			AudioManager.play_sabri("derrota" if won else "victoria")
 		vb.add_child(_make_btn("⚔  REVANCHA", Color(0.20, 0.42, 0.18), func():
 			OnlineClient.send_game({"type": "rematch"})
 			p_score = 0
@@ -2972,7 +3032,11 @@ func _on_rival_sena_tick() -> void:
 		_set_rival_pose("angry", 0.85)
 
 func _on_idle_taunt() -> void:
-	if mode == "online" or overlay.visible or hand_over or busy or turn != "player":
+	if overlay.visible or hand_over or busy or turn != "player":
+		return
+	if mode == "online":
+		if str(_rival().get("id", "")) == "online_sabri" and not AudioManager.is_voice_busy():
+			AudioManager.play_sabri("apura")
 		return
 	if AudioManager.is_voice_busy():
 		return
@@ -3210,6 +3274,8 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 		overlay.visible = false
 		_clear_overlay()
 		_load_rival_art()
+		if str(_rival().get("id", "")) == "online_sabri":
+			AudioManager.play_sabri("sabri_intro")
 		_start_online_hand_with_cards(h_cards, g_cards, true)
 	elif t == "start" and not OnlineClient.is_host:
 		online_peer_name = str(msg.get("name", "Rival"))
@@ -3271,6 +3337,8 @@ func _start_online_hand_with_cards(my_cards: Array, opp_cards: Array, i_am_mano:
 		dealing = false
 		busy = (turn != "player")
 		_render_dock()
+		if turn == "player":
+			idle_timer.start()
 	)
 
 func _on_online_game_msg(msg: Dictionary) -> void:
@@ -3338,6 +3406,8 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 					_add_points(w, a_pts)
 				)
 				return
+			if str(_rival().get("id", "")) == "online_sabri":
+				AudioManager.play_sabri("envido_gana" if w == "rival" else "envido_pierde")
 			_pending_end_reveal_txt = "ENVIDO DEL RIVAL: %d" % re
 			_add_points(w, a_pts)
 		busy = (turn != "player")
@@ -3420,6 +3490,8 @@ func _rival_play_remote_card(card_dict: Dictionary) -> void:
 	var is_bomb: bool = TrucoRules.truco_power(data) >= 11
 	_set_rival_pose("shout" if is_bomb else "play", 0.78 if is_bomb else 0.65)
 	_rival_lean_in(is_bomb)
+	if is_bomb and str(_rival().get("id", "")) == "online_sabri":
+		AudioManager.play_sabri("carta_alta")
 	AudioManager.play_card_snap()
 
 	var tw: Tween = create_tween().set_parallel(true)
@@ -3433,3 +3505,119 @@ func _rival_play_remote_card(card_dict: Dictionary) -> void:
 			_shake_table(6.5)
 			_after_play("rival")
 	)
+
+
+# ==========================================================
+# TUTORIAL: REGLAS + PRÁCTICA A 12 VS EL GATO GAUCHO
+# ==========================================================
+func _show_tutorial_rules() -> void:
+	overlay.visible = true
+	sena_timer.stop()
+	idle_timer.stop()
+	_clear_overlay()
+
+	var bg: TextureRect = TextureRect.new()
+	bg.set_anchors_preset(PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.texture = load("res://assets/layers/bg_pulperia.jpg")
+	overlay.add_child(bg)
+
+	var shade: ColorRect = ColorRect.new()
+	shade.set_anchors_preset(PRESET_FULL_RECT)
+	shade.color = Color(0.03, 0.015, 0.01, 0.86)
+	overlay.add_child(shade)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.position = Vector2(36, 56)
+	root_vb.size = Vector2(vw - 72, vh - 104)
+	root_vb.add_theme_constant_override("separation", 12)
+	overlay.add_child(root_vb)
+
+	var ttl: Label = Label.new()
+	ttl.text = "CÓMO JUGAR AL TRUCO"
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ttl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.47))
+	ttl.add_theme_font_size_override("font_size", 32)
+	root_vb.add_child(ttl)
+
+	var sub: Label = Label.new()
+	sub.text = "Repaso rápido y después práctica a 12 contra El Gato Gaucho"
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.add_theme_color_override("font_color", Color(0.90, 0.82, 0.66))
+	sub.add_theme_font_size_override("font_size", 16)
+	root_vb.add_child(sub)
+
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root_vb.add_child(sc)
+
+	var rules_vb: VBoxContainer = VBoxContainer.new()
+	rules_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rules_vb.add_theme_constant_override("separation", 12)
+	sc.add_child(rules_vb)
+
+	var sections: Array = [
+		["1. OBJETIVO", "Ganar la partida sumando puntos (en esta práctica se juega a 12; en el clásico, a 15 o 30). Cada mano reparte 3 cartas por jugador."],
+		["2. FUERZA DE LAS CARTAS (DE MAYOR A MENOR)", "1♠ (Ancho de Espadas) > 1♣ (Ancho de Bastos) > 7♠ > 7♦ > 3 > 2 > 1♥ / 1♦ > 12 > 11 > 10 > 7♥ / 7♣ > 6 > 5 > 4."],
+		["3. CÓMO SE GANA LA MANO", "Se juegan 3 bazas (rondas). Gana quien gana 2 bazas. Si empatan (parda) la 1ra, gana quien gane la 2da. Si empatan la 2da o 3ra, gana quien ganó la 1ra."],
+		["4. ENVIDO (EL TANTO)", "Solo se canta en la 1ra baza. Dos cartas del mismo palo suman 20 + su valor (10, 11 y 12 valen 0). Si no tenés dos del mismo palo, vale tu carta más alta. Máximo: 33 (7 y 6).
+• Envido: 2 pts (no quiero: 1)
+• Real Envido: 3 pts
+• Falta Envido: lo que le falta al puntero."],
+		["5. FLOR", "Si tenés las 3 cartas del mismo palo, tenés Flor (+3 pts). Si los dos tienen Flor, pueden ir a Contraflor (+6 pts)."],
+		["6. TRUCO, RETRUCO Y VALE 4", "Suben el valor de la mano:
+• Truco: 2 pts (no quiero: 1)
+• Retruco: 3 pts (no quiero: 2)
+• Vale 4: 4 pts (no quiero: 3)
+Solo puede volver a subir quien dijo «Quiero»."],
+		["7. SER MANO", "Quien empieza la mano es «mano». En caso de empate en Envido, Flor o triple parda, gana quien es mano."],
+	]
+	for sec in sections:
+		var card: PanelContainer = PanelContainer.new()
+		var sb: StyleBoxFlat = StyleBoxFlat.new()
+		sb.bg_color = Color(0.11, 0.07, 0.05, 0.88)
+		sb.border_color = Color(0.76, 0.56, 0.28, 0.65)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(10)
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = 10
+		sb.content_margin_bottom = 10
+		card.add_theme_stylebox_override("panel", sb)
+		var cvb: VBoxContainer = VBoxContainer.new()
+		cvb.add_theme_constant_override("separation", 4)
+		var st_lbl: Label = Label.new()
+		st_lbl.text = str(sec[0])
+		st_lbl.add_theme_color_override("font_color", Color(0.99, 0.82, 0.44))
+		st_lbl.add_theme_font_size_override("font_size", 18)
+		cvb.add_child(st_lbl)
+		var bd_lbl: Label = Label.new()
+		bd_lbl.text = str(sec[1])
+		bd_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bd_lbl.add_theme_color_override("font_color", Color(0.94, 0.88, 0.78))
+		bd_lbl.add_theme_font_size_override("font_size", 16)
+		cvb.add_child(bd_lbl)
+		card.add_child(cvb)
+		rules_vb.add_child(card)
+
+	var play_tut: Button = _make_btn("▶  EMPEZAR PRÁCTICA A 12 (vs Gato Gaucho)", Color(0.19, 0.40, 0.17), func():
+		mode = "tutorial"
+		p_score = 0
+		r_score = 0
+		mano_is_player = true
+		overlay.visible = false
+		_clear_overlay()
+		_load_rival_art()
+		_show_dialogue("¡Buenas, paisano! Te juego a 12 pa' practicar.", 3.0)
+		_start_hand()
+	)
+	play_tut.custom_minimum_size = Vector2(0, 62)
+	play_tut.add_theme_font_size_override("font_size", 19)
+	root_vb.add_child(play_tut)
+
+	var back_btn: Button = _make_btn("← VOLVER AL INICIO", Color(0.28, 0.17, 0.12), _show_intro)
+	back_btn.custom_minimum_size = Vector2(0, 50)
+	root_vb.add_child(back_btn)
