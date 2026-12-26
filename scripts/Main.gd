@@ -306,6 +306,8 @@ var online_peer_is_web: bool = false
 var online_status_lbl: Label = null
 var online_room_lbl: Label = null
 var online_waiting_next_hand: bool = false
+var _last_online_next_hand_pkt: Dictionary = {}
+var online_exit_btn: Button
 var online_last_envido_over_truco: bool = false
 
 func _ready() -> void:
@@ -797,6 +799,27 @@ func _build_ui() -> void:
 	dock.add_theme_constant_override("separation", 8)
 	dock.mouse_filter = MOUSE_FILTER_IGNORE
 	hud_layer.add_child(dock)
+
+	online_exit_btn = Button.new()
+	online_exit_btn.text = "✕"
+	online_exit_btn.position = Vector2(vw - 56, 186)
+	online_exit_btn.size = Vector2(40, 34)
+	online_exit_btn.visible = false
+	online_exit_btn.add_theme_font_size_override("font_size", 18)
+	online_exit_btn.add_theme_color_override("font_color", Color(0.98, 0.86, 0.72))
+	var eb_sb: StyleBoxFlat = StyleBoxFlat.new()
+	eb_sb.bg_color = Color(0.38, 0.11, 0.11, 0.85)
+	eb_sb.border_color = Color(0.86, 0.64, 0.36, 0.75)
+	eb_sb.set_border_width_all(1)
+	eb_sb.set_corner_radius_all(8)
+	online_exit_btn.add_theme_stylebox_override("normal", eb_sb)
+	online_exit_btn.pressed.connect(func():
+		if mode == "online":
+			OnlineClient.disconnect_room()
+			mode = "campaign"
+		_show_intro()
+	)
+	hud_layer.add_child(online_exit_btn)
 
 	flash_rect = ColorRect.new()
 	flash_rect.set_anchors_preset(PRESET_FULL_RECT)
@@ -1827,17 +1850,19 @@ func _start_hand() -> void:
 	if mode == "online":
 		if not OnlineClient.is_host:
 			online_waiting_next_hand = true
+			OnlineClient.send_game({"type": "req_next_hand"})
 			_show_dialogue("Esperando que reparta el anfitrión...", 2.5)
 			return
 		var o_deck: Array = TrucoRules.make_deck()
 		var h_cards: Array = o_deck.slice(0, 3)
 		var g_cards: Array = o_deck.slice(3, 6)
-		OnlineClient.send_game({
+		_last_online_next_hand_pkt = {
 			"type": "next_hand",
 			"host_is_mano": mano_is_player,
 			"host_cards": h_cards,
 			"guest_cards": g_cards,
-		})
+		}
+		OnlineClient.send_game(_last_online_next_hand_pkt)
 		_start_online_hand_with_cards(h_cards, g_cards, mano_is_player)
 		return
 	dealing = true
@@ -1983,6 +2008,8 @@ func _sync_hud() -> void:
 		if int(relics["mate_charges"]) > 0:
 			tags.append("Mate (+2 fósforos)")
 		relic_lbl.text = " · ".join(tags)
+	if online_exit_btn != null:
+		online_exit_btn.visible = (mode == "online" and not overlay.visible)
 
 func _can_raise_envido(call: String) -> bool:
 	if envido_stack.has("FALTA"):
@@ -3384,8 +3411,13 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 		return
 	var t: String = str(msg.get("type", ""))
 	if t == "next_hand":
+		dealing = false
+		hand_over = false
 		var host_mano: bool = bool(msg.get("host_is_mano", true))
 		_start_online_hand_with_cards(msg.get("guest_cards", []), msg.get("host_cards", []), not host_mano)
+	elif t == "req_next_hand" and OnlineClient.is_host:
+		if not _last_online_next_hand_pkt.is_empty():
+			OnlineClient.send_game(_last_online_next_hand_pkt)
 	elif t == "play_card":
 		var c: Variant = msg.get("card", {})
 		if c is Dictionary:
@@ -3538,11 +3570,16 @@ func _rival_play_remote_card(card_dict: Dictionary) -> void:
 	tw.tween_property(cv, "rotation_degrees", randf_range(-6.0, 6.0), 0.26)
 	cv.flip_to(true, 0.22)
 	var rv_token: int = hand_reset_id
-	tw.chain().tween_callback(func():
+	var rv_done: Array = [false]
+	var finish_rv := func():
+		if rv_done[0]:
+			return
+		rv_done[0] = true
 		if rv_token == hand_reset_id and not hand_over:
 			_shake_table(6.5)
 			_after_play("rival")
-	)
+	tw.chain().tween_callback(finish_rv)
+	get_tree().create_timer(0.45).timeout.connect(finish_rv)
 
 
 # ==========================================================
