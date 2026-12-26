@@ -307,6 +307,7 @@ var online_status_lbl: Label = null
 var online_room_lbl: Label = null
 var online_waiting_next_hand: bool = false
 var _last_online_next_hand_pkt: Dictionary = {}
+var online_hand_seq: int = 0
 var online_exit_btn: Button
 var online_last_envido_over_truco: bool = false
 
@@ -1856,8 +1857,10 @@ func _start_hand() -> void:
 		var o_deck: Array = TrucoRules.make_deck()
 		var h_cards: Array = o_deck.slice(0, 3)
 		var g_cards: Array = o_deck.slice(3, 6)
+		online_hand_seq += 1
 		_last_online_next_hand_pkt = {
 			"type": "next_hand",
+			"hand_seq": online_hand_seq,
 			"host_is_mano": mano_is_player,
 			"host_cards": h_cards,
 			"guest_cards": g_cards,
@@ -1898,14 +1901,17 @@ func _start_hand() -> void:
 	_sync_hud()
 	_render_dock()
 
+	var deal_tok: int = hand_reset_id
 	for i in range(3):
 		var dp: float = i * 0.20
 		get_tree().create_timer(dp).timeout.connect(func():
-			_deal_player_card(i)
+			if deal_tok == hand_reset_id and i < p_hand.size():
+				_deal_player_card(i)
 		)
 		var dr: float = i * 0.20 + 0.10
 		get_tree().create_timer(dr).timeout.connect(func():
-			_deal_rival_card(i)
+			if deal_tok == hand_reset_id and i < r_hand.size():
+				_deal_rival_card(i)
 		)
 
 	get_tree().create_timer(0.88).timeout.connect(func():
@@ -3323,8 +3329,17 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 		var o_deck: Array = TrucoRules.make_deck()
 		var h_cards: Array = o_deck.slice(0, 3)
 		var g_cards: Array = o_deck.slice(3, 6)
+		online_hand_seq = 1
+		_last_online_next_hand_pkt = {
+			"type": "next_hand",
+			"hand_seq": online_hand_seq,
+			"host_is_mano": true,
+			"host_cards": h_cards,
+			"guest_cards": g_cards,
+		}
 		OnlineClient.send_game({
 			"type": "start",
+			"hand_seq": online_hand_seq,
 			"name": _my_display_name(),
 			"is_web": _is_web_player(),
 			"target": online_target,
@@ -3345,6 +3360,7 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 		online_peer_is_web = bool(msg.get("is_web", not _is_web_player()))
 		online_target = int(msg.get("target", 15))
 		online_flor = bool(msg.get("flor_enabled", true))
+		online_hand_seq = int(msg.get("hand_seq", 1))
 		mode = "online"
 		p_score = 0
 		r_score = 0
@@ -3389,14 +3405,17 @@ func _start_online_hand_with_cards(my_cards: Array, opp_cards: Array, i_am_mano:
 	var dtw: Tween = create_tween()
 	dtw.tween_property(deck_node, "position", deck_pos, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_render_dock()
+	var deal_tok: int = hand_reset_id
 	for i in range(3):
 		var dp: float = i * 0.20
 		get_tree().create_timer(dp).timeout.connect(func():
-			_deal_player_card(i)
+			if deal_tok == hand_reset_id and i < p_hand.size():
+				_deal_player_card(i)
 		)
 		var dr: float = i * 0.20 + 0.10
 		get_tree().create_timer(dr).timeout.connect(func():
-			_deal_rival_card(i)
+			if deal_tok == hand_reset_id and i < r_hand.size():
+				_deal_rival_card(i)
 		)
 	get_tree().create_timer(0.88).timeout.connect(func():
 		dealing = false
@@ -3411,12 +3430,17 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 		return
 	var t: String = str(msg.get("type", ""))
 	if t == "next_hand":
+		var seq: int = int(msg.get("hand_seq", -1))
+		if seq != -1 and seq <= online_hand_seq:
+			return
+		if seq != -1:
+			online_hand_seq = seq
 		dealing = false
 		hand_over = false
 		var host_mano: bool = bool(msg.get("host_is_mano", true))
 		_start_online_hand_with_cards(msg.get("guest_cards", []), msg.get("host_cards", []), not host_mano)
 	elif t == "req_next_hand" and OnlineClient.is_host:
-		if not _last_online_next_hand_pkt.is_empty():
+		if not _last_online_next_hand_pkt.is_empty() and p_played.is_empty() and r_played.is_empty():
 			OnlineClient.send_game(_last_online_next_hand_pkt)
 	elif t == "play_card":
 		var c: Variant = msg.get("card", {})
@@ -3529,14 +3553,18 @@ func _rival_play_remote_card(card_dict: Dictionary) -> void:
 	if hand_over or r_hand.is_empty() or r_card_views.is_empty():
 		return
 	var pick: int = 0
-	var want_suit: String = str(card_dict.get("suit", ""))
-	var want_rank: int = int(card_dict.get("rank", -1))
+	var want_suit: String = str(card_dict.get("s", card_dict.get("suit", "")))
+	var want_rank: int = int(card_dict.get("n", card_dict.get("rank", -1)))
+	var matched: bool = false
 	for i in range(r_hand.size()):
-		if str(r_hand[i].get("suit", "")) == want_suit and int(r_hand[i].get("rank", -1)) == want_rank:
+		var rs: String = str(r_hand[i].get("s", r_hand[i].get("suit", "")))
+		var rn: int = int(r_hand[i].get("n", r_hand[i].get("rank", -1)))
+		if rs == want_suit and rn == want_rank:
 			pick = i
+			matched = true
 			break
 	busy = true
-	var data: Dictionary = r_hand[pick]
+	var data: Dictionary = r_hand[pick] if matched else {"n": want_rank, "s": want_suit}
 	r_hand.remove_at(pick)
 	var cv_idx: int = clampi(pick, 0, r_card_views.size() - 1)
 	var cv: CardView = r_card_views[cv_idx]
