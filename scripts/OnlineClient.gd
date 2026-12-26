@@ -8,13 +8,15 @@ signal connection_failed(reason: String)
 
 const SAVE_PATH := "user://truco_sin_patron.cfg"
 const HEARTBEAT_INTERVAL := 22.0
+const DEFAULT_RELAY_URL := "https://xilgcutwvznkjenswupx.supabase.co"
+const DEFAULT_API_KEY := "sb_publishable_CH_rKJELFPaUzni2KwI0iw_3KVc_LH6"
 
 var socket: WebSocketPeer = null
 var connected: bool = false
 var joined_channel: bool = false
 var is_supabase: bool = false
-var relay_url: String = ""
-var api_key: String = ""
+var relay_url: String = DEFAULT_RELAY_URL
+var api_key: String = DEFAULT_API_KEY
 var room_code: String = ""
 var is_host: bool = false
 var _ref_counter: int = 1
@@ -22,18 +24,26 @@ var _hb_timer: float = 0.0
 var _connect_timer: float = 0.0
 var _was_open: bool = false
 
+func _clean(s: String) -> String:
+	return s.replace("\n", "").replace("\r", "").replace(" ", "").strip_edges()
+
 func _ready() -> void:
 	load_config()
 
 func load_config() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
-		relay_url = str(cfg.get_value("online", "relay_url", "")).strip_edges()
-		api_key = str(cfg.get_value("online", "api_key", "")).strip_edges()
+		var saved_url: String = _clean(str(cfg.get_value("online", "relay_url", "")))
+		var saved_key: String = _clean(str(cfg.get_value("online", "api_key", "")))
+		relay_url = saved_url if saved_url != "" else DEFAULT_RELAY_URL
+		api_key = saved_key if saved_key != "" else DEFAULT_API_KEY
+	else:
+		relay_url = DEFAULT_RELAY_URL
+		api_key = DEFAULT_API_KEY
 
 func save_config(url: String, key: String) -> void:
-	relay_url = url.strip_edges()
-	api_key = key.strip_edges()
+	relay_url = _clean(url)
+	api_key = _clean(key)
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.load(SAVE_PATH)
 	cfg.set_value("online", "relay_url", relay_url)
@@ -53,10 +63,11 @@ func generate_room_code() -> String:
 	return out
 
 func _build_ws_url(code: String) -> String:
-	var u: String = relay_url.strip_edges()
+	var u: String = _clean(relay_url)
+	var k: String = _clean(api_key)
 	if u.ends_with("/"):
 		u = u.substr(0, u.length() - 1)
-	if api_key != "":
+	if k != "":
 		is_supabase = true
 		var ws_base: String = u
 		if ws_base.begins_with("https://"):
@@ -65,7 +76,7 @@ func _build_ws_url(code: String) -> String:
 			ws_base = "ws://" + ws_base.substr(7)
 		elif not ws_base.begins_with("ws://") and not ws_base.begins_with("wss://"):
 			ws_base = "wss://" + ws_base
-		return "%s/realtime/v1/websocket?apikey=%s&vsn=1.0.0" % [ws_base, api_key.uri_encode()]
+		return "%s/realtime/v1/websocket?apikey=%s&vsn=1.0.0" % [ws_base, k.uri_encode()]
 	else:
 		is_supabase = false
 		if u.begins_with("https://"):
@@ -197,14 +208,17 @@ func _process(delta: float) -> void:
 			_handle_packet(raw)
 	elif st == WebSocketPeer.STATE_CLOSED:
 		var was_connected: bool = _was_open
+		var ccode: int = socket.get_close_code()
+		var creason: String = socket.get_close_reason()
 		socket = null
 		connected = false
 		joined_channel = false
 		_was_open = false
 		if was_connected:
-			connection_failed.emit("Se cortó la conexión con la sala.")
+			connection_failed.emit("Se cortó la conexión (%d %s)." % [ccode, creason])
 		else:
-			connection_failed.emit("No se pudo abrir la conexión. Revisá URL y clave.")
+			var extra: String = " (%d %s)" % [ccode, creason] if ccode != -1 or creason != "" else ""
+			connection_failed.emit("No se pudo abrir la conexión%s. Revisá URL y clave." % extra)
 
 func _handle_packet(raw: String) -> void:
 	var parsed: Variant = JSON.parse_string(raw)
@@ -222,7 +236,7 @@ func _handle_packet(raw: String) -> void:
 				room_joined.emit(room_code)
 				status_changed.emit("En sala %s" % room_code)
 			elif topic == "realtime:truco-%s" % room_code and st == "error":
-				connection_failed.emit("Supabase rechazó la sala. Revisá la anon key.")
+				connection_failed.emit("Supabase rechazó la sala. Revisá la publishable/anon key.")
 			return
 		elif ev == "broadcast":
 			var outer: Variant = d.get("payload", {})
