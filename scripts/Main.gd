@@ -994,7 +994,7 @@ func _table_slam(strength: float = 1.0) -> void:
 		var ztw: Tween = create_tween()
 		ztw.tween_property(stage_root, "scale", Vector2(1.0 + 0.028 * strength, 1.0 + 0.028 * strength), 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		ztw.tween_property(stage_root, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if _fx_slam_tex != null and table_layer != null:
+	if _fx_slam_tex != null and cards_layer != null:
 		var ring: TextureRect = TextureRect.new()
 		ring.texture = _fx_slam_tex
 		ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1005,7 +1005,7 @@ func _table_slam(strength: float = 1.0) -> void:
 		ring.scale = Vector2(0.28, 0.18)
 		ring.modulate = Color(1.0, 0.88, 0.65, 0.92)
 		ring.mouse_filter = MOUSE_FILTER_IGNORE
-		table_layer.add_child(ring)
+		cards_layer.add_child(ring)
 		var rtw: Tween = create_tween().set_parallel(true)
 		rtw.tween_property(ring, "scale", Vector2(1.55 * strength, 0.92 * strength), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		rtw.tween_property(ring, "modulate:a", 0.0, 0.34).set_ease(Tween.EASE_IN)
@@ -1050,8 +1050,8 @@ func _reveal_rival_cards(header_text: String, duration: float = 2.4) -> void:
 	for c in r_hand:
 		cards_to_show.append(c)
 	for c in cards_to_show:
-		var cv: CardViewScript = CardViewScript.new()
-		cv.setup(c, true, false)
+		var cv: CardView = CardView.new()
+		cv.setup(c, true)
 		cv.custom_minimum_size = Vector2(92, 136)
 		cv.mouse_filter = MOUSE_FILTER_IGNORE
 		hb.add_child(cv)
