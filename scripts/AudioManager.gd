@@ -32,6 +32,18 @@ const AUDIO_PROFILES: Dictionary = {
 	"online_sabri":  {"voice_pitch": 1.00, "music_pitch": 1.00, "music_db": -7.0, "reverb": false},
 	"online_matias": {"voice_pitch": 1.00, "music_pitch": 1.00, "music_db": -7.0, "reverb": false},
 	"gato_gaucho":   {"voice_pitch": 1.06, "music_pitch": 1.02, "music_db": -7.5, "reverb": false},
+	"toro":          {"voice_pitch": 0.78, "music_pitch": 1.00, "music_db": -6.5, "reverb": false},
+	"chueco":        {"voice_pitch": 1.04, "music_pitch": 1.02, "music_db": -7.0, "reverb": false},
+	"quietito":      {"voice_pitch": 0.88, "music_pitch": 0.96, "music_db": -7.5, "reverb": false},
+	"fachero":       {"voice_pitch": 0.95, "music_pitch": 1.00, "music_db": -7.0, "reverb": false},
+	"manija":        {"voice_pitch": 1.14, "music_pitch": 1.06, "music_db": -6.8, "reverb": false},
+	"mudo":          {"voice_pitch": 0.72, "music_pitch": 0.88, "music_db": -6.5, "reverb": true},
+	"viejo":         {"voice_pitch": 0.82, "music_pitch": 0.94, "music_db": -7.0, "reverb": false},
+	"pedro":         {"voice_pitch": 0.84, "music_pitch": 0.96, "music_db": -7.0, "reverb": false},
+	"hernan":        {"voice_pitch": 0.98, "music_pitch": 1.00, "music_db": -7.0, "reverb": false},
+	"maxi":          {"voice_pitch": 1.06, "music_pitch": 1.04, "music_db": -6.8, "reverb": false},
+	"emanuel":       {"voice_pitch": 0.86, "music_pitch": 0.96, "music_db": -7.0, "reverb": false},
+	"emi":           {"voice_pitch": 1.00, "music_pitch": 1.00, "music_db": -7.0, "reverb": false},
 }
 
 var voice_reverb_idx: int = -1

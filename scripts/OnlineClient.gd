@@ -6,7 +6,8 @@ signal game_message(msg: Dictionary)
 signal status_changed(text: String)
 signal connection_failed(reason: String)
 
-const SAVE_PATH := "user://truco_sin_patron.cfg"
+const SAVE_PATH := "user://online_config.cfg"
+const SNAPSHOT_PATH := "user://online_match_snapshot.json"
 const HEARTBEAT_INTERVAL := 22.0
 const DEFAULT_RELAY_URL := "https://xilgcutwvznkjenswupx.supabase.co"
 const DEFAULT_API_KEY := "sb_publishable_CH_rKJELFPaUzni2KwI0iw_3KVc_LH6"
@@ -19,10 +20,13 @@ var relay_url: String = DEFAULT_RELAY_URL
 var api_key: String = DEFAULT_API_KEY
 var room_code: String = ""
 var is_host: bool = false
+var selected_char_id: String = "toro"
+var player_id: String = ""
 var _ref_counter: int = 1
 var _hb_timer: float = 0.0
 var _connect_timer: float = 0.0
 var _was_open: bool = false
+var _outbox: Array = []
 
 func _clean(s: String) -> String:
 	return s.replace("\n", "").replace("\r", "").replace(" ", "").strip_edges()
@@ -32,14 +36,29 @@ func _ready() -> void:
 
 func load_config() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
+	if not FileAccess.file_exists(SAVE_PATH) and FileAccess.file_exists("user://truco_sin_patron.cfg"):
+		var old_cfg: ConfigFile = ConfigFile.new()
+		if old_cfg.load("user://truco_sin_patron.cfg") == OK:
+			for k in ["relay_url", "api_key", "char_id", "player_id"]:
+				if old_cfg.has_section_key("online", k):
+					cfg.set_value("online", k, old_cfg.get_value("online", k))
+			cfg.save(SAVE_PATH)
 	if cfg.load(SAVE_PATH) == OK:
 		var saved_url: String = _clean(str(cfg.get_value("online", "relay_url", "")))
 		var saved_key: String = _clean(str(cfg.get_value("online", "api_key", "")))
 		relay_url = saved_url if saved_url != "" else DEFAULT_RELAY_URL
 		api_key = saved_key if saved_key != "" else DEFAULT_API_KEY
+		selected_char_id = str(cfg.get_value("online", "char_id", "toro"))
+		player_id = str(cfg.get_value("online", "player_id", ""))
 	else:
 		relay_url = DEFAULT_RELAY_URL
 		api_key = DEFAULT_API_KEY
+	if player_id == "":
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		player_id = "p_%d_%d" % [int(Time.get_unix_time_from_system()), rng.randi_range(100000, 999999)]
+		cfg.set_value("online", "player_id", player_id)
+		cfg.save(SAVE_PATH)
 
 func save_config(url: String, key: String) -> void:
 	relay_url = _clean(url)
@@ -49,6 +68,34 @@ func save_config(url: String, key: String) -> void:
 	cfg.set_value("online", "relay_url", relay_url)
 	cfg.set_value("online", "api_key", api_key)
 	cfg.save(SAVE_PATH)
+
+func save_char_id(cid: String) -> void:
+	selected_char_id = cid
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.load(SAVE_PATH)
+	cfg.set_value("online", "char_id", cid)
+	cfg.save(SAVE_PATH)
+
+func save_match_snapshot(snap: Dictionary) -> void:
+	var f: FileAccess = FileAccess.open(SNAPSHOT_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(snap))
+		f.close()
+
+func load_match_snapshot() -> Dictionary:
+	if not FileAccess.file_exists(SNAPSHOT_PATH):
+		return {}
+	var f: FileAccess = FileAccess.open(SNAPSHOT_PATH, FileAccess.READ)
+	if f == null:
+		return {}
+	var txt: String = f.get_as_text()
+	f.close()
+	var parsed: Variant = JSON.parse_string(txt)
+	return parsed if parsed is Dictionary else {}
+
+func clear_match_snapshot() -> void:
+	if FileAccess.file_exists(SNAPSHOT_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SNAPSHOT_PATH))
 
 func is_configured() -> bool:
 	return relay_url != ""
@@ -86,9 +133,12 @@ func _build_ws_url(code: String) -> String:
 		var sep := "&" if u.contains("?") else "?"
 		return "%s%sroom=%s" % [u, sep, code.uri_encode()]
 
-func connect_room(code: String, host: bool) -> bool:
-	disconnect_room()
-	room_code = code.strip_edges().to_upper()
+func connect_room(code: String, host: bool, send_leave: bool = true) -> bool:
+	var new_rc: String = code.strip_edges().to_upper()
+	if new_rc != room_code:
+		_outbox.clear()
+	disconnect_room(send_leave)
+	room_code = new_rc
 	is_host = host
 	if relay_url == "":
 		connection_failed.emit("Falta configurar la URL del servidor gratis.")
@@ -111,9 +161,14 @@ func connect_room(code: String, host: bool) -> bool:
 	status_changed.emit("Conectando a sala %s..." % room_code)
 	return true
 
-func disconnect_room() -> void:
+func reconnect_room() -> bool:
+	if room_code.length() < 3:
+		return false
+	return connect_room(room_code, is_host, false)
+
+func disconnect_room(send_leave: bool = true) -> void:
 	if socket != null:
-		if connected:
+		if connected and send_leave:
 			send_game({"type": "leave"})
 		socket.close(1000, "bye")
 		socket = null
@@ -128,8 +183,28 @@ func _next_ref() -> String:
 	_ref_counter += 1
 	return r
 
+func clear_outbox() -> void:
+	_outbox.clear()
+
+func flush_outbox() -> void:
+	if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN or not joined_channel:
+		return
+	var pending_list: Array = _outbox.duplicate(true)
+	_outbox.clear()
+	for item in pending_list:
+		if str(item.get("_room", room_code)) == room_code:
+			item.erase("_room")
+			send_game(item)
+
 func send_game(data: Dictionary) -> void:
-	if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN:
+	var pkt: Dictionary = data.duplicate(true)
+	if not pkt.has("sender") and player_id != "":
+		pkt["sender"] = player_id
+	var t_name: String = str(pkt.get("type", ""))
+	if socket == null or socket.get_ready_state() != WebSocketPeer.STATE_OPEN or not joined_channel:
+		if t_name != "leave" and t_name != "req_sync" and t_name != "rejoin" and _outbox.size() < 20:
+			pkt["_room"] = room_code
+			_outbox.append(pkt)
 		return
 	var payload_str: String = ""
 	if is_supabase:
@@ -139,13 +214,13 @@ func send_game(data: Dictionary) -> void:
 			"payload": {
 				"type": "broadcast",
 				"event": "msg",
-				"payload": data
+				"payload": pkt
 			},
 			"ref": _next_ref()
 		}
 		payload_str = JSON.stringify(env)
 	else:
-		payload_str = JSON.stringify(data)
+		payload_str = JSON.stringify(pkt)
 	socket.send_text(payload_str)
 
 func _send_phx_join() -> void:
@@ -196,6 +271,7 @@ func _process(delta: float) -> void:
 				_send_phx_join()
 			else:
 				joined_channel = true
+				flush_outbox()
 				room_joined.emit(room_code)
 				status_changed.emit("En sala %s" % room_code)
 		if is_supabase:
@@ -233,6 +309,7 @@ func _handle_packet(raw: String) -> void:
 			var topic: String = str(d.get("topic", ""))
 			if topic == "realtime:truco-%s" % room_code and st == "ok" and not joined_channel:
 				joined_channel = true
+				flush_outbox()
 				room_joined.emit(room_code)
 				status_changed.emit("En sala %s" % room_code)
 			elif topic == "realtime:truco-%s" % room_code and st == "error":
@@ -251,7 +328,7 @@ func _handle_packet(raw: String) -> void:
 
 func _dispatch_msg(msg: Dictionary) -> void:
 	var t: String = str(msg.get("type", ""))
-	if t == "join" or t == "start":
+	if t == "join" or t == "start" or t == "rejoin":
 		peer_ready.emit(msg)
 	else:
 		game_message.emit(msg)

@@ -3,6 +3,7 @@ extends Control
 const MatchstickBoardScript = preload("res://scripts/MatchstickBoard.gd")
 const TrucoAIScript = preload("res://scripts/TrucoAI.gd")
 const TrucoQuotesScript = preload("res://scripts/TrucoQuotes.gd")
+const OnlineRoster = preload("res://scripts/OnlineRoster.gd")
 
 const BOSS_DATA := {
 	"pulpero": {
@@ -303,11 +304,18 @@ var online_target: int = 15
 var online_flor: bool = true
 var online_peer_name: String = ""
 var online_peer_is_web: bool = false
+var online_peer_char_id: String = "toro"
 var online_status_lbl: Label = null
 var online_room_lbl: Label = null
 var online_waiting_next_hand: bool = false
 var _last_online_next_hand_pkt: Dictionary = {}
 var online_hand_seq: int = 0
+var online_guest_player_id: String = ""
+var online_peer_player_id: String = ""
+var online_state_rev: int = 0
+var online_flor_waiting_by: String = ""
+var online_resuming: bool = false
+var _web_vis_cb: Variant = null
 var online_exit_btn: Button
 var online_last_envido_over_truco: bool = false
 
@@ -316,6 +324,8 @@ func _ready() -> void:
 	_compute_layout()
 	_build_ui()
 	_spawn_embers()
+	if OS.has_feature("web"):
+		_setup_web_visibility_hook()
 	idle_timer = Timer.new()
 	idle_timer.wait_time = 9.0
 	idle_timer.one_shot = false
@@ -411,13 +421,44 @@ func _my_avatar_path() -> String:
 	return "res://assets/layers/protagonista_avatar.png"
 
 func _online_rival_dict() -> Dictionary:
-	var show_sabri: bool = online_peer_is_web if online_peer_name != "" else (not _is_web_player())
-	if show_sabri == _is_web_player() and online_peer_name == "":
-		show_sabri = not _is_web_player()
-	var nm: String = online_peer_name if online_peer_name != "" else ("Sabri" if show_sabri else "Matías")
-	var base: String = "res://assets/layers/protagonista_web" if show_sabri else "res://assets/layers/protagonista"
+	if online_peer_is_web:
+		var nm_w: String = online_peer_name if online_peer_name != "" else "Sabri"
+		var base_w: String = "res://assets/layers/protagonista_web"
+		return {
+			"id": "online_sabri",
+			"name": nm_w,
+			"chapter": "DUELO 1v1 EN VIVO",
+			"title": "Online · %s" % nm_w,
+			"target": online_target,
+			"reward": 0,
+			"is_boss": false,
+			"agg": 0.5,
+			"bluff": 0.3,
+			"deception": 0.25,
+			"style": "equilibrado",
+			"anim_style": "picaro",
+			"story": "Duelo en vivo contra %s." % nm_w,
+			"stake": "Por el honor",
+			"accent": Color(0.86, 0.32, 0.34),
+			"bg": "res://assets/layers/bg_pulperia.jpg",
+			"glow": Color(0.95, 0.62, 0.24, 0.14),
+			"tint": Color(1, 1, 1),
+			"poses": {
+				"idle": base_w + ".png",
+				"shout": base_w + "_shout.png",
+				"wink": base_w + "_wink.png",
+				"angry": base_w + "_angry.png",
+				"play": base_w + "_play.png",
+				"brows": base_w + "_brows.png",
+			},
+			"win_line": "¡Buena partida! ¿Sale revancha?",
+			"lose_line": "¡Esta te la llevaste vos! ¿La revancha?",
+		}
+	var ch: Dictionary = OnlineRoster.get_by_id(online_peer_char_id)
+	var nm: String = str(ch["name"]) if online_peer_name == "" or online_peer_name == "Matías" else ("%s (%s)" % [online_peer_name, str(ch["name"])])
+	var cantos: Dictionary = ch.get("cantos", {})
 	return {
-		"id": "online_sabri" if show_sabri else "online_matias",
+		"id": str(ch["id"]),
 		"name": nm,
 		"chapter": "DUELO 1v1 EN VIVO",
 		"title": "Online · %s" % nm,
@@ -427,23 +468,18 @@ func _online_rival_dict() -> Dictionary:
 		"agg": 0.5,
 		"bluff": 0.3,
 		"deception": 0.25,
-		"style": "equilibrado",
+		"style": str(ch.get("style", "equilibrado")),
+		"anim_style": str(ch.get("anim_style", "canchero")),
+		"cantos": cantos,
 		"story": "Duelo en vivo contra %s." % nm,
 		"stake": "Por el honor",
-		"accent": Color(0.86, 0.32, 0.34) if show_sabri else Color(0.95, 0.66, 0.24),
+		"accent": ch.get("accent", Color(0.95, 0.66, 0.24)),
 		"bg": "res://assets/layers/bg_pulperia.jpg",
 		"glow": Color(0.95, 0.62, 0.24, 0.14),
 		"tint": Color(1, 1, 1),
-		"poses": {
-			"idle": base + ".png",
-			"shout": base + "_shout.png",
-			"wink": base + "_wink.png",
-			"angry": base + "_angry.png",
-			"play": base + "_play.png",
-			"brows": base + "_brows.png",
-		},
-		"win_line": "¡Buena partida! ¿Sale revancha?",
-		"lose_line": "¡Esta te la llevaste vos! ¿La revancha?",
+		"poses": ch["poses"],
+		"win_line": str(cantos.get("win_line", "¡Buena partida! ¿Sale revancha?")),
+		"lose_line": str(cantos.get("lose_line", "¡Esta te la llevaste vos! ¿La revancha?")),
 	}
 
 func _tutorial_rival_dict() -> Dictionary:
@@ -816,8 +852,11 @@ func _build_ui() -> void:
 	online_exit_btn.add_theme_stylebox_override("normal", eb_sb)
 	online_exit_btn.pressed.connect(func():
 		if mode == "online":
-			OnlineClient.disconnect_room()
+			OnlineClient.clear_match_snapshot()
+			OnlineClient.disconnect_room(true)
 			mode = "campaign"
+			online_guest_player_id = ""
+			online_resuming = false
 		_show_intro()
 	)
 	hud_layer.add_child(online_exit_btn)
@@ -1045,15 +1084,33 @@ func _rival_lean_in(do_slam: bool = true) -> void:
 		return
 	_rival_anim_busy = true
 	rival_sprite.pivot_offset = rival_sprite.size * 0.5
+	var ast: String = str(_rival().get("anim_style", "canchero"))
+	var peak_sc: float = 1.12
+	var peak_y: float = 24.0
+	var tilt: float = 2.2
+	var slam_ok: bool = do_slam
+	var in_dur: float = 0.12
+	if ast == "bravo":
+		peak_sc = 1.18; peak_y = 32.0; tilt = 3.6; in_dur = 0.09
+	elif ast == "tranqui":
+		peak_sc = 1.05; peak_y = 10.0; tilt = 0.8; slam_ok = false; in_dur = 0.22
+	elif ast == "picaro":
+		peak_sc = 1.09; peak_y = 16.0; tilt = 4.2; in_dur = 0.11
+	elif ast == "acelerado":
+		peak_sc = 1.14; peak_y = 20.0; tilt = 5.0; in_dur = 0.07
+	elif ast == "misterioso":
+		peak_sc = 1.10; peak_y = 14.0; tilt = 0.4; slam_ok = false; in_dur = 0.28
+	elif ast == "pesado":
+		peak_sc = 1.13; peak_y = 28.0; tilt = 1.4; in_dur = 0.16
 	var tw: Tween = create_tween()
 	tw.tween_property(rival_sprite, "scale", Vector2(0.95, 0.96), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(rival_sprite, "position:y", rival_base_pos.y - 8.0, 0.06)
-	tw.tween_property(rival_sprite, "scale", Vector2(1.12, 1.12), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(rival_sprite, "position:y", rival_base_pos.y + 24.0, 0.12)
-	tw.parallel().tween_property(rival_sprite, "rotation_degrees", randf_range(-2.2, 2.2), 0.12)
+	tw.tween_property(rival_sprite, "scale", Vector2(peak_sc, peak_sc), in_dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(rival_sprite, "position:y", rival_base_pos.y + peak_y, in_dur)
+	tw.parallel().tween_property(rival_sprite, "rotation_degrees", randf_range(-tilt, tilt), in_dur)
 	tw.tween_callback(func():
-		if do_slam:
-			_table_slam(1.0)
+		if slam_ok:
+			_table_slam(1.25 if ast == "bravo" else 1.0)
 	)
 	tw.tween_interval(0.30)
 	tw.tween_property(rival_sprite, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -1851,7 +1908,7 @@ func _start_hand() -> void:
 	if mode == "online":
 		if not OnlineClient.is_host:
 			online_waiting_next_hand = true
-			OnlineClient.send_game({"type": "req_next_hand"})
+			OnlineClient.send_game({"type": "req_next_hand", "hand_seq": online_hand_seq})
 			_show_dialogue("Esperando que reparta el anfitrión...", 2.5)
 			return
 		var o_deck: Array = TrucoRules.make_deck()
@@ -1979,7 +2036,20 @@ func _drama(text: String, voice_key: String, speaker_is_rival: bool = false, pla
 	if is_r:
 		_set_rival_pose("shout", 1.18)
 		_rival_lean_in()
-		_show_rival_reply(text, 1.9)
+		var reply_txt: String = text
+		if mode == "online":
+			var cc: Dictionary = _rival().get("cantos", {})
+			if voice_key in ["p_truco", "voz_truco", "voz_retruco", "voz_vale4"] and cc.has("truco"):
+				reply_txt = str(cc["truco"])
+			elif voice_key in ["p_envido", "voz_envido", "voz_real", "voz_falta"] and cc.has("envido"):
+				reply_txt = str(cc["envido"])
+			elif voice_key in ["p_quiero", "voz_quiero"] and cc.has("quiero"):
+				reply_txt = str(cc["quiero"])
+			elif voice_key in ["p_noquiero", "voz_noquiero"] and cc.has("noquiero"):
+				reply_txt = str(cc["noquiero"])
+			elif voice_key == "voz_flor" and cc.has("flor"):
+				reply_txt = str(cc["flor"])
+		_show_rival_reply(reply_txt, 2.3)
 		shout_speaker.text = str(_rival()["name"]).to_upper()
 		shout_speaker.add_theme_color_override("font_color", Color(1.0, 0.56, 0.42))
 		shout_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.30))
@@ -2157,6 +2227,7 @@ func _on_player_card_tapped(cv: CardView) -> void:
 	_relayout_player_hand()
 	if mode == "online":
 		OnlineClient.send_game({"type": "play_card", "card": data})
+		_save_online_snapshot()
 
 	var slot_x: float = (vw * 0.5 - 198.0) + (p_played.size() - 1) * 132.0
 	var slot_y: float = table_top + 196.0
@@ -2169,6 +2240,8 @@ func _on_player_card_tapped(cv: CardView) -> void:
 		if p_token == hand_reset_id and not hand_over:
 			_shake_table(4.5)
 			_after_play("player")
+			if mode == "online":
+				_save_online_snapshot()
 	)
 
 # ==========================================================
@@ -2251,6 +2324,7 @@ func _rival_play_card() -> void:
 		if rv_token == hand_reset_id and not hand_over:
 			_shake_table(6.5)
 			_after_play("rival")
+			_save_online_snapshot()
 	)
 
 func _after_play(who: String) -> void:
@@ -2348,9 +2422,11 @@ func _player_flor() -> void:
 	envido_done = true
 	_drama("¡FLOR!", "voz_flor", false)
 	if mode == "online":
+		online_flor_waiting_by = "player"
 		OnlineClient.send_game({"type": "flor", "flor_val": TrucoRules.calc_flor(p_hand)})
 		busy = true
 		_render_dock()
+		_save_online_snapshot()
 		return
 	if TrucoRules.has_flor(r_hand):
 		var rv_f: Dictionary = _rival()
@@ -2378,6 +2454,8 @@ func _player_flor() -> void:
 		pending = deferred_truco.duplicate(true)
 		deferred_truco.clear()
 	_render_dock()
+	if mode == "online":
+		_save_online_snapshot()
 	# FIX SOFTLOCK: si era turno del rival (ej. cantó envido y respondiste FLOR), retoma _rival_act()!
 	if not hand_over and pending.is_empty() and turn == "rival":
 		busy = true
@@ -2411,6 +2489,8 @@ func _player_envido(call: String) -> void:
 	pending = {"type": "envido", "by": "player", "call": call}
 	busy = true
 	_render_dock()
+	if mode == "online":
+		_save_online_snapshot()
 	if mode == "online":
 		OnlineClient.send_game({"type": "envido", "call": call, "accept_pts": envido_accept, "reject_pts": envido_reject})
 		return
@@ -2516,6 +2596,8 @@ func _resolve_contraflor(accept: bool) -> void:
 		pending = deferred_truco.duplicate(true)
 		deferred_truco.clear()
 	_render_dock()
+	if mode == "online":
+		_save_online_snapshot()
 	if not hand_over and pending.is_empty() and turn == "rival" and mode != "online":
 		busy = true
 		get_tree().create_timer(0.65).timeout.connect(func():
@@ -2534,7 +2616,7 @@ func _resolve_envido(accepted: bool) -> void:
 		_add_points(caller, maxi(1, envido_reject))
 	else:
 		var pe: int = TrucoRules.calc_envido(p_hand)
-		if bool(relics["cinta"]):
+		if mode != "online" and bool(relics["cinta"]):
 			pe = mini(33, pe + 2)
 		var re: int = TrucoRules.calc_envido(r_hand)
 		var w: String = "player" if pe > re else ("rival" if re > pe else ("player" if mano_is_player else "rival"))
@@ -2547,9 +2629,11 @@ func _resolve_envido(accepted: bool) -> void:
 			_reveal_rival_cards("ENVIDO DEL RIVAL: %d" % re, 2.6)
 			busy = true
 			_render_dock()
+			var ev_tok: int = hand_reset_id
 			get_tree().create_timer(2.7).timeout.connect(func():
-				busy = false
-				_add_points(w, envido_accept)
+				if ev_tok == hand_reset_id:
+					busy = false
+					_add_points(w, envido_accept)
 			)
 			return
 		_pending_end_reveal_txt = "ENVIDO DEL RIVAL: %d" % re
@@ -2559,6 +2643,8 @@ func _resolve_envido(accepted: bool) -> void:
 		deferred_truco.clear()
 		_show_dialogue("Ahora sí... ¡el Truco sigue en pie!", 2.4)
 	_render_dock()
+	if mode == "online":
+		_save_online_snapshot()
 	# FIX SOFTLOCK: si era turno del rival y no hay truco pendiente, retoma _rival_act()!
 	if not hand_over and pending.is_empty() and turn == "rival" and mode != "online":
 		busy = true
@@ -2579,6 +2665,8 @@ func _player_truco(lvl: int) -> void:
 	pending = {"type": "truco", "by": "player", "level": lvl}
 	busy = true
 	_render_dock()
+	if mode == "online":
+		_save_online_snapshot()
 	if mode == "online":
 		OnlineClient.send_game({"type": "truco", "lvl": lvl})
 		return
@@ -2728,6 +2816,8 @@ func _resolve_truco(accept: bool) -> void:
 	truco_owner = "player"
 	_drama("¡QUIERO!", "p_quiero")
 	_render_dock()
+	if mode == "online":
+		_save_online_snapshot()
 	if turn == "rival" and mode != "online":
 		_rival_act()
 
@@ -2823,6 +2913,8 @@ func _add_points(who: String, pts: int) -> void:
 	else:
 		r_score += pts
 	_sync_hud()
+	if mode == "online" and (p_score >= int(_rival()["target"]) or r_score >= int(_rival()["target"])):
+		OnlineClient.clear_match_snapshot()
 	var tgt: int = int(_rival()["target"])
 	if p_score >= tgt or r_score >= tgt:
 		hand_over = true
@@ -2837,7 +2929,7 @@ func _finish_hand(winner: String, pts: int) -> void:
 	if hand_over:
 		return
 	var final_pts: int = pts
-	if winner == "player" and truco_level > 0 and bool(relics["vela"]):
+	if mode != "online" and winner == "player" and truco_level > 0 and bool(relics["vela"]):
 		final_pts += 1
 	hand_over = true
 	idle_timer.stop()
@@ -2856,6 +2948,11 @@ func _finish_hand(winner: String, pts: int) -> void:
 		_pending_end_reveal_txt = ""
 		reveal_delay = 2.30
 	var tgt: int = int(_rival()["target"])
+	if mode == "online":
+		if p_score >= tgt or r_score >= tgt:
+			OnlineClient.clear_match_snapshot()
+		else:
+			_save_online_snapshot()
 	if p_score < tgt and r_score < tgt:
 		hand_reset_id += 1
 		var rid: int = hand_reset_id
@@ -3137,8 +3234,17 @@ func _show_online_lobby() -> void:
 	ttl.add_theme_font_size_override("font_size", 36)
 	vb.add_child(ttl)
 
+	var saved_snap: Dictionary = OnlineClient.load_match_snapshot()
+	if not saved_snap.is_empty() and str(saved_snap.get("room_code", "")).length() >= 3:
+		var res_btn: Button = _make_btn("▶ VOLVER A SALA %s (%d - %d)" % [str(saved_snap.get("room_code", "")), int(saved_snap.get("p_score", 0)), int(saved_snap.get("r_score", 0))], Color(0.24, 0.56, 0.30))
+		res_btn.pressed.connect(func():
+			_resume_online_from_snapshot(saved_snap)
+		)
+		vb.add_child(res_btn)
+
 	var who_lbl: Label = Label.new()
-	who_lbl.text = "Jugás como: %s" % _my_display_name()
+	var my_ch: Dictionary = OnlineRoster.get_by_id(OnlineClient.selected_char_id)
+	who_lbl.text = "Jugás como: %s · %s" % [_my_display_name(), str(my_ch["name"])]
 	who_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	who_lbl.add_theme_color_override("font_color", Color(0.92, 0.85, 0.70))
 	who_lbl.add_theme_font_size_override("font_size", 18)
@@ -3175,6 +3281,10 @@ func _show_online_lobby() -> void:
 	flor_row.add_child(bf_on)
 	flor_row.add_child(bf_off)
 	vb.add_child(flor_row)
+
+	var char_btn: Button = _make_btn("🎭  PERSONAJE: %s  (%s)" % [str(my_ch["name"]).to_upper(), str(my_ch["tag"])], my_ch["accent"].darkened(0.35), _show_online_char_picker)
+	char_btn.custom_minimum_size = Vector2(0, 50)
+	vb.add_child(char_btn)
 
 	var create_btn: Button = _make_btn("CREAR SALA NUEVA", Color(0.56, 0.11, 0.13), func():
 		if not OnlineClient.is_configured():
@@ -3217,7 +3327,7 @@ func _show_online_lobby() -> void:
 			return
 		var c: String = code_in.text.strip_edges().to_upper()
 		if c.length() < 3:
-			if online_status_lbl != null:
+			if is_instance_valid(online_status_lbl):
 				online_status_lbl.text = "Escribí el código de sala (mínimo 3 letras)."
 			return
 		mode = "online"
@@ -3294,34 +3404,72 @@ Pegá tu Project URL y tu anon public key.
 	vb.add_child(_make_btn("← VOLVER AL LOBBY", Color(0.28, 0.18, 0.12), _show_online_lobby))
 
 func _on_online_status(txt: String) -> void:
-	if online_status_lbl != null:
+	if is_instance_valid(online_status_lbl):
 		online_status_lbl.text = txt
 
 func _on_online_error(reason: String) -> void:
-	if online_status_lbl != null:
+	if is_instance_valid(online_status_lbl):
 		online_status_lbl.text = "⚠ " + reason
 		online_status_lbl.add_theme_color_override("font_color", Color(0.98, 0.48, 0.42))
 	elif mode == "online" and not overlay.visible:
-		_show_dialogue("Conexión perdida: " + reason, 3.5)
+		_save_online_snapshot()
+		_show_dialogue("Se cortó (%s). Reconectando..." % reason, 3.0)
+		get_tree().create_timer(2.0).timeout.connect(func():
+			if mode == "online" and not overlay.visible and not OnlineClient.connected:
+				OnlineClient.reconnect_room()
+		)
 
 func _on_online_room_joined(code: String) -> void:
+	if mode == "online" and not overlay.visible and online_resuming:
+		if OnlineClient.is_host:
+			_show_dialogue("Reconectado a %s. Sincronizando con rival..." % code, 2.5)
+			OnlineClient.send_game(_build_online_sync_snapshot())
+		else:
+			_show_dialogue("Reconectado a %s. Esperando estado..." % code, 2.5)
+			OnlineClient.send_game({
+				"type": "rejoin",
+				"player_id": OnlineClient.player_id,
+				"name": _my_display_name(),
+			})
+		return
 	if OnlineClient.is_host:
-		if online_status_lbl != null:
+		if is_instance_valid(online_status_lbl):
 			online_status_lbl.text = "Pasale el código %s a tu rival. Esperando..." % code
 	else:
-		if online_status_lbl != null:
+		if is_instance_valid(online_status_lbl):
 			online_status_lbl.text = "Entraste a %s. Esperando que empiece..." % code
 		OnlineClient.send_game({
 			"type": "join",
+			"player_id": OnlineClient.player_id,
 			"name": _my_display_name(),
 			"is_web": _is_web_player(),
+			"char_id": OnlineClient.selected_char_id,
 		})
 
 func _on_online_peer_ready(msg: Dictionary) -> void:
 	var t: String = str(msg.get("type", ""))
+	if t == "rejoin" and OnlineClient.is_host:
+		var rpid: String = str(msg.get("player_id", ""))
+		if mode == "online" and not overlay.visible and (online_guest_player_id == "" or rpid == online_guest_player_id):
+			if online_guest_player_id == "" and rpid != "":
+				online_guest_player_id = rpid
+			OnlineClient.send_game(_build_online_sync_snapshot())
+			_show_dialogue("%s volvió a la partida." % online_peer_name, 2.2)
+		return
 	if t == "join" and OnlineClient.is_host:
+		var incoming_pid: String = str(msg.get("player_id", ""))
+		if not overlay.visible:
+			# Partida en curso: solo dejamos reconectar al mismo invitado (player_id), nunca reiniciar a 0-0
+			if mode == "online" and incoming_pid != "" and incoming_pid == online_guest_player_id:
+				OnlineClient.send_game(_build_online_sync_snapshot())
+				_show_dialogue("%s volvió a la partida." % online_peer_name, 2.2)
+			return
+		online_guest_player_id = incoming_pid
+		online_peer_player_id = incoming_pid
+		online_resuming = true
 		online_peer_name = str(msg.get("name", "Rival"))
-		online_peer_is_web = bool(msg.get("is_web", not _is_web_player()))
+		online_peer_is_web = bool(msg.get("is_web", false))
+		online_peer_char_id = str(msg.get("char_id", "toro"))
 		mode = "online"
 		p_score = 0
 		r_score = 0
@@ -3330,6 +3478,9 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 		var h_cards: Array = o_deck.slice(0, 3)
 		var g_cards: Array = o_deck.slice(3, 6)
 		online_hand_seq = 1
+		online_state_rev = 0
+		online_flor_waiting_by = ""
+		OnlineClient.clear_outbox()
 		_last_online_next_hand_pkt = {
 			"type": "next_hand",
 			"hand_seq": online_hand_seq,
@@ -3339,9 +3490,11 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 		}
 		OnlineClient.send_game({
 			"type": "start",
+			"player_id": OnlineClient.player_id,
 			"hand_seq": online_hand_seq,
 			"name": _my_display_name(),
 			"is_web": _is_web_player(),
+			"char_id": OnlineClient.selected_char_id,
 			"target": online_target,
 			"flor_enabled": online_flor,
 			"host_is_mano": true,
@@ -3356,11 +3509,17 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 			AudioManager.play_sabri("sabri_intro")
 		_start_online_hand_with_cards(h_cards, g_cards, true)
 	elif t == "start" and not OnlineClient.is_host:
+		online_peer_player_id = str(msg.get("sender", msg.get("player_id", "")))
 		online_peer_name = str(msg.get("name", "Rival"))
-		online_peer_is_web = bool(msg.get("is_web", not _is_web_player()))
+		online_peer_is_web = bool(msg.get("is_web", false))
+		online_peer_char_id = str(msg.get("char_id", "toro"))
 		online_target = int(msg.get("target", 15))
 		online_flor = bool(msg.get("flor_enabled", true))
 		online_hand_seq = int(msg.get("hand_seq", 1))
+		online_state_rev = 0
+		online_flor_waiting_by = ""
+		OnlineClient.clear_outbox()
+		online_resuming = true
 		mode = "online"
 		p_score = 0
 		r_score = 0
@@ -3418,9 +3577,12 @@ func _start_online_hand_with_cards(my_cards: Array, opp_cards: Array, i_am_mano:
 				_deal_rival_card(i)
 		)
 	get_tree().create_timer(0.88).timeout.connect(func():
+		if deal_tok != hand_reset_id:
+			return
 		dealing = false
 		busy = (turn != "player")
 		_render_dock()
+		_save_online_snapshot()
 		if turn == "player":
 			idle_timer.start()
 	)
@@ -3429,6 +3591,9 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 	if mode != "online":
 		return
 	var t: String = str(msg.get("type", ""))
+	var sender_pid: String = str(msg.get("sender", ""))
+	if online_peer_player_id != "" and sender_pid != "" and sender_pid != online_peer_player_id:
+		return
 	if t == "next_hand":
 		var seq: int = int(msg.get("hand_seq", -1))
 		if seq != -1 and seq <= online_hand_seq:
@@ -3440,8 +3605,11 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 		var host_mano: bool = bool(msg.get("host_is_mano", true))
 		_start_online_hand_with_cards(msg.get("guest_cards", []), msg.get("host_cards", []), not host_mano)
 	elif t == "req_next_hand" and OnlineClient.is_host:
-		if not _last_online_next_hand_pkt.is_empty() and p_played.is_empty() and r_played.is_empty():
-			OnlineClient.send_game(_last_online_next_hand_pkt)
+		if not _last_online_next_hand_pkt.is_empty():
+			if p_played.is_empty() and r_played.is_empty():
+				OnlineClient.send_game(_last_online_next_hand_pkt)
+			elif int(msg.get("hand_seq", 0)) < online_hand_seq:
+				OnlineClient.send_game(_build_online_sync_snapshot())
 	elif t == "play_card":
 		var c: Variant = msg.get("card", {})
 		if c is Dictionary:
@@ -3456,6 +3624,7 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 		pending = {"type": "truco", "by": "rival", "level": lvl}
 		busy = false
 		_render_dock()
+		_save_online_snapshot()
 	elif t == "truco_resp":
 		var acc: bool = bool(msg.get("accept", false))
 		var lvl: int = int(msg.get("lvl", 1))
@@ -3469,7 +3638,10 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 			_drama("¡QUIERO!", "p_quiero", true)
 			busy = (turn != "player")
 			_render_dock()
+			_save_online_snapshot()
 	elif t == "envido":
+		if str(pending.get("type", "")) == "truco" and deferred_truco.is_empty():
+			deferred_truco = pending.duplicate(true)
 		var call: String = str(msg.get("call", "ENVIDO"))
 		envido_accept = int(msg.get("accept_pts", envido_accept + 2))
 		envido_reject = int(msg.get("reject_pts", 1))
@@ -3478,6 +3650,7 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 		pending = {"type": "envido", "by": "rival", "call": call}
 		busy = false
 		_render_dock()
+		_save_online_snapshot()
 	elif t == "envido_resp":
 		var acc: bool = bool(msg.get("accept", false))
 		var a_pts: int = int(msg.get("accept_pts", envido_accept))
@@ -3496,29 +3669,39 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 			var tgt_e: int = int(_rival()["target"])
 			if (w == "player" and p_score + a_pts >= tgt_e) or (w == "rival" and r_score + a_pts >= tgt_e):
 				_reveal_rival_cards("ENVIDO DEL RIVAL: %d" % re, 2.6)
+				var ev_tok2: int = hand_reset_id
 				get_tree().create_timer(2.7).timeout.connect(func():
-					_add_points(w, a_pts)
+					if ev_tok2 == hand_reset_id:
+						_add_points(w, a_pts)
 				)
 				return
 			if str(_rival().get("id", "")) == "online_sabri":
 				AudioManager.play_sabri("envido_gana" if w == "rival" else "envido_pierde")
 			_pending_end_reveal_txt = "ENVIDO DEL RIVAL: %d" % re
 			_add_points(w, a_pts)
-		busy = (turn != "player")
+		_resume_deferred_truco_if_any()
 		_render_dock()
+		_save_online_snapshot()
 	elif t == "flor":
+		if str(pending.get("type", "")) == "truco" and deferred_truco.is_empty():
+			deferred_truco = pending.duplicate(true)
+			pending.clear()
 		flor_done = true
 		envido_done = true
 		_drama("¡FLOR!", "voz_flor", true)
 		if TrucoRules.has_flor(p_hand):
+			online_flor_waiting_by = "rival"
 			pending = {"type": "contraflor", "by": "rival"}
 			busy = false
 			_render_dock()
 		else:
+			OnlineClient.send_game({"type": "flor_resp", "contra": false})
 			_add_points("rival", 3)
-			busy = (turn != "player")
+			_resume_deferred_truco_if_any()
 			_render_dock()
+		_save_online_snapshot()
 	elif t == "flor_resp":
+		online_flor_waiting_by = ""
 		var contra: bool = bool(msg.get("contra", false))
 		pending.clear()
 		flor_done = true
@@ -3533,8 +3716,9 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 			_show_envido_card(pf, rf, w, 6)
 			_pending_end_reveal_txt = "FLOR DEL RIVAL: %d" % rf
 			_add_points(w, 6)
-		busy = (turn != "player")
+		_resume_deferred_truco_if_any()
 		_render_dock()
+		_save_online_snapshot()
 	elif t == "rematch":
 		p_score = 0
 		r_score = 0
@@ -3546,8 +3730,275 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 			_start_hand()
 		else:
 			_show_dialogue("Revancha aceptada. Esperando cartas...", 2.5)
+	elif t == "sync_state" and not OnlineClient.is_host:
+		_apply_online_sync_snapshot(msg)
+	elif t == "req_sync" and OnlineClient.is_host:
+		OnlineClient.send_game(_build_online_sync_snapshot())
 	elif t == "leave":
-		_show_dialogue("%s salió de la sala." % online_peer_name, 3.0)
+		OnlineClient.clear_match_snapshot()
+		online_resuming = false
+		online_guest_player_id = ""
+		_show_dialogue("%s salió de la sala. Volviendo al lobby..." % online_peer_name, 2.2)
+		get_tree().create_timer(2.0).timeout.connect(func():
+			if mode == "online":
+				OnlineClient.disconnect_room(false)
+				mode = "campaign"
+				_show_online_lobby()
+		)
+
+func _resume_deferred_truco_if_any() -> void:
+	if not deferred_truco.is_empty() and not hand_over:
+		pending = deferred_truco.duplicate(true)
+		deferred_truco.clear()
+		_show_dialogue("Ahora sí... ¡el Truco sigue en pie!", 2.4)
+		busy = (str(pending.get("by", "")) == "player")
+	else:
+		busy = (turn != "player")
+
+func _build_online_sync_snapshot() -> Dictionary:
+	return {
+		"type": "sync_state",
+		"room_code": OnlineClient.room_code,
+		"is_host": OnlineClient.is_host,
+		"peer_name": online_peer_name,
+		"peer_is_web": online_peer_is_web,
+		"peer_char_id": online_peer_char_id,
+		"peer_player_id": online_peer_player_id,
+		"guest_player_id": online_guest_player_id,
+		"target": online_target,
+		"flor_enabled": online_flor,
+		"hand_seq": online_hand_seq,
+		"state_rev": online_state_rev,
+		"flor_waiting_by": online_flor_waiting_by,
+		"p_score": p_score,
+		"r_score": r_score,
+		"mano_is_player": mano_is_player,
+		"turn": turn,
+		"hand_over": hand_over,
+		"p_hand": p_hand.duplicate(true),
+		"r_hand": r_hand.duplicate(true),
+		"p_played": p_played.duplicate(true),
+		"r_played": r_played.duplicate(true),
+		"baza_results": baza_results.duplicate(true),
+		"truco_level": truco_level,
+		"truco_owner": truco_owner,
+		"envido_done": envido_done,
+		"flor_done": flor_done,
+		"envido_stack": envido_stack.duplicate(true),
+		"envido_accept": envido_accept,
+		"envido_reject": envido_reject,
+		"pending": pending.duplicate(true),
+		"deferred_truco": deferred_truco.duplicate(true),
+	}
+
+func _save_online_snapshot() -> void:
+	if mode != "online" or overlay.visible or OnlineClient.room_code == "":
+		return
+	var tgt: int = int(_rival()["target"])
+	if p_score >= tgt or r_score >= tgt:
+		OnlineClient.clear_match_snapshot()
+		return
+	if OnlineClient.is_host:
+		online_state_rev += 1
+	OnlineClient.save_match_snapshot(_build_online_sync_snapshot())
+
+func _swap_side(s: String) -> String:
+	return "rival" if s == "player" else ("player" if s == "rival" else s)
+
+func _rebuild_played_views_from_state() -> void:
+	for i in range(p_played.size()):
+		var cv: CardView = CardView.new()
+		cv.setup(p_played[i], true)
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cv.scale = Vector2(0.86, 0.86)
+		cv.position = Vector2((vw * 0.5 - 198.0) + i * 132.0, table_top + 196.0)
+		cv.set_table_shadow(true)
+		cards_layer.add_child(cv)
+		played_views.append(cv)
+	for i in range(r_played.size()):
+		var cv2: CardView = CardView.new()
+		cv2.setup(r_played[i], true)
+		cv2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cv2.scale = Vector2(0.82, 0.82)
+		cv2.position = Vector2((vw * 0.5 - 198.0) + i * 132.0, table_top + 28.0)
+		cv2.set_table_shadow(true)
+		cards_layer.add_child(cv2)
+		played_views.append(cv2)
+
+func _schedule_resume_next_hand() -> void:
+	if not hand_over:
+		return
+	var tgt_r: int = int(_rival()["target"])
+	if p_score >= tgt_r or r_score >= tgt_r:
+		OnlineClient.clear_match_snapshot()
+		return
+	var r_tok: int = hand_reset_id
+	get_tree().create_timer(0.9).timeout.connect(func():
+		if r_tok == hand_reset_id and mode == "online" and hand_over:
+			if OnlineClient.is_host:
+				_start_hand()
+			else:
+				OnlineClient.send_game({"type": "req_next_hand", "hand_seq": online_hand_seq})
+	)
+
+func _apply_online_sync_snapshot(msg: Dictionary) -> void:
+	# El host manda el estado desde SU punto de vista; el invitado invierte player<->rival
+	var inc_seq: int = int(msg.get("hand_seq", online_hand_seq))
+	var inc_rev: int = int(msg.get("state_rev", 0))
+	if inc_seq < online_hand_seq or (inc_seq == online_hand_seq and inc_rev > 0 and inc_rev < online_state_rev):
+		return
+	online_target = int(msg.get("target", online_target))
+	online_flor = bool(msg.get("flor_enabled", online_flor))
+	online_hand_seq = inc_seq
+	online_state_rev = maxi(online_state_rev, inc_rev)
+	online_flor_waiting_by = _swap_side(str(msg.get("flor_waiting_by", "")))
+	p_score = int(msg.get("r_score", p_score))
+	r_score = int(msg.get("p_score", r_score))
+	mano_is_player = not bool(msg.get("mano_is_player", true))
+	turn = _swap_side(str(msg.get("turn", "player")))
+	hand_over = bool(msg.get("hand_over", false))
+	p_hand = (msg.get("r_hand", []) as Array).duplicate(true)
+	r_hand = (msg.get("p_hand", []) as Array).duplicate(true)
+	p_played = (msg.get("r_played", []) as Array).duplicate(true)
+	r_played = (msg.get("p_played", []) as Array).duplicate(true)
+	baza_results.clear()
+	for br in (msg.get("baza_results", []) as Array):
+		baza_results.append(_swap_side(str(br)))
+	truco_level = int(msg.get("truco_level", 0))
+	truco_owner = _swap_side(str(msg.get("truco_owner", "")))
+	envido_done = bool(msg.get("envido_done", false))
+	flor_done = bool(msg.get("flor_done", not online_flor))
+	envido_stack = (msg.get("envido_stack", []) as Array).duplicate(true)
+	envido_accept = int(msg.get("envido_accept", 0))
+	envido_reject = int(msg.get("envido_reject", 0))
+	var raw_pend: Dictionary = msg.get("pending", {}) if msg.get("pending", {}) is Dictionary else {}
+	pending = raw_pend.duplicate(true)
+	if pending.has("by"):
+		pending["by"] = _swap_side(str(pending["by"]))
+	var raw_def: Dictionary = msg.get("deferred_truco", {}) if msg.get("deferred_truco", {}) is Dictionary else {}
+	deferred_truco = raw_def.duplicate(true)
+	if deferred_truco.has("by"):
+		deferred_truco["by"] = _swap_side(str(deferred_truco["by"]))
+	hand_reset_id += 1
+	dealing = false
+	overlay.visible = false
+	_clear_overlay()
+	_clear_cards()
+	_load_rival_art()
+	for i in range(p_hand.size()):
+		_deal_player_card(i)
+	for i in range(r_hand.size()):
+		_deal_rival_card(i)
+	_relayout_player_hand()
+	_rebuild_played_views_from_state()
+	busy = (online_flor_waiting_by == "player") or ((turn != "player") if pending.is_empty() else (str(pending.get("by", "")) == "player"))
+	_sync_hud()
+	_render_dock()
+	_show_dialogue("¡Partida recuperada!", 1.8)
+	_schedule_resume_next_hand()
+
+func _resume_online_from_snapshot(snap: Dictionary) -> void:
+	var rc: String = str(snap.get("room_code", "")).strip_edges().to_upper()
+	if rc.length() < 3:
+		OnlineClient.clear_match_snapshot()
+		return
+	var was_host: bool = bool(snap.get("is_host", false))
+	mode = "online"
+	online_resuming = true
+	online_peer_name = str(snap.get("peer_name", "Rival"))
+	online_peer_is_web = bool(snap.get("peer_is_web", false))
+	online_peer_char_id = str(snap.get("peer_char_id", "toro"))
+	online_peer_player_id = str(snap.get("peer_player_id", ""))
+	online_guest_player_id = str(snap.get("guest_player_id", ""))
+	online_target = int(snap.get("target", 15))
+	online_flor = bool(snap.get("flor_enabled", true))
+	online_hand_seq = int(snap.get("hand_seq", 1))
+	online_state_rev = int(snap.get("state_rev", 0))
+	online_flor_waiting_by = str(snap.get("flor_waiting_by", ""))
+	p_score = int(snap.get("p_score", 0))
+	r_score = int(snap.get("r_score", 0))
+	mano_is_player = bool(snap.get("mano_is_player", true))
+	turn = str(snap.get("turn", "player"))
+	hand_over = bool(snap.get("hand_over", false))
+	p_hand = (snap.get("p_hand", []) as Array).duplicate(true)
+	r_hand = (snap.get("r_hand", []) as Array).duplicate(true)
+	p_played = (snap.get("p_played", []) as Array).duplicate(true)
+	r_played = (snap.get("r_played", []) as Array).duplicate(true)
+	baza_results = (snap.get("baza_results", []) as Array).duplicate(true)
+	truco_level = int(snap.get("truco_level", 0))
+	truco_owner = str(snap.get("truco_owner", ""))
+	envido_done = bool(snap.get("envido_done", false))
+	flor_done = bool(snap.get("flor_done", not online_flor))
+	envido_stack = (snap.get("envido_stack", []) as Array).duplicate(true)
+	envido_accept = int(snap.get("envido_accept", 0))
+	envido_reject = int(snap.get("envido_reject", 0))
+	pending = (snap.get("pending", {}) as Dictionary).duplicate(true) if snap.get("pending", {}) is Dictionary else {}
+	deferred_truco = (snap.get("deferred_truco", {}) as Dictionary).duplicate(true) if snap.get("deferred_truco", {}) is Dictionary else {}
+	overlay.visible = false
+	_clear_overlay()
+	_clear_cards()
+	_load_rival_art()
+	for i in range(p_hand.size()):
+		_deal_player_card(i)
+	for i in range(r_hand.size()):
+		_deal_rival_card(i)
+	_relayout_player_hand()
+	_rebuild_played_views_from_state()
+	busy = (online_flor_waiting_by == "player") or ((turn != "player") if pending.is_empty() else (str(pending.get("by", "")) == "player"))
+	_sync_hud()
+	_render_dock()
+	_show_dialogue("Reconectando a sala %s..." % rc, 2.5)
+	_schedule_resume_next_hand()
+	OnlineClient.connect_room(rc, was_host, false)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if mode == "online" and not overlay.visible:
+			_save_online_snapshot()
+	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		if mode == "online" and not overlay.visible:
+			if not OnlineClient.connected or not OnlineClient.joined_channel:
+				online_resuming = true
+				_show_dialogue("Reconectando con la sala...", 2.2)
+				OnlineClient.reconnect_room()
+			elif OnlineClient.is_host:
+				get_tree().create_timer(1.0).timeout.connect(func():
+					if mode == "online" and not overlay.visible and OnlineClient.is_host and OnlineClient.joined_channel:
+						OnlineClient.send_game(_build_online_sync_snapshot())
+				)
+			else:
+				OnlineClient.send_game({"type": "req_sync"})
+
+func _setup_web_visibility_hook() -> void:
+	var doc: Variant = JavaScriptBridge.get_interface("document")
+	if doc == null:
+		return
+	_web_vis_cb = JavaScriptBridge.create_callback(_on_web_visibility_change)
+	doc.addEventListener("visibilitychange", _web_vis_cb)
+	var win: Variant = JavaScriptBridge.get_interface("window")
+	if win != null:
+		win.addEventListener("pagehide", _web_vis_cb)
+
+func _on_web_visibility_change(_args: Array) -> void:
+	var doc: Variant = JavaScriptBridge.get_interface("document")
+	if doc == null:
+		return
+	if str(doc.visibilityState) == "hidden":
+		if mode == "online" and not overlay.visible:
+			_save_online_snapshot()
+	elif str(doc.visibilityState) == "visible":
+		if mode == "online" and not overlay.visible:
+			if not OnlineClient.connected or not OnlineClient.joined_channel:
+				online_resuming = true
+				_show_dialogue("Reconectando con la sala...", 2.2)
+				OnlineClient.reconnect_room()
+			elif OnlineClient.is_host:
+				get_tree().create_timer(1.0).timeout.connect(func():
+					if mode == "online" and not overlay.visible and OnlineClient.is_host and OnlineClient.joined_channel:
+						OnlineClient.send_game(_build_online_sync_snapshot())
+				)
+			else:
+				OnlineClient.send_game({"type": "req_sync"})
 
 func _rival_play_remote_card(card_dict: Dictionary) -> void:
 	if hand_over or r_hand.is_empty() or r_card_views.is_empty():
@@ -3606,6 +4057,8 @@ func _rival_play_remote_card(card_dict: Dictionary) -> void:
 		if rv_token == hand_reset_id and not hand_over:
 			_shake_table(6.5)
 			_after_play("rival")
+			if mode == "online":
+				_save_online_snapshot()
 	tw.chain().tween_callback(finish_rv)
 	get_tree().create_timer(0.45).timeout.connect(finish_rv)
 
@@ -3724,3 +4177,66 @@ Solo puede volver a subir quien dijo «Quiero»."],
 	var back_btn: Button = _make_btn("← VOLVER AL INICIO", Color(0.28, 0.17, 0.12), _show_intro)
 	back_btn.custom_minimum_size = Vector2(0, 50)
 	root_vb.add_child(back_btn)
+
+func _show_online_char_picker() -> void:
+	overlay.visible = true
+	_clear_overlay()
+	var shade: ColorRect = ColorRect.new()
+	shade.set_anchors_preset(PRESET_FULL_RECT)
+	shade.color = Color(0.04, 0.02, 0.015, 0.94)
+	overlay.add_child(shade)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.position = Vector2(36, 72)
+	vb.size = Vector2(vw - 72, vh - 110)
+	vb.add_theme_constant_override("separation", 10)
+	overlay.add_child(vb)
+
+	var ttl: Label = Label.new()
+	ttl.text = "ELEGÍ TU PERSONAJE (1v1)"
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ttl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.47))
+	ttl.add_theme_font_size_override("font_size", 28)
+	vb.add_child(ttl)
+
+	var sub: Label = Label.new()
+	sub.text = "Cada uno elige voz, cantos y animación. Los dibujos reales los cambiamos cuando mandes las fotos."
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.add_theme_color_override("font_color", Color(0.86, 0.78, 0.64))
+	sub.add_theme_font_size_override("font_size", 15)
+	vb.add_child(sub)
+
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(sc)
+
+	var list_vb: VBoxContainer = VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.add_theme_constant_override("separation", 10)
+	sc.add_child(list_vb)
+
+	for ch in OnlineRoster.CHARS:
+		var cid: String = str(ch["id"])
+		var selected: bool = (cid == OnlineClient.selected_char_id)
+		var acc: Color = ch["accent"]
+		var cantos: Dictionary = ch.get("cantos", {})
+		var btn_txt: String = "%s%s  —  %s\n\"%s\"" % [
+			"✓ " if selected else "",
+			str(ch["name"]).to_upper(),
+			str(ch["tag"]),
+			str(cantos.get("truco", "¡Truco!"))
+		]
+		var b: Button = _make_btn(btn_txt, acc.darkened(0.18 if selected else 0.55), func():
+			OnlineClient.save_char_id(cid)
+			AudioManager.set_rival_profile(cid, false)
+			AudioManager.play_voice("p_truco", float(ch["voice_pitch"]), true)
+			_show_online_lobby()
+		)
+		b.custom_minimum_size = Vector2(0, 74)
+		list_vb.add_child(b)
+
+	var back_b: Button = _make_btn("← VOLVER AL LOBBY", Color(0.28, 0.18, 0.12), _show_online_lobby)
+	back_b.custom_minimum_size = Vector2(0, 50)
+	vb.add_child(back_b)
