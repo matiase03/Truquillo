@@ -300,6 +300,7 @@ var hand_base_pos: Vector2 = Vector2.ZERO
 
 # 1v1 Online
 var online_target: int = 15
+var online_flor: bool = true
 var online_peer_name: String = ""
 var online_peer_is_web: bool = false
 var online_status_lbl: Label = null
@@ -416,11 +417,17 @@ func _online_rival_dict() -> Dictionary:
 		"id": "online_sabri" if show_sabri else "online_matias",
 		"name": nm,
 		"chapter": "DUELO 1v1 EN VIVO",
+		"title": "Online · %s" % nm,
 		"target": online_target,
 		"reward": 0,
 		"is_boss": false,
 		"agg": 0.5,
 		"bluff": 0.3,
+		"deception": 0.25,
+		"style": "equilibrado",
+		"story": "Duelo en vivo contra %s." % nm,
+		"stake": "Por el honor",
+		"accent": Color(0.86, 0.32, 0.34) if show_sabri else Color(0.95, 0.66, 0.24),
 		"bg": "res://assets/layers/bg_pulperia.jpg",
 		"glow": Color(0.95, 0.62, 0.24, 0.14),
 		"tint": Color(1, 1, 1),
@@ -441,6 +448,7 @@ func _tutorial_rival_dict() -> Dictionary:
 		"id": "gato_gaucho",
 		"name": "El Gato Gaucho",
 		"chapter": "PRÁCTICA · A 12",
+		"title": "El Gato Gaucho",
 		"target": 12,
 		"reward": 0,
 		"is_boss": false,
@@ -448,6 +456,10 @@ func _tutorial_rival_dict() -> Dictionary:
 		"bluff": 0.12,
 		"deception": 0.15,
 		"intel": 0.25,
+		"style": "conservador",
+		"story": "Un gato paisano que te enseña a jugar al Truco sin apuro.",
+		"stake": "Práctica a 12 puntos",
+		"accent": Color(0.92, 0.68, 0.26),
 		"bg": "res://assets/layers/bg_pulperia.jpg",
 		"glow": Color(0.95, 0.66, 0.24, 0.16),
 		"tint": Color(1, 1, 1),
@@ -1858,6 +1870,7 @@ func _start_hand() -> void:
 		mano_badge.text = "MANO: VOS" if mano_is_player else "MANO"
 	var dtw: Tween = create_tween()
 	dtw.tween_property(deck_node, "position", deck_pos, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_sync_hud()
 	_render_dock()
 
 	for i in range(3):
@@ -2052,8 +2065,9 @@ func _render_dock() -> void:
 	var my_turn: bool = not busy and pending.is_empty() and turn == "player"
 	if not my_turn:
 		return
-	var p_flor: bool = not flor_done and not envido_done and p_played.is_empty() and r_played.is_empty() and TrucoRules.has_flor(p_hand)
-	var can_env: bool = not envido_done and not flor_done and not TrucoRules.has_flor(p_hand) and truco_level == 0 and p_played.is_empty()
+	var flor_allowed: bool = (online_flor if mode == "online" else true)
+	var p_flor: bool = flor_allowed and not flor_done and not envido_done and p_played.is_empty() and r_played.is_empty() and TrucoRules.has_flor(p_hand)
+	var can_env: bool = not envido_done and (not flor_allowed or (not flor_done and not TrucoRules.has_flor(p_hand))) and truco_level == 0 and p_played.is_empty()
 	var can_tru: bool = truco_level < 3 and (truco_owner == "" or truco_owner == "player")
 	if p_flor:
 		dock.add_child(_make_wood_btn("¡FLOR!", Color(0.66, 0.45, 0.10, 0.96), _player_flor))
@@ -3099,17 +3113,35 @@ func _show_online_lobby() -> void:
 
 	var pts_row: HBoxContainer = HBoxContainer.new()
 	pts_row.add_theme_constant_override("separation", 10)
-	var b15: Button = _make_btn("A 15 pts" + (" ✓" if online_target == 15 else ""), Color(0.32, 0.20, 0.10), func():
+	var b15: Button = _make_btn("A 15 pts" + (" ✓" if online_target == 15 else ""), Color(0.54, 0.34, 0.12) if online_target == 15 else Color(0.24, 0.16, 0.10), func():
 		online_target = 15
 		_show_online_lobby()
 	)
-	var b30: Button = _make_btn("A 30 pts" + (" ✓" if online_target == 30 else ""), Color(0.32, 0.20, 0.10), func():
+	var b30: Button = _make_btn("A 30 pts" + (" ✓" if online_target == 30 else ""), Color(0.54, 0.34, 0.12) if online_target == 30 else Color(0.24, 0.16, 0.10), func():
 		online_target = 30
 		_show_online_lobby()
 	)
+	b15.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b30.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pts_row.add_child(b15)
 	pts_row.add_child(b30)
 	vb.add_child(pts_row)
+
+	var flor_row: HBoxContainer = HBoxContainer.new()
+	flor_row.add_theme_constant_override("separation", 10)
+	var bf_on: Button = _make_btn("CON CANTORA" + (" ✓" if online_flor else ""), Color(0.22, 0.42, 0.20) if online_flor else Color(0.24, 0.16, 0.10), func():
+		online_flor = true
+		_show_online_lobby()
+	)
+	var bf_off: Button = _make_btn("SIN CANTORA" + (" ✓" if not online_flor else ""), Color(0.52, 0.19, 0.16) if not online_flor else Color(0.24, 0.16, 0.10), func():
+		online_flor = false
+		_show_online_lobby()
+	)
+	bf_on.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bf_off.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flor_row.add_child(bf_on)
+	flor_row.add_child(bf_off)
+	vb.add_child(flor_row)
 
 	var create_btn: Button = _make_btn("CREAR SALA NUEVA", Color(0.56, 0.11, 0.13), func():
 		if not OnlineClient.is_configured():
@@ -3269,6 +3301,7 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 			"name": _my_display_name(),
 			"is_web": _is_web_player(),
 			"target": online_target,
+			"flor_enabled": online_flor,
 			"host_is_mano": true,
 			"host_cards": h_cards,
 			"guest_cards": g_cards,
@@ -3284,6 +3317,7 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 		online_peer_name = str(msg.get("name", "Rival"))
 		online_peer_is_web = bool(msg.get("is_web", not _is_web_player()))
 		online_target = int(msg.get("target", 15))
+		online_flor = bool(msg.get("flor_enabled", true))
 		mode = "online"
 		p_score = 0
 		r_score = 0
@@ -3311,7 +3345,7 @@ func _start_online_hand_with_cards(my_cards: Array, opp_cards: Array, i_am_mano:
 	truco_level = 0
 	truco_owner = ""
 	envido_done = false
-	flor_done = false
+	flor_done = not online_flor
 	envido_stack.clear()
 	envido_accept = 0
 	envido_reject = 0

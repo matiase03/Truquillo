@@ -31,6 +31,7 @@ const AUDIO_PROFILES: Dictionary = {
 	"tata":          {"voice_pitch": 0.66, "music_pitch": 0.76, "music_db": -5.5, "reverb": true},
 	"online_sabri":  {"voice_pitch": 1.00, "music_pitch": 1.00, "music_db": -7.0, "reverb": false},
 	"online_matias": {"voice_pitch": 1.00, "music_pitch": 1.00, "music_db": -7.0, "reverb": false},
+	"gato_gaucho":   {"voice_pitch": 1.06, "music_pitch": 1.02, "music_db": -7.5, "reverb": false},
 }
 
 var voice_reverb_idx: int = -1
