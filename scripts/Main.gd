@@ -299,6 +299,7 @@ var _rival_anim_busy: bool = false
 var hand_base_pos: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
+	RenderingServer.set_default_clear_color(Color(0.06, 0.03, 0.02, 1.0))
 	_compute_layout()
 	_build_ui()
 	_spawn_embers()
@@ -2587,10 +2588,10 @@ func _rival_act() -> void:
 			envido_accept = 2
 			envido_reject = 1
 			pending = {"type": "envido", "by": "rival", "call": "ENVIDO"}
-			var e_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "envido", TrucoQuotesScript.ENVIDOS)
-			var e_has: bool = AudioManager.play_quote(_rival_voice_id(), e_quote) > 0.0
-			_drama("¡ENVIDO!", "voz_envido", true, not e_has)
-			_show_dialogue_text_only(e_quote, 4.2)
+			var e_quote2: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "envido", TrucoQuotesScript.ENVIDOS)
+			var e_has2: bool = AudioManager.play_quote(_rival_voice_id(), e_quote2) > 0.0
+			_drama("¡ENVIDO!", "voz_envido", true, not e_has2)
+			_show_dialogue_text_only(e_quote2, 4.2)
 			_render_dock()
 			return
 

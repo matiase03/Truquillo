@@ -67,6 +67,15 @@ jobs:
               "$JAVA_PATH" "$ANDROID_PATH" "$KEYSTORE" > "$HOME/.config/godot/editor_settings-4.tres"
           fi
 
+      - name: Importar assets y validar scripts GDScript
+        run: |
+          godot --headless --import --quit || true
+          godot --headless --editor --quit || true
+          for s in scripts/TrucoRules.gd scripts/AudioManager.gd scripts/TrucoAI.gd scripts/TrucoQuotes.gd scripts/CardView.gd scripts/MatchstickBoard.gd scripts/Main.gd; do
+            echo "Chequeando $s ..."
+            godot --headless --check-only --script "res://$s"
+          done
+
       - name: Exportar APK instalable (misma firma persistente)
         run: |
           godot --headless --verbose --export-debug "Android" "build/${EXPORT_NAME}.apk"
