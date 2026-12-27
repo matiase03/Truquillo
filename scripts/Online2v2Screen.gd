@@ -3,6 +3,8 @@ class_name Online2v2Screen
 
 signal closed
 
+const OnlineRoster = preload("res://scripts/OnlineRoster.gd")
+
 const ONLINE_SUIT_COLORS := {
 	"espada": Color(0.76, 0.86, 0.96),
 	"basto": Color(0.56, 0.82, 0.48),
@@ -31,9 +33,10 @@ var _name_input: LineEdit = null
 var _last_voice_tag: String = ""
 var _baza_clear_timer: Timer = null
 var _req_timer: Timer = null
+var _sel_seat: int = -1
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	my_pid = OnlineClient.player_id
 	my_char_id = OnlineClient.selected_char_id
@@ -48,13 +51,10 @@ func _ready() -> void:
 	add_child(_baza_clear_timer)
 
 	_req_timer = Timer.new()
-	_req_timer.one_shot = true
-	_req_timer.wait_time = 1.2
-	_req_timer.timeout.connect(func():
-		if not is_host and not room_code.is_empty() and state.is_empty():
-			_send2v2({"type": "req_state2v2"})
-	)
+	_req_timer.wait_time = 3.0
+	_req_timer.timeout.connect(_on_sync_tick)
 	add_child(_req_timer)
+	_req_timer.start()
 
 	OnlineClient.room_joined.connect(_on_room_joined)
 	OnlineClient.game_message.connect(_on_game_message)
@@ -74,13 +74,13 @@ func _clear_ui() -> void:
 	if _ui_root != null and is_instance_valid(_ui_root):
 		_ui_root.queue_free()
 	_ui_root = Control.new()
-	_ui_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_ui_root)
 
 func _bg_fill(col: Color) -> void:
 	var bg: ColorRect = ColorRect.new()
 	bg.color = col
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_root.add_child(bg)
 
 func _make_btn(txt: String, col: Color, cb: Callable, min_h: float = 52.0, fs: int = 18) -> Button:
@@ -129,6 +129,9 @@ func _send2v2(payload: Dictionary) -> void:
 	d["mode"] = "2v2"
 	d["sender"] = my_pid
 	d["room"] = room_code
+	if is_host and str(d.get("type", "")) != "state2v2":
+		_on_game_message.call_deferred(d) # el relay no devuelve los mensajes propios
+		return
 	OnlineClient.send_game(d)
 
 func _my_seat() -> int:
@@ -149,8 +152,8 @@ func _mano_order() -> Array:
 	return [m, (m + 1) % 4, (m + 2) % 4, (m + 3) % 4]
 
 func _is_pie(seat: int) -> bool:
-	var ord: Array = _mano_order()
-	return seat == int(ord[2]) or seat == int(ord[3])
+	var orden: Array = _mano_order()
+	return seat == int(orden[2]) or seat == int(orden[3])
 
 func _init_host_state() -> void:
 	var seats: Array = [
@@ -211,7 +214,7 @@ func _show_entry() -> void:
 	_bg_fill(Color(0.08, 0.045, 0.028, 1.0))
 
 	var sc: ScrollContainer = ScrollContainer.new()
-	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_root.add_child(sc)
 
 	var margin: MarginContainer = MarginContainer.new()
@@ -375,10 +378,21 @@ func _on_room_joined(_code: String) -> void:
 		_host_broadcast()
 	else:
 		_send2v2({"type": "join2v2", "name": my_name, "char_id": my_char_id})
-		_req_timer.start()
 
 func _on_conn_failed(reason: String) -> void:
-	_set_status("Error de conexión: %s" % reason)
+	_set_status("Error de conexión: %s. Reintentando..." % reason)
+	get_tree().create_timer(2.0).timeout.connect(func():
+		if is_inside_tree() and not room_code.is_empty() and not OnlineClient.connected:
+			OnlineClient.reconnect_room()
+	)
+
+func _on_sync_tick() -> void:
+	if is_host or room_code.is_empty() or not OnlineClient.joined_channel:
+		return
+	if _my_seat() == -1:
+		_send2v2({"type": "join2v2", "name": my_name, "char_id": my_char_id})
+	else:
+		_send2v2({"type": "req_state2v2"})
 
 func _on_game_message(msg: Dictionary) -> void:
 	if str(msg.get("mode", "")) != "2v2":
@@ -585,7 +599,7 @@ func _host_handle_canto(pid: String, canto: String) -> void:
 		# ENVIDO RULE IN 2v2: ONLY PIES CAN SING ENVIDO!
 		if not _is_pie(seat):
 			return
-		if bool(state.get("envido_done", false)) or int(state.get("baza_idx", 0)) != 0:
+		if bool(state.get("envido_done", false)) or int(state.get("baza_idx", 0)) != 0 or int(state.get("truco_level", 0)) > 0:
 			return
 		if not pend.is_empty() and str(pend.get("type", "")) == "truco":
 			if (state["deferred_truco"] as Dictionary).is_empty():
@@ -677,12 +691,12 @@ func _host_handle_resp(pid: String, resp: String) -> void:
 			_host_add_points(by_team, rej_pts)
 		else:
 			# Compare all 4 players in exact mano order; best team wins (tie -> mano team)
-			var ord: Array = _mano_order()
-			var best_team: int = _team_of(int(ord[0]))
+			var orden: Array = _mano_order()
+			var best_team: int = _team_of(int(orden[0]))
 			var best_val: int = -1
-			var best_seat: int = int(ord[0])
+			var best_seat: int = int(orden[0])
 			var summary: Array = []
-			for s in ord:
+			for s in orden:
 				var ev: int = TrucoRules.calc_envido(state["hands"][int(s)])
 				summary.append("%s:%d" % [str(seats[int(s)]["name"]).left(6), ev])
 				if ev > best_val:
@@ -880,7 +894,7 @@ func _show_lobby() -> void:
 	_bg_fill(Color(0.08, 0.045, 0.028, 1.0))
 
 	var m: MarginContainer = MarginContainer.new()
-	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	m.add_theme_constant_override("margin_left", 24)
 	m.add_theme_constant_override("margin_right", 24)
 	m.add_theme_constant_override("margin_top", 28)
@@ -908,6 +922,22 @@ func _show_lobby() -> void:
 	sub.add_theme_font_size_override("font_size", 16)
 	vb.add_child(sub)
 
+	if is_host:
+		sub.text += "\nPara armar parejas: tocá un jugador y después otro lugar."
+	var pick: OptionButton = OptionButton.new()
+	pick.custom_minimum_size = Vector2(0, 52)
+	pick.add_theme_font_size_override("font_size", 18)
+	for i in range(OnlineRoster.CHARS.size()):
+		pick.add_item("Mi personaje: %s" % str(OnlineRoster.CHARS[i]["name"]))
+		if str(OnlineRoster.CHARS[i]["id"]) == my_char_id:
+			pick.select(i)
+	pick.item_selected.connect(func(i: int):
+		my_char_id = str(OnlineRoster.CHARS[i]["id"])
+		OnlineClient.save_char_id(my_char_id)
+		_send2v2({"type": "join2v2", "name": my_name, "char_id": my_char_id})
+	)
+	vb.add_child(pick)
+
 	var seats: Array = state.get("seats", [])
 	for team_idx in [0, 1]:
 		var p: PanelContainer = _make_panel(
@@ -928,11 +958,11 @@ func _show_lobby() -> void:
 			var sd: Dictionary = seats[int(si)]
 			var occupied: bool = not str(sd.get("pid", "")).is_empty()
 			var ch_name: String = str(OnlineRoster.get_by_id(str(sd.get("char_id", "toro"))).get("name", ""))
-			var row_l: Label = Label.new()
-			row_l.text = ("• %s (%s)" % [str(sd["name"]), ch_name]) if occupied else "• [Asiento libre]"
-			row_l.add_theme_font_size_override("font_size", 18)
-			row_l.add_theme_color_override("font_color", Color(0.98, 0.94, 0.84) if occupied else Color(0.55, 0.50, 0.45))
-			tvb.add_child(row_l)
+			var txt: String = ("%s (%s)" % [str(sd["name"]), ch_name]) if occupied else "[Asiento libre]"
+			var idx: int = int(si)
+			var row: Button = _make_btn(("▶ " if idx == _sel_seat else "") + txt, Color(0.24, 0.18, 0.12), func(): _on_seat_tap(idx), 44.0, 17)
+			row.disabled = not is_host
+			tvb.add_child(row)
 		var sw_btn: Button = _make_btn("PASARME A EQUIPO %s" % ("A" if team_idx == 0 else "B"),
 			Color(0.20, 0.42, 0.62) if team_idx == 0 else Color(0.56, 0.22, 0.22),
 			func():
@@ -965,6 +995,28 @@ func _show_lobby() -> void:
 		OnlineClient.disconnect_room(false)
 		emit_signal("closed")
 	, 48.0, 17))
+
+func _on_seat_tap(idx: int) -> void:
+	if _sel_seat == -1:
+		_sel_seat = idx
+	else:
+		var seats: Array = state.get("seats", [])
+		var tmp: Dictionary = seats[_sel_seat]
+		seats[_sel_seat] = seats[idx]
+		seats[idx] = tmp
+		_sel_seat = -1
+	_host_broadcast()
+
+func _add_portrait(seat: int, pos: Vector2, size_px: Vector2) -> void:
+	var ch: Dictionary = OnlineRoster.get_by_id(str(state["seats"][seat].get("char_id", "")))
+	var tr: TextureRect = TextureRect.new()
+	tr.texture = load(str(ch["poses"]["idle"]))
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.position = pos
+	tr.size = size_px
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_root.add_child(tr)
 
 func _seat_badge_text(seat: int) -> String:
 	var seats: Array = state.get("seats", [])
@@ -1075,6 +1127,10 @@ func _show_table() -> void:
 		rc.add_theme_font_size_override("font_size", 14)
 		rc.add_theme_color_override("font_color", Color(0.90, 0.78, 0.62))
 		rvb.add_child(rc)
+
+	_add_portrait(left_s, Vector2(18, 92), Vector2(150, 154))
+	_add_portrait(right_s, Vector2(vw - 168, 92), Vector2(150, 154))
+	_add_portrait(partner_s, Vector2(vw * 0.5 - 90, 216), Vector2(180, 148))
 
 	# Banner / status in upper table
 	var ban: Label = Label.new()
@@ -1230,7 +1286,7 @@ func _show_table() -> void:
 		fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dock.add_child(fb)
 
-	if b0 and not bool(state.get("envido_done", false)) and _is_pie(my_s) and is_my_turn:
+	if b0 and int(state.get("truco_level", 0)) == 0 and not bool(state.get("envido_done", false)) and _is_pie(my_s) and is_my_turn:
 		for ev in ["ENVIDO", "REAL", "FALTA"]:
 			var eb: Button = _make_btn(ev, Color(0.56, 0.36, 0.12), func():
 				_send2v2({"type": "canto2v2", "canto": ev})

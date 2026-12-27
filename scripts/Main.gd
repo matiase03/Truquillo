@@ -3432,6 +3432,8 @@ func _on_online_status(txt: String) -> void:
 		online_status_lbl.text = txt
 
 func _on_online_error(reason: String) -> void:
+	if is_instance_valid(_online_2v2_node):
+		return # el 2v2 maneja su propia red
 	if is_instance_valid(online_status_lbl):
 		online_status_lbl.text = "⚠ " + reason
 		online_status_lbl.add_theme_color_override("font_color", Color(0.98, 0.48, 0.42))
@@ -3444,6 +3446,8 @@ func _on_online_error(reason: String) -> void:
 		)
 
 func _on_online_room_joined(code: String) -> void:
+	if is_instance_valid(_online_2v2_node):
+		return # el 2v2 maneja su propia red
 	if mode == "online" and not overlay.visible and online_resuming:
 		if OnlineClient.is_host:
 			_show_dialogue("Reconectado a %s. Sincronizando con rival..." % code, 2.5)
@@ -3471,6 +3475,8 @@ func _on_online_room_joined(code: String) -> void:
 		})
 
 func _on_online_peer_ready(msg: Dictionary) -> void:
+	if is_instance_valid(_online_2v2_node):
+		return # el 2v2 maneja su propia red
 	var t: String = str(msg.get("type", ""))
 	if t == "rejoin" and OnlineClient.is_host:
 		var rpid: String = str(msg.get("player_id", ""))
@@ -3612,6 +3618,8 @@ func _start_online_hand_with_cards(my_cards: Array, opp_cards: Array, i_am_mano:
 	)
 
 func _on_online_game_msg(msg: Dictionary) -> void:
+	if is_instance_valid(_online_2v2_node):
+		return # el 2v2 maneja su propia red
 	if mode != "online":
 		return
 	var t: String = str(msg.get("type", ""))
@@ -3982,6 +3990,8 @@ func _resume_online_from_snapshot(snap: Dictionary) -> void:
 	OnlineClient.connect_room(rc, was_host, false)
 
 func _notification(what: int) -> void:
+	if is_instance_valid(_online_2v2_node):
+		return # el 2v2 maneja su propia red
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if mode == "online" and not overlay.visible:
 			_save_online_snapshot()

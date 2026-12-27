@@ -411,6 +411,42 @@ const CHARS: Array = [
 			"lose_line": "¡Esta te la llevaste vos! ¿La revancha?",
 		},
 	},
+	{
+		"id": "tata", "name": "El Tata", "tag": "Jefe", "style": "equilibrado", "anim_style": "misterioso",
+		"voice_pitch": 0.85, "reverb": false, "music_db": -7.0, "accent": Color(0.6, 0.4, 0.3),
+		"poses": {"idle": "res://assets/layers/rival_tata.png", "shout": "res://assets/layers/tata_shout.png", "wink": "res://assets/layers/tata_wink.png", "angry": "res://assets/layers/tata_angry.png", "play": "res://assets/layers/tata_play.png", "brows": "res://assets/layers/tata_brows.png"},
+		"cantos": {"intro": "Repartí, que hay mesa.", "truco": "¡Truco!", "envido": "¡Envido!", "quiero": "¡Quiero!", "noquiero": "No quiero.", "flor": "¡Flor!", "win_line": "¿Otra?", "lose_line": "Bien jugado."},
+	},
+	{
+		"id": "mandinga", "name": "Mandinga", "tag": "Jefe", "style": "equilibrado", "anim_style": "misterioso",
+		"voice_pitch": 0.85, "reverb": false, "music_db": -7.0, "accent": Color(0.6, 0.4, 0.3),
+		"poses": {"idle": "res://assets/layers/rival_mandinga.png", "shout": "res://assets/layers/mandinga_shout.png", "wink": "res://assets/layers/mandinga_wink.png", "angry": "res://assets/layers/mandinga_angry.png", "play": "res://assets/layers/mandinga_play.png", "brows": "res://assets/layers/mandinga_brows.png"},
+		"cantos": {"intro": "Repartí, que hay mesa.", "truco": "¡Truco!", "envido": "¡Envido!", "quiero": "¡Quiero!", "noquiero": "No quiero.", "flor": "¡Flor!", "win_line": "¿Otra?", "lose_line": "Bien jugado."},
+	},
+	{
+		"id": "bruja", "name": "La Bruja", "tag": "Jefe", "style": "equilibrado", "anim_style": "misterioso",
+		"voice_pitch": 0.85, "reverb": false, "music_db": -7.0, "accent": Color(0.6, 0.4, 0.3),
+		"poses": {"idle": "res://assets/layers/rival_bruja.png", "shout": "res://assets/layers/bruja_shout.png", "wink": "res://assets/layers/bruja_wink.png", "angry": "res://assets/layers/bruja_angry.png", "play": "res://assets/layers/bruja_play.png", "brows": "res://assets/layers/bruja_brows.png"},
+		"cantos": {"intro": "Repartí, que hay mesa.", "truco": "¡Truco!", "envido": "¡Envido!", "quiero": "¡Quiero!", "noquiero": "No quiero.", "flor": "¡Flor!", "win_line": "¿Otra?", "lose_line": "Bien jugado."},
+	},
+	{
+		"id": "capataz", "name": "El Capataz", "tag": "De la posta", "style": "equilibrado", "anim_style": "misterioso",
+		"voice_pitch": 0.85, "reverb": false, "music_db": -7.0, "accent": Color(0.6, 0.4, 0.3),
+		"poses": {"idle": "res://assets/layers/posta_capataz.png", "shout": "res://assets/layers/posta_capataz.png", "wink": "res://assets/layers/posta_capataz.png", "angry": "res://assets/layers/posta_capataz.png", "play": "res://assets/layers/posta_capataz.png", "brows": "res://assets/layers/posta_capataz.png"},
+		"cantos": {"intro": "Repartí, que hay mesa.", "truco": "¡Truco!", "envido": "¡Envido!", "quiero": "¡Quiero!", "noquiero": "No quiero.", "flor": "¡Flor!", "win_line": "¿Otra?", "lose_line": "Bien jugado."},
+	},
+	{
+		"id": "diablo_menor", "name": "Diablo Menor", "tag": "De la posta", "style": "equilibrado", "anim_style": "misterioso",
+		"voice_pitch": 0.85, "reverb": false, "music_db": -7.0, "accent": Color(0.6, 0.4, 0.3),
+		"poses": {"idle": "res://assets/layers/posta_diablo_menor.png", "shout": "res://assets/layers/posta_diablo_menor.png", "wink": "res://assets/layers/posta_diablo_menor.png", "angry": "res://assets/layers/posta_diablo_menor.png", "play": "res://assets/layers/posta_diablo_menor.png", "brows": "res://assets/layers/posta_diablo_menor.png"},
+		"cantos": {"intro": "Repartí, que hay mesa.", "truco": "¡Truco!", "envido": "¡Envido!", "quiero": "¡Quiero!", "noquiero": "No quiero.", "flor": "¡Flor!", "win_line": "¿Otra?", "lose_line": "Bien jugado."},
+	},
+	{
+		"id": "lechuza", "name": "La Lechuza", "tag": "De la posta", "style": "equilibrado", "anim_style": "misterioso",
+		"voice_pitch": 0.85, "reverb": false, "music_db": -7.0, "accent": Color(0.6, 0.4, 0.3),
+		"poses": {"idle": "res://assets/layers/posta_lechuza.png", "shout": "res://assets/layers/posta_lechuza.png", "wink": "res://assets/layers/posta_lechuza.png", "angry": "res://assets/layers/posta_lechuza.png", "play": "res://assets/layers/posta_lechuza.png", "brows": "res://assets/layers/posta_lechuza.png"},
+		"cantos": {"intro": "Repartí, que hay mesa.", "truco": "¡Truco!", "envido": "¡Envido!", "quiero": "¡Quiero!", "noquiero": "No quiero.", "flor": "¡Flor!", "win_line": "¿Otra?", "lose_line": "Bien jugado."},
+	},
 ]
 
 static func get_by_id(cid: String) -> Dictionary:
