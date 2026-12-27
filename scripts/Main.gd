@@ -3703,7 +3703,8 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 	elif t == "flor":
 		if str(pending.get("type", "")) == "truco" and deferred_truco.is_empty():
 			deferred_truco = pending.duplicate(true)
-			pending.clear()
+		# FIX DEADLOCK: limpiar SIEMPRE pending previo (ej. envido) cuando el rival responde FLOR
+		pending.clear()
 		flor_done = true
 		envido_done = true
 		_drama("¡FLOR!", "voz_flor", true)
@@ -3713,10 +3714,13 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 			busy = false
 			_render_dock()
 		else:
+			online_flor_waiting_by = ""
+			busy = false
 			OnlineClient.send_game({"type": "flor_resp", "contra": false})
 			_add_points("rival", 3)
-			_resume_deferred_truco_if_any()
-			_render_dock()
+			if not hand_over:
+				_resume_deferred_truco_if_any()
+				_render_dock()
 		_save_online_snapshot()
 	elif t == "flor_resp":
 		online_flor_waiting_by = ""
@@ -3724,6 +3728,7 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 		pending.clear()
 		flor_done = true
 		envido_done = true
+		busy = false
 		if not contra:
 			_drama("ACHICO", "p_noquiero", true)
 			_add_points("player", 3)
@@ -3734,8 +3739,9 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 			_show_envido_card(pf, rf, w, 6)
 			_pending_end_reveal_txt = "FLOR DEL RIVAL: %d" % rf
 			_add_points(w, 6)
-		_resume_deferred_truco_if_any()
-		_render_dock()
+		if not hand_over:
+			_resume_deferred_truco_if_any()
+			_render_dock()
 		_save_online_snapshot()
 	elif t == "rematch":
 		p_score = 0
