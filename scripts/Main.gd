@@ -1503,6 +1503,7 @@ func _show_intro() -> void:
 	play_btn.custom_minimum_size = Vector2(0, 72)
 	play_btn.add_theme_font_size_override("font_size", 22)
 	vb.add_child(play_btn)
+	vb.add_child(_make_voice_picker())
 
 	var modes: HBoxContainer = HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 12)
@@ -2038,7 +2039,35 @@ func _deal_rival_card(idx: int) -> void:
 func _player_voice_char_id() -> String:
 	if mode == "online":
 		return str(OnlineClient.selected_char_id)
-	return ""
+	return _campaign_voice()
+
+# Voz elegida para campaña y clásico ("" = Matías original)
+const VOICE_CFG := "user://campaign_voice.cfg"
+const CAMPAIGN_VOICES := [["", "Matías"], ["emi", "Emi"], ["hernan", "Hernán"], ["maxi", "Maxi"], ["sabri", "Sabri"]]
+
+func _campaign_voice() -> String:
+	var cfg := ConfigFile.new()
+	cfg.load(VOICE_CFG)
+	return str(cfg.get_value("voice", "id", ""))
+
+func _make_voice_picker() -> OptionButton:
+	var pick := OptionButton.new()
+	pick.custom_minimum_size = Vector2(0, 52)
+	pick.add_theme_font_size_override("font_size", 18)
+	var cur: String = _campaign_voice()
+	for i in range(CAMPAIGN_VOICES.size()):
+		pick.add_item("Jugás con la voz de: %s" % CAMPAIGN_VOICES[i][1])
+		if CAMPAIGN_VOICES[i][0] == cur:
+			pick.select(i)
+	pick.item_selected.connect(func(i: int):
+		var cid: String = CAMPAIGN_VOICES[i][0]
+		var cfg := ConfigFile.new()
+		cfg.set_value("voice", "id", cid)
+		cfg.save(VOICE_CFG)
+		if not cid.is_empty():
+			AudioManager.play_char_voice(cid, "p_truco", true)
+	)
+	return pick
 
 func _rival_voice_char_id() -> String:
 	if mode == "online":
