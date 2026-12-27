@@ -1393,10 +1393,10 @@ func _show_intro() -> void:
 	intro_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	intro_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	intro_bg.pivot_offset = Vector2(vw * 0.5, vh * 0.5)
-	if ResourceLoader.exists("res://assets/layers/bg_title_duo.jpg"):
-		intro_bg.texture = load("res://assets/layers/bg_title_duo.jpg")
-	elif ResourceLoader.exists("res://assets/layers/bg_intro.jpg"):
+	if ResourceLoader.exists("res://assets/layers/bg_intro.jpg"):
 		intro_bg.texture = load("res://assets/layers/bg_intro.jpg")
+	elif ResourceLoader.exists("res://assets/layers/bg_title_duo.jpg"):
+		intro_bg.texture = load("res://assets/layers/bg_title_duo.jpg")
 	else:
 		intro_bg.texture = load("res://assets/layers/bg_pulperia.jpg")
 	overlay.add_child(intro_bg)
