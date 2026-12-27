@@ -414,16 +414,16 @@ func _is_web_player() -> bool:
 	return OS.has_feature("web")
 
 func _my_display_name() -> String:
-	return "Sabri" if _is_web_player() else "Matías"
+	return "Sabri" if (mode == "online" and OnlineClient.selected_char_id == "sabri") else "Matías"
 
 func _my_avatar_path() -> String:
-	var p: String = "res://assets/layers/protagonista_web_avatar.png" if _is_web_player() else "res://assets/layers/protagonista_avatar.png"
+	var p: String = "res://assets/layers/protagonista_web_avatar.png" if (mode == "online" and OnlineClient.selected_char_id == "sabri") else "res://assets/layers/protagonista_avatar.png"
 	if ResourceLoader.exists(p):
 		return p
 	return "res://assets/layers/protagonista_avatar.png"
 
 func _online_rival_dict() -> Dictionary:
-	if online_peer_is_web:
+	if online_peer_char_id == "sabri":
 		var nm_w: String = online_peer_name if online_peer_name != "" else "Sabri"
 		var base_w: String = "res://assets/layers/protagonista_web"
 		return {
@@ -671,7 +671,7 @@ func _build_ui() -> void:
 	stage_root.add_child(cards_layer)
 
 	player_hand_fg = TextureRect.new()
-	var hand_path: String = "res://assets/layers/player_hand_fg_web.png" if (_is_web_player() and ResourceLoader.exists("res://assets/layers/player_hand_fg_web.png")) else "res://assets/layers/player_hand_fg.png"
+	var hand_path: String = "res://assets/layers/player_hand_fg_web.png" if (mode == "online" and OnlineClient.selected_char_id == "sabri" and ResourceLoader.exists("res://assets/layers/player_hand_fg_web.png")) else "res://assets/layers/player_hand_fg.png"
 	player_hand_fg.texture = load(hand_path)
 	player_hand_fg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	player_hand_fg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1526,6 +1526,14 @@ func _show_intro() -> void:
 	online_btn.add_theme_font_size_override("font_size", 19)
 	vb.add_child(online_btn)
 
+	var online2v2_btn: Button = _make_btn("👥  2v2 ONLINE (EQUIPOS)", Color(0.24, 0.30, 0.48), func():
+		AudioManager.fade_ambient(-20.0, 0.9)
+		_open_online_2v2()
+	)
+	online2v2_btn.custom_minimum_size = Vector2(0, 56)
+	online2v2_btn.add_theme_font_size_override("font_size", 19)
+	vb.add_child(online2v2_btn)
+
 	var tut_btn: Button = _make_btn("📖  TUTORIAL (A 12)", Color(0.38, 0.26, 0.10), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		_show_tutorial_rules()
@@ -2028,8 +2036,6 @@ func _deal_rival_card(idx: int) -> void:
 	tw.tween_property(cv, "scale", Vector2(1.0, 1.0), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _player_voice_char_id() -> String:
-	if _is_web_player():
-		return "sabri"
 	if mode == "online":
 		return str(OnlineClient.selected_char_id)
 	return ""
@@ -4377,3 +4383,25 @@ func _show_update_popup(remote_name: String, apk_url: String) -> void:
 			_update_modal = null
 	)
 	vb.add_child(btn_later)
+
+
+var _online_2v2_node: Control = null
+
+func _open_online_2v2() -> void:
+	if _online_2v2_node != null and is_instance_valid(_online_2v2_node):
+		return
+	overlay.visible = false
+	var scr = load("res://scripts/Online2v2Screen.gd")
+	var inst: Control = scr.new()
+	inst.vw = vw
+	inst.vh = vh
+	inst.z_index = 180
+	inst.closed.connect(func():
+		if _online_2v2_node != null and is_instance_valid(_online_2v2_node):
+			_online_2v2_node.queue_free()
+			_online_2v2_node = null
+		overlay.visible = true
+		_show_intro()
+	)
+	add_child(inst)
+	_online_2v2_node = inst

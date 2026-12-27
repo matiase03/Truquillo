@@ -401,7 +401,7 @@ func _ensure_char_voice_loaded(char_id: String) -> Dictionary:
 		"intro", cid + "_intro", "intro_2", cid + "_intro_2",
 		"p_truco", "p_truco_2", "p_envido", "p_envido_2",
 		"p_quiero", "p_quiero_2", "p_noquiero",
-		"voz_retruco", "voz_vale4", "voz_real", "voz_falta", "voz_flor", "voz_mazo",
+		"voz_retruco", "voz_retruco_2", "voz_vale4", "voz_vale4_2", "voz_real", "voz_real_2", "voz_falta", "voz_falta_2", "voz_flor", "voz_flor_2", "voz_mazo", "voz_mazo_2", "p_noquiero_2", "carta_alta_2",
 		"gana_baza", "gana_baza_1", "gana_baza_2",
 		"pierde_baza", "pierde_baza_1", "pierde_baza_2",
 		"carta_alta", "apura", "apura_1", "apura_2", "apura_3",

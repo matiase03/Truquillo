@@ -353,6 +353,35 @@ const CHARS: Array = [
 			"lose_line": "Linda mano, pibe. Me gustó.",
 		},
 	},
+	{
+		"id": "sabri",
+		"name": "Sabri",
+		"tag": "Pícara · Voz propia",
+		"style": "equilibrado",
+		"anim_style": "picaro",
+		"voice_pitch": 1.00,
+		"reverb": false,
+		"music_db": -7.0,
+		"accent": Color(0.86, 0.32, 0.34),
+		"poses": {
+			"idle": "res://assets/layers/protagonista_web.png",
+			"shout": "res://assets/layers/protagonista_web_shout.png",
+			"wink": "res://assets/layers/protagonista_web_wink.png",
+			"angry": "res://assets/layers/protagonista_web_angry.png",
+			"play": "res://assets/layers/protagonista_web_play.png",
+			"brows": "res://assets/layers/protagonista_web_brows.png",
+		},
+		"cantos": {
+			"intro": "¡A ver quién se la banca hoy!",
+			"truco": "¡Truco!",
+			"envido": "¡Envido!",
+			"quiero": "¡Quiero!",
+			"noquiero": "No quiero.",
+			"flor": "¡Flor!",
+			"win_line": "¡Buena partida! ¿Sale revancha?",
+			"lose_line": "¡Esta te la llevaste vos! ¿La revancha?",
+		},
+	},
 ]
 
 static func get_by_id(cid: String) -> Dictionary:
