@@ -3236,8 +3236,7 @@ func _show_online_lobby() -> void:
 
 	var saved_snap: Dictionary = OnlineClient.load_match_snapshot()
 	if not saved_snap.is_empty() and str(saved_snap.get("room_code", "")).length() >= 3:
-		var res_btn: Button = _make_btn("▶ VOLVER A SALA %s (%d - %d)" % [str(saved_snap.get("room_code", "")), int(saved_snap.get("p_score", 0)), int(saved_snap.get("r_score", 0))], Color(0.24, 0.56, 0.30))
-		res_btn.pressed.connect(func():
+		var res_btn: Button = _make_btn("▶ VOLVER A SALA %s (%d - %d)" % [str(saved_snap.get("room_code", "")), int(saved_snap.get("p_score", 0)), int(saved_snap.get("r_score", 0))], Color(0.24, 0.56, 0.30), func():
 			_resume_online_from_snapshot(saved_snap)
 		)
 		vb.add_child(res_btn)
