@@ -2051,17 +2051,18 @@ func _campaign_voice() -> String:
 	return str(cfg.get_value("voice", "id", ""))
 
 func _make_voice_picker() -> OptionButton:
-	var pick := OptionButton.new()
-	pick.custom_minimum_size = Vector2(0, 52)
-	pick.add_theme_font_size_override("font_size", 18)
+	var pick: OptionButton = OptionButton.new()
+	pick.custom_minimum_size = Vector2(0, 54)
+	pick.add_theme_font_size_override("font_size", 17)
+	_apply_ornate_style(pick, Color(0.20, 0.12, 0.08, 0.94), 12)
 	var cur: String = _campaign_voice()
 	for i in range(CAMPAIGN_VOICES.size()):
-		pick.add_item("Jugás con la voz de: %s" % CAMPAIGN_VOICES[i][1])
+		pick.add_item("🎙  Voz en campaña: %s" % CAMPAIGN_VOICES[i][1])
 		if CAMPAIGN_VOICES[i][0] == cur:
 			pick.select(i)
 	pick.item_selected.connect(func(i: int):
 		var cid: String = CAMPAIGN_VOICES[i][0]
-		var cfg := ConfigFile.new()
+		var cfg: ConfigFile = ConfigFile.new()
 		cfg.set_value("voice", "id", cid)
 		cfg.save(VOICE_CFG)
 		if not cid.is_empty():

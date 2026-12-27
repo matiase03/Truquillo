@@ -4,6 +4,93 @@ class_name Online2v2Screen
 signal closed
 
 const OnlineRoster = preload("res://scripts/OnlineRoster.gd")
+const CardView = preload("res://scripts/CardView.gd")
+
+class _Match2v2Board:
+	extends Control
+	var us_score: int = 0
+	var them_score: int = 0
+	var target_score: int = 15
+	var room_txt: String = ""
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 10.0 or h < 10.0:
+			return
+		var ink: Color = Color(0.08, 0.035, 0.02, 1.0)
+		var parch: Color = Color(0.91, 0.82, 0.65, 0.96)
+		var parch_d: Color = Color(0.74, 0.62, 0.45, 1.0)
+		var font: Font = ThemeDB.fallback_font
+
+		var br: Rect2 = Rect2(4, 4, w - 8, h - 8)
+		draw_rect(Rect2(br.position + Vector2(2, 4), br.size), Color(0, 0, 0, 0.62), true)
+		draw_rect(br, parch, true)
+		draw_rect(Rect2(br.position.x, br.position.y + br.size.y - 8, br.size.x, 8), parch_d, true)
+		draw_rect(br, ink, false, 3.0)
+
+		var cx: float = w * 0.5
+		draw_line(Vector2(cx, 10), Vector2(cx, h - 10), Color(0.28, 0.16, 0.08, 0.55), 2.0)
+
+		# Ribbons: NOSOTROS (left, steel blue) / ELLOS (right, crimson)
+		var rib_w: float = minf(122.0, w * 0.24)
+		var l_rib: Rect2 = Rect2(6, 2, rib_w, 22)
+		draw_rect(l_rib, Color(0.14, 0.34, 0.54, 1.0), true)
+		draw_rect(l_rib, ink, false, 2.0)
+		draw_string(font, Vector2(l_rib.position.x, 18), "NOSOTROS", HORIZONTAL_ALIGNMENT_CENTER, l_rib.size.x, 13, Color(0.99, 0.94, 0.82))
+
+		var r_rib: Rect2 = Rect2(w - rib_w - 6, 2, rib_w, 22)
+		draw_rect(r_rib, Color(0.56, 0.14, 0.14, 1.0), true)
+		draw_rect(r_rib, ink, false, 2.0)
+		draw_string(font, Vector2(r_rib.position.x, 18), "ELLOS", HORIZONTAL_ALIGNMENT_CENTER, r_rib.size.x, 13, Color(0.99, 0.94, 0.82))
+
+		# Matchstick groups (classic squares of 5)
+		_draw_matches(Vector2(14, 30), cx - 78.0, (us_score - 15) if us_score > 15 else us_score, ink)
+		_draw_matches(Vector2(cx + 12, 30), cx - 78.0, (them_score - 15) if them_score > 15 else them_score, ink)
+
+		# Numeric counters with Malas (M) / Buenas (B)
+		var us_tag: String = "%dB" % (us_score - 15) if us_score > 15 else "%dM" % us_score
+		var them_tag: String = "%dB" % (them_score - 15) if them_score > 15 else "%dM" % them_score
+		draw_string(font, Vector2(cx - 60, h - 18), us_tag, HORIZONTAL_ALIGNMENT_RIGHT, 52, 16, Color(0.12, 0.28, 0.46))
+		draw_string(font, Vector2(w - 62, h - 18), them_tag, HORIZONTAL_ALIGNMENT_RIGHT, 52, 16, Color(0.52, 0.10, 0.10))
+
+		if not room_txt.is_empty():
+			draw_string(font, Vector2(cx - 46, 17), room_txt, HORIZONTAL_ALIGNMENT_CENTER, 92, 11, Color(0.32, 0.20, 0.10))
+
+	func _draw_matches(origin: Vector2, avail_w: float, score: int, ink: Color) -> void:
+		if score <= 0:
+			return
+		var groups: int = int(ceil(float(score) / 5.0))
+		var sq: float = 18.0
+		var gap: float = 9.0
+		var per_row: int = maxi(1, int((avail_w + gap) / (sq + gap)))
+		var rem: int = score
+		for g in range(groups):
+			var col: int = g % per_row
+			var row: int = g / per_row
+			if row >= 2:
+				break
+			var gx: float = origin.x + col * (sq + gap)
+			var gy: float = origin.y + row * (sq + 8.0)
+			var cnt: int = mini(5, rem)
+			rem -= cnt
+			if cnt >= 1:
+				_stick(Vector2(gx, gy + sq), Vector2(gx, gy), ink)
+			if cnt >= 2:
+				_stick(Vector2(gx, gy), Vector2(gx + sq, gy), ink)
+			if cnt >= 3:
+				_stick(Vector2(gx + sq, gy), Vector2(gx + sq, gy + sq), ink)
+			if cnt >= 4:
+				_stick(Vector2(gx + sq, gy + sq), Vector2(gx, gy + sq), ink)
+			if cnt >= 5:
+				_stick(Vector2(gx - 2, gy + sq + 1), Vector2(gx + sq + 2, gy - 1), ink)
+
+	func _stick(a: Vector2, b: Vector2, ink: Color) -> void:
+		draw_line(a, b, ink, 4.6)
+		draw_line(a, b, Color(0.86, 0.70, 0.42), 2.4)
+		draw_circle(b, 3.6, ink)
+		draw_circle(b, 2.3, Color(0.80, 0.14, 0.14))
+
 
 const ONLINE_SUIT_COLORS := {
 	"espada": Color(0.76, 0.86, 0.96),
@@ -15,7 +102,7 @@ const ONLINE_SUIT_COLORS := {
 var vw: float = 720.0
 var vh: float = 1280.0
 var is_host: bool = false
-var target_pts: int = 15
+var target_pts: int = 30
 var flor_enabled: bool = true
 var my_pid: String = ""
 var my_name: String = "Jugador"
@@ -34,6 +121,12 @@ var _last_voice_tag: String = ""
 var _baza_clear_timer: Timer = null
 var _req_timer: Timer = null
 var _sel_seat: int = -1
+var _picking_char_lobby: bool = false
+var _tex_cache: Dictionary = {}
+var _anim_baza_keys: Dictionary = {}
+var _last_shout_tag: String = ""
+var _last_shout_seat: int = -1
+var _last_shout_pose: String = "idle"
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -70,6 +163,17 @@ func _exit_tree() -> void:
 	if OnlineClient.connection_failed.is_connected(_on_conn_failed):
 		OnlineClient.connection_failed.disconnect(_on_conn_failed)
 
+func _get_tex(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if _tex_cache.has(path):
+		return _tex_cache[path]
+	if ResourceLoader.exists(path):
+		var t: Texture2D = load(path)
+		_tex_cache[path] = t
+		return t
+	return null
+
 func _clear_ui() -> void:
 	if _ui_root != null and is_instance_valid(_ui_root):
 		_ui_root.queue_free()
@@ -83,46 +187,225 @@ func _bg_fill(col: Color) -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui_root.add_child(bg)
 
-func _make_btn(txt: String, col: Color, cb: Callable, min_h: float = 52.0, fs: int = 18) -> Button:
+func _add_scene_bg(path: String, shade_col: Color) -> void:
+	var tex: Texture2D = _get_tex(path)
+	if tex == null:
+		tex = _get_tex("res://assets/layers/bg_pulperia.jpg")
+	if tex != null:
+		var bg: TextureRect = TextureRect.new()
+		bg.texture = tex
+		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ui_root.add_child(bg)
+	else:
+		_bg_fill(Color(0.07, 0.04, 0.025, 1.0))
+
+	var shade: ColorRect = ColorRect.new()
+	shade.color = shade_col
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_root.add_child(shade)
+
+func _apply_ornate_btn_style(b: Button, bg: Color, radius: int = 13, border_col: Color = Color(0.84, 0.66, 0.34, 0.94)) -> void:
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = bg
+	st.border_color = border_col
+	st.border_width_left = 2
+	st.border_width_top = 2
+	st.border_width_right = 3
+	st.border_width_bottom = 5
+	st.border_blend = true
+	st.set_corner_radius_all(radius)
+	st.shadow_color = Color(0.0, 0.0, 0.0, 0.78)
+	st.shadow_size = 7
+	st.shadow_offset = Vector2(0, 4)
+	st.content_margin_left = 10
+	st.content_margin_right = 10
+	st.content_margin_top = 6
+	st.content_margin_bottom = 8
+	b.add_theme_stylebox_override("normal", st)
+
+	var hov: StyleBoxFlat = st.duplicate()
+	hov.bg_color = bg.lightened(0.14)
+	hov.border_color = Color(0.99, 0.86, 0.50, 1.0)
+	hov.shadow_size = 9
+	b.add_theme_stylebox_override("hover", hov)
+
+	var prs: StyleBoxFlat = st.duplicate()
+	prs.bg_color = bg.darkened(0.12)
+	prs.border_color = Color(0.92, 0.74, 0.38, 0.95)
+	prs.border_width_top = 4
+	prs.border_width_bottom = 2
+	prs.shadow_size = 3
+	prs.shadow_offset = Vector2(0, 2)
+	prs.content_margin_top = 8
+	prs.content_margin_bottom = 6
+	b.add_theme_stylebox_override("pressed", prs)
+
+	var dis: StyleBoxFlat = st.duplicate()
+	dis.bg_color = Color(0.14, 0.11, 0.09, 0.80)
+	dis.border_color = Color(0.42, 0.34, 0.24, 0.52)
+	dis.shadow_size = 2
+	b.add_theme_stylebox_override("disabled", dis)
+
+	b.add_theme_color_override("font_color", Color(0.99, 0.92, 0.75))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.84))
+	b.add_theme_color_override("font_pressed_color", Color(1.0, 0.95, 0.78))
+	b.add_theme_color_override("font_disabled_color", Color(0.58, 0.50, 0.40, 0.85))
+	b.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.72))
+	b.add_theme_constant_override("shadow_offset_y", 2)
+
+func _make_btn(txt: String, col: Color, cb: Callable, min_h: float = 54.0, fs: int = 18) -> Button:
 	var b: Button = Button.new()
 	b.text = txt
 	b.custom_minimum_size = Vector2(0, min_h)
 	b.add_theme_font_size_override("font_size", fs)
-	b.add_theme_color_override("font_color", Color(0.98, 0.94, 0.84))
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.border_color = col.lightened(0.28)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
-	b.add_theme_stylebox_override("normal", sb)
-	var sb_h: StyleBoxFlat = sb.duplicate()
-	sb_h.bg_color = col.lightened(0.12)
-	b.add_theme_stylebox_override("hover", sb_h)
-	b.add_theme_stylebox_override("pressed", sb_h)
-	var sb_d: StyleBoxFlat = sb.duplicate()
-	sb_d.bg_color = Color(0.16, 0.12, 0.10, 0.65)
-	sb_d.border_color = Color(0.28, 0.22, 0.18, 0.6)
-	b.add_theme_stylebox_override("disabled", sb_d)
+	_apply_ornate_btn_style(b, col, 13)
 	b.pressed.connect(cb)
 	return b
 
-func _make_panel(col: Color = Color(0.12, 0.08, 0.05, 0.95), border: Color = Color(0.68, 0.50, 0.22, 0.9)) -> PanelContainer:
+func _make_panel(col: Color = Color(0.11, 0.07, 0.045, 0.94), border: Color = Color(0.84, 0.66, 0.34, 0.90), pad_h: int = 14, pad_v: int = 12, radius: int = 14) -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = col
 	sb.border_color = border
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(14)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	sb.content_margin_top = 14
-	sb.content_margin_bottom = 14
+	sb.border_width_left = 2
+	sb.border_width_top = 2
+	sb.border_width_right = 2
+	sb.border_width_bottom = 4
+	sb.border_blend = true
+	sb.set_corner_radius_all(radius)
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.68)
+	sb.shadow_size = 10
+	sb.shadow_offset = Vector2(0, 4)
+	sb.content_margin_left = pad_h
+	sb.content_margin_right = pad_h
+	sb.content_margin_top = pad_v
+	sb.content_margin_bottom = pad_v
 	p.add_theme_stylebox_override("panel", sb)
 	return p
+
+func _style_line_edit(le: LineEdit) -> void:
+	var st: StyleBoxFlat = StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.05, 0.035, 0.95)
+	st.border_color = Color(0.76, 0.58, 0.28, 0.90)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(11)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 8
+	st.content_margin_bottom = 8
+	le.add_theme_stylebox_override("normal", st)
+	var fo: StyleBoxFlat = st.duplicate()
+	fo.border_color = Color(0.99, 0.84, 0.46, 1.0)
+	le.add_theme_stylebox_override("focus", fo)
+	le.add_theme_color_override("font_color", Color(0.99, 0.93, 0.78))
+	le.add_theme_color_override("font_placeholder_color", Color(0.62, 0.52, 0.38))
+
+func _make_portrait_frame(char_id: String, size_px: Vector2, border_col: Color, radius: int = 10) -> PanelContainer:
+	var frame: PanelContainer = PanelContainer.new()
+	frame.custom_minimum_size = size_px
+	frame.size = size_px
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.07, 0.04, 0.025, 0.96)
+	sb.border_color = border_col
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = 2
+	sb.content_margin_right = 2
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 0
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+	sb.shadow_size = 5
+	sb.shadow_offset = Vector2(0, 2)
+	frame.add_theme_stylebox_override("panel", sb)
+	frame.clip_contents = true
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var ch: Dictionary = OnlineRoster.get_by_id(char_id)
+	var poses: Dictionary = ch.get("poses", {})
+	var path: String = str(poses.get("idle", "res://assets/layers/protagonista.png"))
+	var tr: TextureRect = TextureRect.new()
+	tr.texture = _get_tex(path)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(tr)
+	return frame
+
+func _make_real_card(card: Dictionary, face_up: bool, scale_f: float, on_table: bool = false, playable: bool = false, winner: bool = false) -> CardView:
+	var cv: CardView = CardView.new()
+	cv.setup(card, face_up)
+	cv.scale = Vector2(scale_f, scale_f)
+	cv.set_table_shadow(on_table)
+	cv.is_playable = playable
+	cv.set_winner_glow(winner)
+	if not playable:
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return cv
+
+func _make_card_slot_holder(card: Dictionary, face_up: bool, scale_f: float) -> Control:
+	var holder: Control = Control.new()
+	holder.custom_minimum_size = Vector2(132.0 * scale_f, 196.0 * scale_f)
+	holder.size = holder.custom_minimum_size
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cv: CardView = _make_real_card(card, face_up, scale_f, false, false, false)
+	# Center scaled 132x196 CardView (pivot_offset = 66,98) inside holder
+	cv.position = Vector2(holder.custom_minimum_size.x * 0.5 - 66.0, holder.custom_minimum_size.y * 0.5 - 98.0)
+	holder.add_child(cv)
+	return holder
+
+func _make_char_grid(on_pick: Callable, cols: int = 4, tile_h: float = 112.0) -> GridContainer:
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = cols
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	for ch in OnlineRoster.CHARS:
+		var cid: String = str(ch["id"])
+		var selected: bool = (cid == my_char_id)
+		var btn: Button = Button.new()
+		btn.custom_minimum_size = Vector2(0, tile_h)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bg_c: Color = Color(0.48, 0.28, 0.10, 0.96) if selected else Color(0.14, 0.09, 0.06, 0.92)
+		var bd_c: Color = Color(1.0, 0.86, 0.40, 1.0) if selected else Color(0.54, 0.40, 0.22, 0.72)
+		_apply_ornate_btn_style(btn, bg_c, 11, bd_c)
+		btn.pressed.connect(func(): on_pick.call(cid))
+
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		vb.offset_left = 4
+		vb.offset_right = -4
+		vb.offset_top = 4
+		vb.offset_bottom = -6
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.add_theme_constant_override("separation", 2)
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(vb)
+
+		var tex_rect: TextureRect = TextureRect.new()
+		var poses: Dictionary = ch.get("poses", {})
+		tex_rect.texture = _get_tex(str(poses.get("idle", "")))
+		tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tex_rect.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(tex_rect)
+
+		var nm: Label = Label.new()
+		var short_nm: String = str(ch["name"])
+		nm.text = ("✓ " if selected else "") + short_nm
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.clip_text = true
+		nm.add_theme_font_size_override("font_size", 12)
+		nm.add_theme_color_override("font_color", Color(1.0, 0.90, 0.50) if selected else Color(0.95, 0.88, 0.74))
+		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(nm)
+
+		grid.add_child(btn)
+	return grid
 
 func _send2v2(payload: Dictionary) -> void:
 	var d: Dictionary = payload.duplicate(true)
@@ -141,11 +424,11 @@ func _my_seat() -> int:
 			return i
 	return -1
 
+func _team_of(seat: int) -> int:
+	return 0 if (seat == 0 or seat == 2) else 1
+
 func _partner_seat(seat: int) -> int:
 	return (seat + 2) % 4
-
-func _team_of(seat: int) -> int:
-	return seat % 2 # 0 & 2 = Team A (0), 1 & 3 = Team B (1)
 
 func _mano_order() -> Array:
 	var m: int = int(state.get("mano_seat", 0))
@@ -157,46 +440,40 @@ func _is_pie(seat: int) -> bool:
 
 func _init_host_state() -> void:
 	var seats: Array = [
-		{"pid": my_pid, "name": my_name, "char_id": my_char_id},
-		{"pid": "", "name": "Libre", "char_id": "toro"},
-		{"pid": "", "name": "Libre", "char_id": "chueco"},
-		{"pid": "", "name": "Libre", "char_id": "viejo"},
+		{"pid": my_pid, "name": my_name, "char_id": my_char_id, "team": 0, "connected": true},
+		{"pid": "", "name": "Libre", "char_id": "hernan", "team": 1, "connected": false},
+		{"pid": "", "name": "Libre", "char_id": "pedro", "team": 0, "connected": false},
+		{"pid": "", "name": "Libre", "char_id": "maxi", "team": 1, "connected": false},
 	]
 	state = {
-		"phase": "lobby", # lobby | play | baza_pause | hand_end | match_end
+		"phase": "lobby",
 		"rev": 1,
-		"target": target_pts,
-		"flor_enabled": flor_enabled,
+		"target": 30,
+		"flor_enabled": true,
+		"scores": [0, 0],
 		"seats": seats,
-		"scores": [0, 0], # [Team A, Team B]
 		"mano_seat": 0,
 		"turn_seat": 0,
-		"hands": [[], [], [], []],
 		"baza_idx": 0,
-		"baza_cards": [], # [{"seat", "card"}]
-		"baza_results": [], # [0, 1, -1] (team idx or -1 tie)
-		"truco_level": 0, # 0=none, 1=truco(2), 2=retruco(3), 3=vale4(4)
-		"truco_owner_team": -1,
-		"pending": {}, # {"type":"truco"|"envido"|"contraflor", "by_seat", "by_team", "call", "accept_pts", "reject_pts"}
-		"deferred_truco": {},
+		"baza_cards": [],
+		"baza_results": [],
+		"hands": [[], [], [], []],
 		"envido_done": false,
-		"envido_stack": [],
-		"envido_accept": 0,
-		"envido_reject": 1,
 		"flor_done": false,
-		"flor_by_seat": -1,
-		"banner": "Esperando 4 jugadores...",
-		"voice_tag": "",
-		"voice_cid": "",
-		"voice_key": "",
-		"winner_team": -1,
+		"truco_level": 0,
+		"truco_owner_team": -1,
+		"pending": {},
+		"deferred_truco": {},
+		"banner": "Esperando jugadores (1/4)...",
 		"last_baza_msg": "",
-		"hand_seq": 0,
+		"voice_evt": {},
+		"winner_team": -1,
 	}
 
 func _host_broadcast() -> void:
 	state["rev"] = int(state.get("rev", 0)) + 1
-	_send2v2({"type": "state2v2", "rev": int(state["rev"]), "state": state})
+	local_rev = int(state["rev"])
+	_send2v2({"type": "state2v2", "state": state})
 	_render_current()
 
 func _trigger_voice(cid: String, key: String) -> void:
@@ -207,112 +484,87 @@ func _trigger_voice(cid: String, key: String) -> void:
 		AudioManager.play_voice(key, 1.0, false)
 
 # ==============================================================================
-# ENTRY SCREEN (CREATE / JOIN / CHARACTER)
+# ENTRY SCREEN (DARK-FOLKLORE MENU)
 # ==============================================================================
 func _show_entry() -> void:
 	_clear_ui()
-	_bg_fill(Color(0.08, 0.045, 0.028, 1.0))
+	_add_scene_bg("res://assets/layers/bg_title_duo.jpg", Color(0.035, 0.018, 0.010, 0.78))
 
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_ui_root.add_child(sc)
 
 	var margin: MarginContainer = MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
 	margin.add_theme_constant_override("margin_top", 28)
-	margin.add_theme_constant_override("margin_bottom", 32)
+	margin.add_theme_constant_override("margin_bottom", 34)
 	sc.add_child(margin)
 
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 14)
+	vb.add_theme_constant_override("separation", 12)
 	margin.add_child(vb)
 
 	var ttl: Label = Label.new()
 	ttl.text = "TRUCO 2v2 ONLINE"
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ttl.add_theme_font_size_override("font_size", 32)
-	ttl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.44))
+	ttl.add_theme_font_size_override("font_size", 36)
+	ttl.add_theme_color_override("font_color", Color(0.99, 0.85, 0.45))
+	ttl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.90))
+	ttl.add_theme_constant_override("shadow_offset_y", 4)
 	vb.add_child(ttl)
 
 	var sub: Label = Label.new()
-	sub.text = "APK + Web/PWA mezclados · Elegí pareja · Sin punta y pala\nEnvido solo cantan los pies · Cartas del compañero visibles"
+	sub.text = "APK + Web/PWA · Sin punta y pala · Envido solo pies · Cartas del compañero visibles"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.add_theme_font_size_override("font_size", 15)
-	sub.add_theme_color_override("font_color", Color(0.84, 0.76, 0.64))
+	sub.add_theme_font_size_override("font_size", 14)
+	sub.add_theme_color_override("font_color", Color(0.90, 0.82, 0.68))
 	vb.add_child(sub)
 
-	var cfg_panel: PanelContainer = _make_panel()
-	vb.add_child(cfg_panel)
-	var cvb: VBoxContainer = VBoxContainer.new()
-	cvb.add_theme_constant_override("separation", 10)
-	cfg_panel.add_child(cvb)
+	# Action bar right at top so you don't have to scroll to join/create!
+	var top_card: PanelContainer = _make_panel(Color(0.11, 0.065, 0.04, 0.92), Color(0.84, 0.66, 0.34, 0.92), 16, 14, 15)
+	vb.add_child(top_card)
+	var tvb: VBoxContainer = VBoxContainer.new()
+	tvb.add_theme_constant_override("separation", 10)
+	top_card.add_child(tvb)
 
+	var name_row: HBoxContainer = HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 10)
+	var sel_port: PanelContainer = _make_portrait_frame(my_char_id, Vector2(62, 68), Color(0.98, 0.82, 0.40), 10)
+	name_row.add_child(sel_port)
+	var name_vb: VBoxContainer = VBoxContainer.new()
+	name_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_vb.add_theme_constant_override("separation", 4)
 	var nl: Label = Label.new()
-	nl.text = "Tu nombre:"
-	nl.add_theme_font_size_override("font_size", 16)
-	cvb.add_child(nl)
+	var cur_ch_name: String = str(OnlineRoster.get_by_id(my_char_id).get("name", ""))
+	nl.text = "Tu nombre  ·  Personaje: %s" % cur_ch_name
+	nl.add_theme_font_size_override("font_size", 14)
+	nl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.56))
+	name_vb.add_child(nl)
 	_name_input = LineEdit.new()
 	_name_input.text = my_name
 	_name_input.placeholder_text = "Ej: Matías"
 	_name_input.custom_minimum_size = Vector2(0, 44)
 	_name_input.add_theme_font_size_override("font_size", 18)
-	cvb.add_child(_name_input)
+	_style_line_edit(_name_input)
+	name_vb.add_child(_name_input)
+	name_row.add_child(name_vb)
+	tvb.add_child(name_row)
 
-	var cl: Label = Label.new()
-	cl.text = "Personaje:"
-	cl.add_theme_font_size_override("font_size", 16)
-	cvb.add_child(cl)
+	var rule_pill: PanelContainer = _make_panel(Color(0.16, 0.10, 0.055, 0.90), Color(0.86, 0.68, 0.34, 0.85), 10, 6, 10)
+	var rule_l: Label = Label.new()
+	rule_l.text = "A 30 PTS (15 MALAS / 15 BUENAS)  ·  CON FLOR / CANTORA"
+	rule_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rule_l.add_theme_font_size_override("font_size", 14)
+	rule_l.add_theme_color_override("font_color", Color(0.99, 0.86, 0.48))
+	rule_pill.add_child(rule_l)
+	tvb.add_child(rule_pill)
 
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	cvb.add_child(grid)
-	for ch in OnlineRoster.CHARS:
-		var cid: String = str(ch["id"])
-		var selected: bool = (cid == my_char_id)
-		var b: Button = _make_btn(
-			str(ch["name"]) + (" ✓" if selected else ""),
-			Color(0.56, 0.34, 0.12) if selected else Color(0.22, 0.15, 0.10),
-			func():
-				if _name_input != null and not _name_input.text.strip_edges().is_empty():
-					my_name = _name_input.text.strip_edges()
-				my_char_id = cid
-				OnlineClient.save_char_id(cid)
-				_show_entry(),
-			44.0,
-			14
-		)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(b)
-
-	var opts_row: HBoxContainer = HBoxContainer.new()
-	opts_row.add_theme_constant_override("separation", 8)
-	var b15: Button = _make_btn("A 15" + (" ✓" if target_pts == 15 else ""), Color(0.52, 0.32, 0.12) if target_pts == 15 else Color(0.22, 0.15, 0.10), func():
-		target_pts = 15
-		_show_entry()
-	, 44.0, 16)
-	var b30: Button = _make_btn("A 30" + (" ✓" if target_pts == 30 else ""), Color(0.52, 0.32, 0.12) if target_pts == 30 else Color(0.22, 0.15, 0.10), func():
-		target_pts = 30
-		_show_entry()
-	, 44.0, 16)
-	var bf: Button = _make_btn("FLOR: " + ("SÍ" if flor_enabled else "NO"), Color(0.22, 0.44, 0.22) if flor_enabled else Color(0.38, 0.18, 0.16), func():
-		flor_enabled = not flor_enabled
-		_show_entry()
-	, 44.0, 16)
-	b15.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b30.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	opts_row.add_child(b15)
-	opts_row.add_child(b30)
-	opts_row.add_child(bf)
-	cvb.add_child(opts_row)
-
-	var create_btn: Button = _make_btn("CREAR SALA 2v2", Color(0.20, 0.50, 0.28), func():
+	var create_btn: Button = _make_btn("👥  CREAR SALA 2v2", Color(0.18, 0.48, 0.26), func():
 		if _name_input != null and not _name_input.text.strip_edges().is_empty():
 			my_name = _name_input.text.strip_edges()
 		is_host = true
@@ -323,18 +575,19 @@ func _show_entry() -> void:
 			_set_status("No se pudo conectar al servidor.")
 		else:
 			_show_lobby()
-	, 58.0, 20)
-	vb.add_child(create_btn)
+	, 60.0, 20)
+	tvb.add_child(create_btn)
 
 	var join_row: HBoxContainer = HBoxContainer.new()
 	join_row.add_theme_constant_override("separation", 8)
 	_join_input = LineEdit.new()
-	_join_input.placeholder_text = "CÓDIGO"
+	_join_input.placeholder_text = "CÓDIGO DE SALA"
 	_join_input.max_length = 8
-	_join_input.custom_minimum_size = Vector2(0, 54)
+	_join_input.custom_minimum_size = Vector2(0, 52)
 	_join_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_join_input.add_theme_font_size_override("font_size", 20)
-	var join_btn: Button = _make_btn("UNIRSE", Color(0.18, 0.38, 0.54), func():
+	_join_input.add_theme_font_size_override("font_size", 19)
+	_style_line_edit(_join_input)
+	var join_btn: Button = _make_btn("UNIRSE", Color(0.18, 0.36, 0.56), func():
 		var code: String = _join_input.text.strip_edges().to_upper()
 		if code.length() < 3:
 			_set_status("Ingresá un código de sala válido.")
@@ -346,25 +599,47 @@ func _show_entry() -> void:
 		state = {}
 		local_rev = -1
 		_set_status("Entrando a sala %s..." % room_code)
-		if not OnlineClient.connect_room(room_code, false, false):
-			_set_status("No se pudo conectar al servidor.")
-	, 54.0, 18)
+		OnlineClient.connect_room(room_code, false, false)
+	, 52.0, 18)
+	join_btn.custom_minimum_size = Vector2(150, 52)
 	join_row.add_child(_join_input)
 	join_row.add_child(join_btn)
-	vb.add_child(join_row)
+	tvb.add_child(join_row)
 
 	_status_lbl = Label.new()
-	_status_lbl.text = ""
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_lbl.add_theme_font_size_override("font_size", 16)
-	_status_lbl.add_theme_color_override("font_color", Color(0.95, 0.78, 0.42))
-	vb.add_child(_status_lbl)
+	_status_lbl.add_theme_font_size_override("font_size", 15)
+	_status_lbl.add_theme_color_override("font_color", Color(0.99, 0.80, 0.42))
+	tvb.add_child(_status_lbl)
 
-	vb.add_child(_make_btn("VOLVER", Color(0.32, 0.18, 0.12), func():
+	# Visual character portrait gallery
+	var char_panel: PanelContainer = _make_panel(Color(0.09, 0.055, 0.035, 0.90), Color(0.74, 0.56, 0.28, 0.85), 12, 12, 15)
+	vb.add_child(char_panel)
+	var cvb: VBoxContainer = VBoxContainer.new()
+	cvb.add_theme_constant_override("separation", 8)
+	char_panel.add_child(cvb)
+
+	var cl: Label = Label.new()
+	cl.text = "ELEGÍ TU PERSONAJE (%d)" % OnlineRoster.CHARS.size()
+	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cl.add_theme_font_size_override("font_size", 16)
+	cl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.48))
+	cvb.add_child(cl)
+
+	cvb.add_child(_make_char_grid(func(cid: String):
+		if _name_input != null and not _name_input.text.strip_edges().is_empty():
+			my_name = _name_input.text.strip_edges()
+		my_char_id = cid
+		OnlineClient.save_char_id(cid)
+		_show_entry()
+	, 4, 110.0))
+
+	vb.add_child(_make_btn("VOLVER AL MENÚ", Color(0.32, 0.14, 0.10), func():
 		OnlineClient.disconnect_room(false)
 		emit_signal("closed")
-	, 48.0, 17))
+	, 52.0, 17))
+
 
 func _set_status(msg: String) -> void:
 	if _status_lbl != null and is_instance_valid(_status_lbl):
@@ -811,7 +1086,7 @@ func _host_handle_play(pid: String, card_idx: int) -> void:
 		state["turn_seat"] = int(state.get("mano_seat", 0))
 	else:
 		br.append(best_team)
-		state["last_baza_msg"] = "Baza para %s (Eq %s)" % [str(seats[best_seat]["name"]), "A" if best_team == 0 else "B"]
+		state["last_baza_msg"] = "Baza para %s" % str(seats[best_seat]["name"])
 		state["turn_seat"] = best_seat
 	state["baza_results"] = br
 
@@ -878,8 +1153,9 @@ func _host_finish_hand(winner_team: int, pts: int) -> void:
 	add_child(t)
 	t.start()
 
+
 # ==============================================================================
-# RENDERING (LOBBY & 4-SEAT TABLE)
+# RENDERING (LOBBY & 4-SEAT DARK-FOLKLORE TABLE)
 # ==============================================================================
 func _render_current() -> void:
 	if state.is_empty():
@@ -891,110 +1167,232 @@ func _render_current() -> void:
 
 func _show_lobby() -> void:
 	_clear_ui()
-	_bg_fill(Color(0.08, 0.045, 0.028, 1.0))
+	_add_scene_bg("res://assets/layers/bg_pulperia.jpg", Color(0.035, 0.018, 0.010, 0.80))
 
 	var m: MarginContainer = MarginContainer.new()
 	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	m.add_theme_constant_override("margin_left", 24)
-	m.add_theme_constant_override("margin_right", 24)
+	m.add_theme_constant_override("margin_left", 22)
+	m.add_theme_constant_override("margin_right", 22)
 	m.add_theme_constant_override("margin_top", 28)
-	m.add_theme_constant_override("margin_bottom", 28)
+	m.add_theme_constant_override("margin_bottom", 26)
 	_ui_root.add_child(m)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 14)
+	vb.add_theme_constant_override("separation", 12)
 	m.add_child(vb)
+
+	# Room Code Plaque
+	var code_panel: PanelContainer = _make_panel(Color(0.14, 0.08, 0.04, 0.94), Color(0.96, 0.78, 0.36, 0.96), 16, 12, 16)
+	vb.add_child(code_panel)
+	var code_vb: VBoxContainer = VBoxContainer.new()
+	code_vb.add_theme_constant_override("separation", 4)
+	code_panel.add_child(code_vb)
 
 	var ttl: Label = Label.new()
 	ttl.text = "SALA 2v2:  %s" % room_code
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ttl.add_theme_font_size_override("font_size", 32)
-	ttl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.44))
-	vb.add_child(ttl)
+	ttl.add_theme_font_size_override("font_size", 34)
+	ttl.add_theme_color_override("font_color", Color(0.99, 0.85, 0.44))
+	ttl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.88))
+	ttl.add_theme_constant_override("shadow_offset_y", 3)
+	code_vb.add_child(ttl)
 
 	var cnt: int = _lobby_ready_count()
 	var sub: Label = Label.new()
-	sub.text = "Jugadores: %d / 4  ·  A %d pts  ·  Flor: %s\nElegí tu equipo (los compañeros se sientan enfrente)." % [
+	sub.text = "Jugadores: %d / 4  ·  A %d pts (M/B)  ·  Cantora: %s" % [
 		cnt, int(state.get("target", 15)), "SÍ" if bool(state.get("flor_enabled", true)) else "NO"
 	]
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.add_theme_font_size_override("font_size", 16)
-	vb.add_child(sub)
+	sub.add_theme_color_override("font_color", Color(0.94, 0.86, 0.70))
+	code_vb.add_child(sub)
 
 	if is_host:
-		sub.text += "\nPara armar parejas: tocá un jugador y después otro lugar."
-	var pick: OptionButton = OptionButton.new()
-	pick.custom_minimum_size = Vector2(0, 52)
-	pick.add_theme_font_size_override("font_size", 18)
-	for i in range(OnlineRoster.CHARS.size()):
-		pick.add_item("Mi personaje: %s" % str(OnlineRoster.CHARS[i]["name"]))
-		if str(OnlineRoster.CHARS[i]["id"]) == my_char_id:
-			pick.select(i)
-	pick.item_selected.connect(func(i: int):
-		my_char_id = str(OnlineRoster.CHARS[i]["id"])
-		OnlineClient.save_char_id(my_char_id)
-		_send2v2({"type": "join2v2", "name": my_name, "char_id": my_char_id})
-	)
-	vb.add_child(pick)
+		var tip: Label = Label.new()
+		tip.text = "Armar parejas: tocá un asiento y después otro para intercambiarlos."
+		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tip.add_theme_font_size_override("font_size", 13)
+		tip.add_theme_color_override("font_color", Color(0.96, 0.80, 0.46))
+		code_vb.add_child(tip)
+
+	# My Character bar (opens ornate gallery modal)
+	var me_ch: Dictionary = OnlineRoster.get_by_id(my_char_id)
+	var me_bar: PanelContainer = _make_panel(Color(0.11, 0.07, 0.045, 0.92), Color(0.76, 0.58, 0.28, 0.88), 12, 8, 14)
+	vb.add_child(me_bar)
+	var mhb: HBoxContainer = HBoxContainer.new()
+	mhb.add_theme_constant_override("separation", 12)
+	me_bar.add_child(mhb)
+	mhb.add_child(_make_portrait_frame(my_char_id, Vector2(54, 58), Color(0.98, 0.82, 0.40), 9))
+	var me_lbl: Label = Label.new()
+	me_lbl.text = "%s
+Personaje: %s" % [my_name, str(me_ch.get("name", ""))]
+	me_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	me_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	me_lbl.add_theme_font_size_override("font_size", 16)
+	me_lbl.add_theme_color_override("font_color", Color(0.98, 0.92, 0.78))
+	mhb.add_child(me_lbl)
+	var ch_btn: Button = _make_btn("CAMBIAR", Color(0.46, 0.28, 0.12), func():
+		_picking_char_lobby = not _picking_char_lobby
+		_show_lobby()
+	, 46.0, 15)
+	ch_btn.custom_minimum_size = Vector2(124, 46)
+	mhb.add_child(ch_btn)
+
+	# Teams side by side (Equipo A vs Equipo B)
+	var teams_row: VBoxContainer = VBoxContainer.new()
+	teams_row.add_theme_constant_override("separation", 12)
+	teams_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(teams_row)
 
 	var seats: Array = state.get("seats", [])
 	for team_idx in [0, 1]:
-		var p: PanelContainer = _make_panel(
-			Color(0.11, 0.16, 0.22, 0.96) if team_idx == 0 else Color(0.22, 0.11, 0.11, 0.96),
-			Color(0.38, 0.66, 0.92, 0.9) if team_idx == 0 else Color(0.88, 0.36, 0.36, 0.9)
-		)
-		vb.add_child(p)
+		var bg_t: Color = Color(0.08, 0.14, 0.21, 0.94) if team_idx == 0 else Color(0.21, 0.08, 0.08, 0.94)
+		var bd_t: Color = Color(0.44, 0.72, 0.96, 0.92) if team_idx == 0 else Color(0.94, 0.42, 0.38, 0.92)
+		var p: PanelContainer = _make_panel(bg_t, bd_t, 14, 12, 16)
+		teams_row.add_child(p)
 		var tvb: VBoxContainer = VBoxContainer.new()
-		tvb.add_theme_constant_override("separation", 8)
+		tvb.add_theme_constant_override("separation", 10)
 		p.add_child(tvb)
+
 		var tl: Label = Label.new()
-		tl.text = "EQUIPO A" if team_idx == 0 else "EQUIPO B"
+		var my_t_lobby: int = _team_of(_my_seat()) if _my_seat() != -1 else 0
+		tl.text = "⚔  NOSOTROS" if team_idx == my_t_lobby else "🔥  ELLOS"
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tl.add_theme_font_size_override("font_size", 22)
+		tl.add_theme_color_override("font_color", Color(0.76, 0.90, 1.0) if team_idx == 0 else Color(1.0, 0.78, 0.72))
 		tvb.add_child(tl)
+
 		var idxs: Array = [0, 2] if team_idx == 0 else [1, 3]
+		var seats_hb: HBoxContainer = HBoxContainer.new()
+		seats_hb.add_theme_constant_override("separation", 10)
+		tvb.add_child(seats_hb)
 		for si in idxs:
-			var sd: Dictionary = seats[int(si)]
-			var occupied: bool = not str(sd.get("pid", "")).is_empty()
-			var ch_name: String = str(OnlineRoster.get_by_id(str(sd.get("char_id", "toro"))).get("name", ""))
-			var txt: String = ("%s (%s)" % [str(sd["name"]), ch_name]) if occupied else "[Asiento libre]"
 			var idx: int = int(si)
-			var row: Button = _make_btn(("▶ " if idx == _sel_seat else "") + txt, Color(0.24, 0.18, 0.12), func(): _on_seat_tap(idx), 44.0, 17)
-			row.disabled = not is_host
-			tvb.add_child(row)
-		var sw_btn: Button = _make_btn("PASARME A EQUIPO %s" % ("A" if team_idx == 0 else "B"),
-			Color(0.20, 0.42, 0.62) if team_idx == 0 else Color(0.56, 0.22, 0.22),
+			var sd: Dictionary = seats[idx]
+			var occupied: bool = not str(sd.get("pid", "")).is_empty()
+			var cid: String = str(sd.get("char_id", "toro"))
+			var ch_name: String = str(OnlineRoster.get_by_id(cid).get("name", ""))
+			var is_sel: bool = (idx == _sel_seat)
+
+			var s_btn: Button = Button.new()
+			s_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			s_btn.custom_minimum_size = Vector2(0, 96)
+			s_btn.disabled = not is_host
+			var s_bg: Color = Color(0.46, 0.30, 0.10, 0.96) if is_sel else (Color(0.14, 0.10, 0.07, 0.94) if occupied else Color(0.09, 0.07, 0.055, 0.75))
+			var s_bd: Color = Color(1.0, 0.88, 0.42, 1.0) if is_sel else (bd_t if occupied else Color(0.45, 0.38, 0.30, 0.5))
+			_apply_ornate_btn_style(s_btn, s_bg, 12, s_bd)
+			s_btn.pressed.connect(func(): _on_seat_tap(idx))
+
+			var shb: HBoxContainer = HBoxContainer.new()
+			shb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			shb.offset_left = 8
+			shb.offset_right = -8
+			shb.offset_top = 8
+			shb.offset_bottom = -8
+			shb.add_theme_constant_override("separation", 10)
+			shb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			s_btn.add_child(shb)
+
+			if occupied:
+				shb.add_child(_make_portrait_frame(cid, Vector2(64, 72), s_bd, 9))
+			var lvb: VBoxContainer = VBoxContainer.new()
+			lvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lvb.alignment = BoxContainer.ALIGNMENT_CENTER
+			lvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			shb.add_child(lvb)
+			var n_lbl: Label = Label.new()
+			n_lbl.text = (("▶ " if is_sel else "") + str(sd["name"])) if occupied else "Asiento libre"
+			n_lbl.clip_text = true
+			n_lbl.add_theme_font_size_override("font_size", 17)
+			n_lbl.add_theme_color_override("font_color", Color(0.99, 0.94, 0.82) if occupied else Color(0.62, 0.54, 0.44))
+			n_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lvb.add_child(n_lbl)
+			if occupied:
+				var c_lbl: Label = Label.new()
+				c_lbl.text = ch_name
+				c_lbl.add_theme_font_size_override("font_size", 13)
+				c_lbl.add_theme_color_override("font_color", Color(0.92, 0.80, 0.54))
+				c_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				lvb.add_child(c_lbl)
+			seats_hb.add_child(s_btn)
+
+		var sw_btn: Button = _make_btn("YA ESTÁS ACÁ" if team_idx == my_t_lobby else "PASARME A ELLOS",
+			Color(0.18, 0.38, 0.60) if team_idx == 0 else Color(0.56, 0.20, 0.18),
 			func():
 				if is_host:
 					_host_handle_team_switch(my_pid, team_idx)
 				else:
 					_send2v2({"type": "team2v2", "team": team_idx}),
-			44.0, 16)
+			46.0, 16)
 		tvb.add_child(sw_btn)
 
 	if is_host:
 		var start_btn: Button = _make_btn(
 			"ARRANCAR PARTIDA (%d/4)" % cnt,
-			Color(0.22, 0.56, 0.30),
+			Color(0.18, 0.52, 0.28),
 			func(): _host_start_hand(),
-			58.0, 20
+			60.0, 21
 		)
 		start_btn.disabled = (cnt < 4)
 		vb.add_child(start_btn)
 	else:
+		var wait_p: PanelContainer = _make_panel(Color(0.12, 0.08, 0.05, 0.86), Color(0.68, 0.52, 0.26, 0.72), 12, 10, 12)
 		var wait_l: Label = Label.new()
 		wait_l.text = "Esperando a que el creador arranque cuando sean 4..."
 		wait_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		wait_l.add_theme_font_size_override("font_size", 16)
-		vb.add_child(wait_l)
+		wait_l.add_theme_color_override("font_color", Color(0.94, 0.86, 0.68))
+		wait_p.add_child(wait_l)
+		vb.add_child(wait_p)
 
-	vb.add_child(_make_btn("SALIR DE LA SALA", Color(0.32, 0.16, 0.12), func():
+	vb.add_child(_make_btn("SALIR DE LA SALA", Color(0.34, 0.14, 0.10), func():
 		if not is_host:
 			_send2v2({"type": "leave2v2"})
 		OnlineClient.disconnect_room(false)
 		emit_signal("closed")
-	, 48.0, 17))
+	, 50.0, 17))
+
+	# Optional overlay modal for changing character inside lobby
+	if _picking_char_lobby:
+		var dim: ColorRect = ColorRect.new()
+		dim.color = Color(0.02, 0.01, 0.005, 0.88)
+		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_ui_root.add_child(dim)
+
+		var modal_m: MarginContainer = MarginContainer.new()
+		modal_m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		modal_m.add_theme_constant_override("margin_left", 20)
+		modal_m.add_theme_constant_override("margin_right", 20)
+		modal_m.add_theme_constant_override("margin_top", 44)
+		modal_m.add_theme_constant_override("margin_bottom", 44)
+		_ui_root.add_child(modal_m)
+
+		var mp: PanelContainer = _make_panel(Color(0.11, 0.065, 0.04, 0.98), Color(0.96, 0.78, 0.36, 0.96), 14, 14, 16)
+		modal_m.add_child(mp)
+		var mvb: VBoxContainer = VBoxContainer.new()
+		mvb.add_theme_constant_override("separation", 10)
+		mp.add_child(mvb)
+		var mt: Label = Label.new()
+		mt.text = "ELEGÍ TU PERSONAJE"
+		mt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mt.add_theme_font_size_override("font_size", 24)
+		mt.add_theme_color_override("font_color", Color(0.99, 0.85, 0.46))
+		mvb.add_child(mt)
+		var msc: ScrollContainer = ScrollContainer.new()
+		msc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		msc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		mvb.add_child(msc)
+		msc.add_child(_make_char_grid(func(cid: String):
+			my_char_id = cid
+			OnlineClient.save_char_id(cid)
+			_picking_char_lobby = false
+			_send2v2({"type": "join2v2", "name": my_name, "char_id": my_char_id})
+			_show_lobby()
+		, 4, 110.0))
+		mvb.add_child(_make_btn("CERRAR", Color(0.34, 0.14, 0.10), func():
+			_picking_char_lobby = false
+			_show_lobby()
+		, 48.0, 17))
 
 func _on_seat_tap(idx: int) -> void:
 	if _sel_seat == -1:
@@ -1007,52 +1405,83 @@ func _on_seat_tap(idx: int) -> void:
 		_sel_seat = -1
 	_host_broadcast()
 
-func _add_portrait(seat: int, pos: Vector2, size_px: Vector2) -> void:
-	var ch: Dictionary = OnlineRoster.get_by_id(str(state["seats"][seat].get("char_id", "")))
-	var tr: TextureRect = TextureRect.new()
-	tr.texture = load(str(ch["poses"]["idle"]))
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.position = pos
-	tr.size = size_px
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui_root.add_child(tr)
-
 func _seat_badge_text(seat: int) -> String:
 	var seats: Array = state.get("seats", [])
 	var sd: Dictionary = seats[seat]
 	var tag: String = ""
 	if seat == int(state.get("mano_seat", 0)):
-		tag += " [MANO]"
+		tag += " · MANO"
 	elif _is_pie(seat):
-		tag += " [PIE]"
+		tag += " · PIE"
 	if seat == int(state.get("turn_seat", -1)) and str(state.get("phase", "")) == "play":
 		tag += " ▶"
 	return "%s%s" % [str(sd.get("name", "?")), tag]
 
-func _make_mini_card(card: Dictionary, w: float = 54.0, h: float = 78.0) -> PanelContainer:
-	var pc: PanelContainer = PanelContainer.new()
-	pc.custom_minimum_size = Vector2(w, h)
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.96, 0.92, 0.84)
-	sb.border_color = Color(0.28, 0.18, 0.10)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(8)
-	pc.add_theme_stylebox_override("panel", sb)
-	var l: Label = Label.new()
-	var suit: String = str(card.get("s", ""))
-	var sym: String = "⚔" if suit == "espada" else ("♣" if suit == "basto" else ("●" if suit == "oro" else "♥"))
-	l.text = "%d\n%s" % [int(card.get("n", 0)), sym]
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 17)
-	l.add_theme_color_override("font_color", Color(0.14, 0.22, 0.42) if suit == "espada" else (Color(0.16, 0.42, 0.16) if suit == "basto" else (Color(0.76, 0.50, 0.04) if suit == "oro" else Color(0.68, 0.12, 0.12))))
-	pc.add_child(l)
-	return pc
+func _seat_short_role(seat: int) -> String:
+	var parts: Array = []
+	if seat == int(state.get("mano_seat", 0)):
+		parts.append("MANO")
+	elif _is_pie(seat):
+		parts.append("PIE")
+	if seat == int(state.get("turn_seat", -1)) and str(state.get("phase", "")) == "play":
+		parts.append("TURNO")
+	return " · ".join(parts)
+
+func _pick_pose_path(char_id: String, want_pose: String) -> String:
+	var ch: Dictionary = OnlineRoster.get_by_id(char_id)
+	var poses: Dictionary = ch.get("poses", {})
+	if poses.has(want_pose) and ResourceLoader.exists(str(poses[want_pose])):
+		return str(poses[want_pose])
+	if poses.has("idle") and ResourceLoader.exists(str(poses["idle"])):
+		return str(poses["idle"])
+	return "res://assets/layers/protagonista.png"
+
+func _make_seated_char(seat: int, rect_pos: Vector2, rect_size: Vector2, is_turn: bool, is_partner: bool, want_pose: String) -> Control:
+	var seats: Array = state.get("seats", [])
+	var cid: String = str(seats[seat].get("char_id", "toro"))
+	var holder: Control = Control.new()
+	holder.position = rect_pos
+	holder.size = rect_size
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# Subtle warm halo behind the active player so you immediately spot whose turn it is
+	if is_turn:
+		var halo: Panel = Panel.new()
+		halo.position = Vector2(rect_size.x * 0.10, rect_size.y * 0.08)
+		halo.size = Vector2(rect_size.x * 0.80, rect_size.y * 0.80)
+		var hsb: StyleBoxFlat = StyleBoxFlat.new()
+		hsb.bg_color = Color(0.99, 0.80, 0.30, 0.14) if not is_partner else Color(0.46, 0.78, 1.0, 0.16)
+		hsb.set_corner_radius_all(int(rect_size.x * 0.42))
+		hsb.shadow_color = Color(1.0, 0.78, 0.24, 0.45) if not is_partner else Color(0.46, 0.80, 1.0, 0.45)
+		hsb.shadow_size = 24
+		halo.add_theme_stylebox_override("panel", hsb)
+		halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(halo)
+
+	var tr: TextureRect = TextureRect.new()
+	tr.texture = _get_tex(_pick_pose_path(cid, want_pose))
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Depth shading: brighten active turn / shouting player, gently dim idle players
+	if is_turn or want_pose != "idle":
+		tr.modulate = Color(1.05, 1.02, 0.96, 1.0)
+	else:
+		tr.modulate = Color(0.82, 0.76, 0.70, 0.96) if not is_partner else Color(0.90, 0.88, 0.84, 0.98)
+	holder.add_child(tr)
+
+	# Gentle alive breathing animation (very subtle so it feels organic)
+	var tw: Tween = holder.create_tween()
+	tw.set_loops()
+	tw.tween_property(tr, "position:y", -3.0 if is_turn else -1.8, 1.25 + float(seat) * 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(tr, "position:y", 0.0, 1.25 + float(seat) * 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return holder
 
 func _show_table() -> void:
 	_clear_ui()
-	_bg_fill(Color(0.09, 0.14, 0.09, 1.0)) # Dark felt green
+	# Layer 1: Warm pulpería scene behind all seated players
+	_add_scene_bg("res://assets/layers/bg_pulperia.jpg", Color(0.035, 0.020, 0.010, 0.44))
 
 	var my_s: int = _my_seat()
 	if my_s == -1:
@@ -1063,156 +1492,348 @@ func _show_table() -> void:
 	var my_team: int = _team_of(my_s)
 	var sc: Array = state.get("scores", [0, 0])
 	var seats: Array = state.get("seats", [])
+	var turn_s: int = int(state.get("turn_seat", -1))
+	var phase: String = str(state.get("phase", ""))
 
-	# Top scoreboard bar
-	var top_bar: PanelContainer = _make_panel(Color(0.12, 0.07, 0.04, 0.96), Color(0.72, 0.54, 0.24))
-	top_bar.position = Vector2(12, 12)
-	top_bar.custom_minimum_size = Vector2(vw - 24, 58)
-	_ui_root.add_child(top_bar)
-	var thb: HBoxContainer = HBoxContainer.new()
-	thb.add_theme_constant_override("separation", 10)
-	top_bar.add_child(thb)
-	var sl: Label = Label.new()
-	sl.text = "EQ A: %d  |  EQ B: %d  (a %d)  ·  Sala %s" % [int(sc[0]), int(sc[1]), int(state.get("target", 15)), room_code]
-	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sl.add_theme_font_size_override("font_size", 18)
-	sl.add_theme_color_override("font_color", Color(0.98, 0.88, 0.58))
-	thb.add_child(sl)
-	var exit_b: Button = _make_btn("SALIR", Color(0.46, 0.16, 0.12), func():
+	# Detect latest voice/canto pose reaction
+	var vtag: String = str(state.get("voice_tag", ""))
+	if not vtag.is_empty() and vtag != _last_shout_tag:
+		_last_shout_tag = vtag
+		var parts: PackedStringArray = vtag.split("_")
+		if parts.size() >= 3:
+			_last_shout_seat = int(parts[1])
+			var vkey: String = str(state.get("voice_key", ""))
+			if vkey in ["p_truco", "voz_retruco", "voz_vale4", "p_envido", "voz_real", "voz_falta", "voz_flor", "p_quiero"]:
+				_last_shout_pose = "shout"
+			elif vkey in ["gana_baza", "carta_alta"]:
+				_last_shout_pose = "wink"
+			elif vkey in ["p_noquiero", "pierde_baza", "voz_mazo"]:
+				_last_shout_pose = "angry"
+			else:
+				_last_shout_pose = "idle"
+
+	# Layer 2: THE 3 OTHER PLAYERS SEATED BEHIND THE TABLE (bottom tucked behind table_fg.png!)
+	# Partner sits centered & slightly deeper in perspective
+	var p_pose: String = _last_shout_pose if _last_shout_seat == partner_s else "idle"
+	_ui_root.add_child(_make_seated_char(
+		partner_s,
+		Vector2(vw * 0.5 - 140.0, 94.0),
+		Vector2(280.0, 342.0),
+		turn_s == partner_s and phase == "play",
+		true,
+		p_pose
+	))
+
+	# Left & Right rivals sit on each side of the table
+	var l_pose: String = _last_shout_pose if _last_shout_seat == left_s else "idle"
+	_ui_root.add_child(_make_seated_char(
+		left_s,
+		Vector2(-24.0, 122.0),
+		Vector2(262.0, 318.0),
+		turn_s == left_s and phase == "play",
+		false,
+		l_pose
+	))
+
+	var r_pose: String = _last_shout_pose if _last_shout_seat == right_s else "idle"
+	_ui_root.add_child(_make_seated_char(
+		right_s,
+		Vector2(vw - 238.0, 122.0),
+		Vector2(262.0, 318.0),
+		turn_s == right_s and phase == "play",
+		false,
+		r_pose
+	))
+
+	# Layer 3: WOODEN TABLE FOREGROUND (covers the lower torsos so everyone genuinely sits behind it!)
+	var tbl_y: float = 382.0
+	var tbl_tex: Texture2D = _get_tex("res://assets/layers/table_fg.png")
+	if tbl_tex != null:
+		var tbl: TextureRect = TextureRect.new()
+		tbl.texture = tbl_tex
+		tbl.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tbl.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tbl.position = Vector2(0, tbl_y)
+		tbl.size = Vector2(vw, vh - tbl_y)
+		tbl.modulate = Color(0.95, 0.89, 0.80, 1.0)
+		tbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ui_root.add_child(tbl)
+	else:
+		var felt: ColorRect = ColorRect.new()
+		felt.position = Vector2(0, tbl_y)
+		felt.size = Vector2(vw, vh - tbl_y)
+		felt.color = Color(0.16, 0.10, 0.06, 1.0)
+		_ui_root.add_child(felt)
+
+	# Thin dark bevel/rim shadow right along the table edge to ground the seated sprites
+	var rim: ColorRect = ColorRect.new()
+	rim.position = Vector2(0, tbl_y - 2)
+	rim.size = Vector2(vw, 6)
+	rim.color = Color(0.06, 0.03, 0.015, 0.78)
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_root.add_child(rim)
+
+	# Subtle warm shadow over the lower deck zone so playable cards & buttons pop
+	var bot_grad: ColorRect = ColorRect.new()
+	bot_grad.position = Vector2(0, 772)
+	bot_grad.size = Vector2(vw, vh - 772)
+	bot_grad.color = Color(0.03, 0.018, 0.010, 0.56)
+	bot_grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_root.add_child(bot_grad)
+
+	# Layer 4: TOP MATCHSTICK SCOREBOARD (NOSOTROS vs ELLOS with fósforos/palos!)
+	var us_pts: int = int(sc[my_team])
+	var them_pts: int = int(sc[1 - my_team])
+	var mboard: _Match2v2Board = _Match2v2Board.new()
+	mboard.position = Vector2(10, 8)
+	mboard.size = Vector2(vw - 96, 62)
+	mboard.us_score = us_pts
+	mboard.them_score = them_pts
+	mboard.target_score = int(state.get("target", 15))
+	mboard.room_txt = "Sala " + room_code
+	mboard.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_root.add_child(mboard)
+
+	var exit_b: Button = _make_btn("SALIR", Color(0.48, 0.14, 0.10), func():
 		if not is_host:
 			_send2v2({"type": "leave2v2"})
 		OnlineClient.disconnect_room(false)
 		emit_signal("closed")
-	, 36.0, 14)
-	thb.add_child(exit_b)
+	, 48.0, 13)
+	exit_b.position = Vector2(vw - 82, 15)
+	exit_b.size = Vector2(72, 48)
+	_ui_root.add_child(exit_b)
 
-	# Partner panel (top center) with VISIBLE partner cards
-	var p_panel: PanelContainer = _make_panel(Color(0.10, 0.18, 0.24, 0.94), Color(0.42, 0.72, 0.96))
-	p_panel.position = Vector2(vw * 0.5 - 165, 86)
-	p_panel.custom_minimum_size = Vector2(330, 128)
-	_ui_root.add_child(p_panel)
-	var pvb: VBoxContainer = VBoxContainer.new()
-	pvb.add_theme_constant_override("separation", 6)
-	p_panel.add_child(pvb)
-	var plbl: Label = Label.new()
-	plbl.text = "COMPAÑERO · %s" % _seat_badge_text(partner_s)
-	plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	plbl.add_theme_font_size_override("font_size", 15)
-	pvb.add_child(plbl)
-	var phb: HBoxContainer = HBoxContainer.new()
-	phb.alignment = BoxContainer.ALIGNMENT_CENTER
-	phb.add_theme_constant_override("separation", 8)
-	pvb.add_child(phb)
-	for c in state["hands"][partner_s]:
-		phb.add_child(_make_mini_card(c, 54, 78))
+	# Layer 5: COMPACT CANTO / BANNER PILL (y = 66..102 — keeps all 3 faces unobstructed!)
+	var ban_text: String = str(state.get("banner", ""))
+	if not ban_text.is_empty():
+		var ban_p: PanelContainer = _make_panel(Color(0.07, 0.04, 0.022, 0.86), Color(0.92, 0.74, 0.34, 0.88), 12, 4, 10)
+		ban_p.position = Vector2(28, 74)
+		ban_p.size = Vector2(vw - 56, 36)
+		_ui_root.add_child(ban_p)
+		var ban: Label = Label.new()
+		ban.text = ban_text
+		ban.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ban.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		ban.clip_text = true
+		ban.add_theme_font_size_override("font_size", 16)
+		ban.add_theme_color_override("font_color", Color(1.0, 0.90, 0.50))
+		ban_p.add_child(ban)
 
-	# Left & Right opponent badges
-	for pair in [[left_s, Vector2(18, 250)], [right_s, Vector2(vw - 188, 250)]]:
-		var rs: int = int(pair[0])
-		var rp: PanelContainer = _make_panel(Color(0.24, 0.10, 0.10, 0.94), Color(0.88, 0.36, 0.36))
-		rp.position = pair[1]
-		rp.custom_minimum_size = Vector2(170, 96)
-		_ui_root.add_child(rp)
-		var rvb: VBoxContainer = VBoxContainer.new()
-		rp.add_child(rvb)
-		var rl: Label = Label.new()
-		rl.text = _seat_badge_text(rs)
-		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rl.add_theme_font_size_override("font_size", 15)
-		rvb.add_child(rl)
-		var rc: Label = Label.new()
-		rc.text = "Cartas: %d" % (state["hands"][rs] as Array).size()
-		rc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rc.add_theme_font_size_override("font_size", 14)
-		rc.add_theme_color_override("font_color", Color(0.90, 0.78, 0.62))
-		rvb.add_child(rc)
+	# Layer 6: RIM NAMEPLATES (right on the table edge in front of each seated player!)
+	# Partner nameplate (center)
+	var p_turn: bool = (turn_s == partner_s and phase == "play")
+	var p_bd: Color = Color(1.0, 0.86, 0.36, 1.0) if p_turn else Color(0.46, 0.74, 0.96, 0.94)
+	var p_plate: PanelContainer = _make_panel(Color(0.07, 0.13, 0.20, 0.94), p_bd, 10, 4, 9)
+	p_plate.position = Vector2(vw * 0.5 - 122, 344)
+	p_plate.size = Vector2(244, 34)
+	_ui_root.add_child(p_plate)
+	var p_nl: Label = Label.new()
+	var p_role: String = _seat_short_role(partner_s)
+	p_nl.text = "%s%s" % [str(seats[partner_s].get("name", "?")), (" · " + p_role if not p_role.is_empty() else " · COMPA")]
+	p_nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p_nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	p_nl.clip_text = true
+	p_nl.add_theme_font_size_override("font_size", 13)
+	p_nl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.50) if p_turn else Color(0.80, 0.92, 1.0))
+	p_plate.add_child(p_nl)
 
-	_add_portrait(left_s, Vector2(18, 92), Vector2(150, 154))
-	_add_portrait(right_s, Vector2(vw - 168, 92), Vector2(150, 154))
-	_add_portrait(partner_s, Vector2(vw * 0.5 - 90, 216), Vector2(180, 148))
+	# Left & Right rival nameplates
+	for spec in [[left_s, Vector2(12, 344)], [right_s, Vector2(vw - 210, 344)]]:
+		var rs: int = int(spec[0])
+		var r_turn: bool = (turn_s == rs and phase == "play")
+		var r_bd: Color = Color(1.0, 0.86, 0.36, 1.0) if r_turn else Color(0.90, 0.38, 0.34, 0.92)
+		var r_plate: PanelContainer = _make_panel(Color(0.20, 0.08, 0.07, 0.94), r_bd, 8, 4, 9)
+		r_plate.position = spec[1]
+		r_plate.size = Vector2(198, 34)
+		_ui_root.add_child(r_plate)
+		var r_nl: Label = Label.new()
+		var r_role: String = _seat_short_role(rs)
+		r_nl.text = "%s%s" % [str(seats[rs].get("name", "?")), (" · " + r_role if not r_role.is_empty() else "")]
+		r_nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		r_nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		r_nl.clip_text = true
+		r_nl.add_theme_font_size_override("font_size", 13)
+		r_nl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.50) if r_turn else Color(1.0, 0.84, 0.80))
+		r_plate.add_child(r_nl)
 
-	# Banner / status in upper table
-	var ban: Label = Label.new()
-	ban.text = str(state.get("banner", ""))
-	ban.position = Vector2(20, 366)
-	ban.custom_minimum_size = Vector2(vw - 40, 56)
-	ban.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ban.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ban.add_theme_font_size_override("font_size", 21)
-	ban.add_theme_color_override("font_color", Color(1.0, 0.90, 0.56))
-	_ui_root.add_child(ban)
+	# Layer 7: HANDS ON THE TABLE EDGE (Partner VISIBLE real CardView cards + Rivals face-down fans)
+	var p_hand: Array = state["hands"][partner_s]
+	var p_gap: float = 58.0
+	var p_cx_start: float = vw * 0.5 - (float(maxi(0, p_hand.size() - 1)) * p_gap) * 0.5
+	for i in range(p_hand.size()):
+		var p_norm: float = float(i) - float(p_hand.size() - 1) * 0.5
+		var pcv: CardView = _make_real_card(p_hand[i], true, 0.41, true, false, false)
+		pcv.position = Vector2(p_cx_start + float(i) * p_gap - 66.0, 428.0 - 98.0 + abs(p_norm) * 3.0)
+		pcv.rotation = p_norm * 0.08
+		_ui_root.add_child(pcv)
 
-	# Played cards on center table (cross layout)
-	var pos_map: Dictionary = {
-		partner_s: Vector2(vw * 0.5 - 32, 434),
-		left_s: Vector2(vw * 0.5 - 128, 496),
-		right_s: Vector2(vw * 0.5 + 64, 496),
-		my_s: Vector2(vw * 0.5 - 32, 558),
+	# Left rival face-down mini card fan on left table edge
+	var l_cnt: int = (state["hands"][left_s] as Array).size()
+	for i in range(l_cnt):
+		var lcv: CardView = _make_real_card({}, false, 0.30, true, false, false)
+		lcv.position = Vector2(56.0 + float(i) * 24.0 - 66.0, 416.0 - 98.0)
+		lcv.rotation = (float(i) - float(l_cnt - 1) * 0.5) * 0.14
+		_ui_root.add_child(lcv)
+
+	# Right rival face-down mini card fan on right table edge
+	var r_cnt: int = (state["hands"][right_s] as Array).size()
+	for i in range(r_cnt):
+		var rcv: CardView = _make_real_card({}, false, 0.30, true, false, false)
+		rcv.position = Vector2(vw - 110.0 + float(i) * 24.0 - 66.0, 416.0 - 98.0)
+		rcv.rotation = (float(i) - float(r_cnt - 1) * 0.5) * 0.14
+		_ui_root.add_child(rcv)
+
+	# Compact truco/baza badge tucked left-center on table
+	var br: Array = state.get("baza_results", [])
+	var b_dots: String = ""
+	for r in br:
+		if int(r) == -1:
+			b_dots += "◆ "
+		elif int(r) == my_team:
+			b_dots += "● "
+		else:
+			b_dots += "○ "
+	var tl_val: int = int(state.get("truco_level", 0))
+	var tl_txt: String = "VALE 4" if tl_val == 3 else ("RETRUCO" if tl_val == 2 else ("TRUCO" if tl_val == 1 else "RONDA %d" % (br.size() + 1)))
+	var info_pill: PanelContainer = _make_panel(Color(0.08, 0.045, 0.025, 0.88), Color(0.84, 0.66, 0.32, 0.84), 10, 4, 9)
+	info_pill.position = Vector2(14, 476)
+	info_pill.size = Vector2(142, 46)
+	_ui_root.add_child(info_pill)
+	var ip_vb: VBoxContainer = VBoxContainer.new()
+	ip_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	ip_vb.add_theme_constant_override("separation", 1)
+	info_pill.add_child(ip_vb)
+	var ip1: Label = Label.new()
+	ip1.text = tl_txt
+	ip1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ip1.add_theme_font_size_override("font_size", 13)
+	ip1.add_theme_color_override("font_color", Color(1.0, 0.86, 0.40) if tl_val > 0 else Color(0.92, 0.84, 0.68))
+	ip_vb.add_child(ip1)
+	var ip2: Label = Label.new()
+	ip2.text = ("Bazas: " + b_dots.strip_edges()) if not b_dots.is_empty() else "Sin bazas"
+	ip2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ip2.add_theme_font_size_override("font_size", 11)
+	ip2.add_theme_color_override("font_color", Color(0.88, 0.80, 0.64))
+	ip_vb.add_child(ip2)
+
+	# Layer 8: PLAYED BAZA CARDS (real CardView cross layout + throw-in animation from each seat!)
+	var bc_list: Array = state.get("baza_cards", [])
+	if bc_list.is_empty():
+		_anim_baza_keys.clear()
+	var center_map: Dictionary = {
+		partner_s: Vector2(vw * 0.5, 540.0),
+		left_s: Vector2(vw * 0.5 - 152.0, 608.0),
+		right_s: Vector2(vw * 0.5 + 152.0, 608.0),
+		my_s: Vector2(vw * 0.5, 668.0),
 	}
-	for item in state.get("baza_cards", []):
+	var start_offset_map: Dictionary = {
+		partner_s: Vector2(0.0, -140.0),
+		left_s: Vector2(-190.0, -110.0),
+		right_s: Vector2(190.0, -110.0),
+		my_s: Vector2(0.0, 175.0),
+	}
+	var rot_map: Dictionary = {
+		partner_s: -0.05,
+		left_s: -0.10,
+		right_s: 0.10,
+		my_s: 0.04,
+	}
+	for item in bc_list:
 		var s: int = int(item["seat"])
-		var mc: PanelContainer = _make_mini_card(item["card"], 64, 92)
-		mc.position = pos_map.get(s, Vector2(vw * 0.5 - 32, 496))
-		_ui_root.add_child(mc)
+		var card_d: Dictionary = item["card"]
+		var ckey: String = "%d_%d_%s" % [int(state.get("baza_idx", 0)), s, str(card_d.get("s", "")) + str(card_d.get("n", ""))]
+		var target_center: Vector2 = center_map.get(s, Vector2(vw * 0.5, 600.0))
+		var target_pos: Vector2 = Vector2(target_center.x - 66.0, target_center.y - 98.0)
+		var target_rot: float = float(rot_map.get(s, 0.0))
+		var cv: CardView = _make_real_card(card_d, true, 0.66, true, false, false)
+		cv.rotation = target_rot
+		_ui_root.add_child(cv)
+		if not _anim_baza_keys.has(ckey):
+			_anim_baza_keys[ckey] = true
+			var off: Vector2 = start_offset_map.get(s, Vector2.ZERO)
+			cv.position = target_pos + off
+			cv.scale = Vector2(0.84, 0.84)
+			var ctw: Tween = cv.create_tween().set_parallel(true)
+			ctw.tween_property(cv, "position", target_pos, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			ctw.tween_property(cv, "scale", Vector2(0.66, 0.66), 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		else:
+			cv.position = target_pos
 
 	var lb: String = str(state.get("last_baza_msg", ""))
 	if not lb.is_empty():
+		var lb_p: PanelContainer = _make_panel(Color(0.08, 0.14, 0.08, 0.92), Color(0.56, 0.84, 0.52, 0.84), 14, 3, 10)
+		lb_p.position = Vector2(vw * 0.5 - 190, 738)
+		lb_p.size = Vector2(380, 32)
+		_ui_root.add_child(lb_p)
 		var lbl_b: Label = Label.new()
 		lbl_b.text = lb
-		lbl_b.position = Vector2(20, 666)
-		lbl_b.custom_minimum_size = Vector2(vw - 40, 34)
 		lbl_b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl_b.add_theme_font_size_override("font_size", 18)
-		lbl_b.add_theme_color_override("font_color", Color(0.76, 0.96, 0.72))
-		_ui_root.add_child(lbl_b)
+		lbl_b.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl_b.add_theme_font_size_override("font_size", 15)
+		lbl_b.add_theme_color_override("font_color", Color(0.82, 0.98, 0.78))
+		lb_p.add_child(lbl_b)
 
-	# My label
-	var my_lbl: Label = Label.new()
-	my_lbl.text = "VOS · %s (Eq %s)" % [_seat_badge_text(my_s), "A" if my_team == 0 else "B"]
-	my_lbl.position = Vector2(20, 718)
-	my_lbl.custom_minimum_size = Vector2(vw - 40, 30)
-	my_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	my_lbl.add_theme_font_size_override("font_size", 18)
-	_ui_root.add_child(my_lbl)
-
-	# My 3 clickable cards (large)
-	var my_hand: Array = state["hands"][my_s]
+	# Layer 9: MY SEAT PILL + MY 3 REAL PLAYABLE CardView CARDS
 	var pend: Dictionary = state.get("pending", {})
-	var can_play: bool = (str(state.get("phase", "")) == "play" and pend.is_empty() and int(state.get("turn_seat", -1)) == my_s)
-	var card_w: float = 136.0
-	var gap: float = 18.0
-	var start_x: float = (vw - (my_hand.size() * card_w + maxi(0, my_hand.size() - 1) * gap)) * 0.5
+	var can_play: bool = (phase == "play" and pend.is_empty() and turn_s == my_s)
+	var my_pill: PanelContainer = _make_panel(
+		Color(0.09, 0.15, 0.22, 0.92) if my_team == 0 else Color(0.22, 0.09, 0.09, 0.92),
+		Color(1.0, 0.86, 0.38, 1.0) if can_play else Color(0.82, 0.66, 0.34, 0.82),
+		14, 4, 10
+	)
+	my_pill.position = Vector2(vw * 0.5 - 210, 776)
+	my_pill.size = Vector2(420, 32)
+	_ui_root.add_child(my_pill)
+	var my_lbl: Label = Label.new()
+	my_lbl.text = "VOS · %s · NOSOTROS%s" % [_seat_badge_text(my_s), "  —  TU TURNO" if can_play else ""]
+	my_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	my_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	my_lbl.add_theme_font_size_override("font_size", 14)
+	my_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.54) if can_play else Color(0.95, 0.88, 0.76))
+	my_pill.add_child(my_lbl)
+
+	var my_hand: Array = state["hands"][my_s]
+	var fan_gap: float = 152.0
+	var cx_base: float = vw * 0.5 - (float(maxi(0, my_hand.size() - 1)) * fan_gap) * 0.5
 	for i in range(my_hand.size()):
 		var c: Dictionary = my_hand[i]
-		var suit: String = str(c.get("s", ""))
-		var sym: String = "⚔" if suit == "espada" else ("♣" if suit == "basto" else ("●" if suit == "oro" else "♥"))
-		var cb: Button = _make_btn(
-			"%d\n%s\n%s" % [int(c.get("n", 0)), sym, suit.to_upper()],
-			Color(0.95, 0.91, 0.82) if can_play else Color(0.62, 0.58, 0.52),
-			func(): _send2v2({"type": "play2v2", "card_idx": i}),
-			184.0, 24
-		)
-		cb.custom_minimum_size = Vector2(card_w, 184.0)
-		cb.position = Vector2(start_x + i * (card_w + gap), 758)
-		cb.add_theme_color_override("font_color", Color(0.12, 0.20, 0.38) if suit == "espada" else (Color(0.14, 0.38, 0.14) if suit == "basto" else (Color(0.72, 0.46, 0.04) if suit == "oro" else Color(0.66, 0.10, 0.10))))
-		cb.disabled = not can_play
-		_ui_root.add_child(cb)
+		var idx: int = i
+		var cv: CardView = _make_real_card(c, true, 0.94, false, can_play, false)
+		var norm: float = float(i) - float(my_hand.size() - 1) * 0.5
+		var cx: float = cx_base + float(i) * fan_gap
+		var cy: float = (908.0 if can_play else 918.0) + abs(norm) * 8.0
+		cv.position = Vector2(cx - 66.0, cy - 98.0)
+		cv.rotation = norm * 0.065
+		cv.hand_index = idx
+		if can_play:
+			cv.card_pressed.connect(func(_cv):
+				_send2v2({"type": "play2v2", "card_idx": idx})
+			)
+		_ui_root.add_child(cv)
 
-	# Action Dock (exact 2v2 rules!)
-	var dock: GridContainer = GridContainer.new()
-	dock.columns = 3
-	dock.position = Vector2(20, 968)
-	dock.custom_minimum_size = Vector2(vw - 40, 220)
-	dock.add_theme_constant_override("h_separation", 8)
-	dock.add_theme_constant_override("v_separation", 8)
-	_ui_root.add_child(dock)
+	# Layer 10: ORNATE ACTION DOCK TRAY (y = 1024..1264)
+	var dock_tray: PanelContainer = _make_panel(Color(0.09, 0.052, 0.030, 0.95), Color(0.84, 0.66, 0.34, 0.90), 12, 12, 16)
+	dock_tray.position = Vector2(14, 1024)
+	dock_tray.size = Vector2(vw - 28, 240)
+	_ui_root.add_child(dock_tray)
 
-	if str(state.get("phase", "")) == "match_end":
+	var dock_vb: VBoxContainer = VBoxContainer.new()
+	dock_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	dock_vb.add_theme_constant_override("separation", 10)
+	dock_tray.add_child(dock_vb)
+
+	if phase == "match_end":
 		var wt: int = int(state.get("winner_team", 0))
+		var wl: Label = Label.new()
+		wl.text = ("¡GANAMOS NOSOTROS!  (%d - %d)" if wt == my_team else "¡GANARON ELLOS!  (%d - %d)") % [us_pts, them_pts]
+		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		wl.add_theme_font_size_override("font_size", 24)
+		wl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.44))
+		dock_vb.add_child(wl)
 		var win_b: Button = _make_btn(
-			"¡GANÓ EQ %s! REVANCHA" % ("A" if wt == 0 else "B"),
-			Color(0.22, 0.58, 0.30),
+			"🔄  JUGAR REVANCHA",
+			Color(0.18, 0.52, 0.28),
 			func():
 				if is_host:
 					state["scores"] = [0, 0]
@@ -1220,12 +1841,17 @@ func _show_table() -> void:
 					_host_start_hand()
 				else:
 					_send2v2({"type": "rematch2v2"}),
-			64.0, 20
+			64.0, 21
 		)
-		win_b.position = Vector2(60, 990)
-		win_b.custom_minimum_size = Vector2(vw - 120, 64)
-		_ui_root.add_child(win_b)
+		dock_vb.add_child(win_b)
 		return
+
+	var dock: GridContainer = GridContainer.new()
+	dock.columns = 3
+	dock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dock.add_theme_constant_override("h_separation", 10)
+	dock.add_theme_constant_override("v_separation", 10)
+	dock_vb.add_child(dock)
 
 	if not pend.is_empty():
 		var pt: String = str(pend.get("type", ""))
@@ -1234,12 +1860,12 @@ func _show_table() -> void:
 			(pt == "truco") or (pt == "envido" and _is_pie(my_s)) or (pt == "contraflor" and int(pend.get("target_seat", -1)) == my_s)
 		)
 		if i_must_resp:
-			var q_b: Button = _make_btn("CONTRAFLOR" if pt == "contraflor" else "QUIERO", Color(0.20, 0.56, 0.28), func():
+			var q_b: Button = _make_btn("CONTRAFLOR" if pt == "contraflor" else "QUIERO", Color(0.18, 0.52, 0.26), func():
 				_send2v2({"type": "resp2v2", "resp": "QUIERO"})
-			, 56.0, 17)
-			var nq_b: Button = _make_btn("ACHICO" if pt == "contraflor" else "NO QUIERO", Color(0.58, 0.16, 0.14), func():
+			, 62.0, 18)
+			var nq_b: Button = _make_btn("ACHICO" if pt == "contraflor" else "NO QUIERO", Color(0.56, 0.14, 0.12), func():
 				_send2v2({"type": "resp2v2", "resp": "NOQUIERO"})
-			, 56.0, 17)
+			, 62.0, 18)
 			q_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			nq_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			dock.add_child(q_b)
@@ -1247,50 +1873,52 @@ func _show_table() -> void:
 			if pt == "envido" and _is_pie(my_s):
 				for ev in ["ENVIDO", "REAL", "FALTA"]:
 					if _can_raise_envido(ev):
-						var eb: Button = _make_btn(ev, Color(0.56, 0.36, 0.12), func():
+						var eb: Button = _make_btn(ev, Color(0.56, 0.34, 0.10), func():
 							_send2v2({"type": "canto2v2", "canto": ev})
-						, 56.0, 16)
+						, 62.0, 17)
 						eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 						dock.add_child(eb)
 			elif pt == "truco":
 				var next_lvl: int = int(pend.get("want_lvl", 1)) + 1
 				if next_lvl <= 3:
 					var tc: String = "RETRUCO" if next_lvl == 2 else "VALE4"
-					var tl_b: Button = _make_btn("RETRUCO" if next_lvl == 2 else "VALE 4", Color(0.62, 0.14, 0.14), func():
+					var tl_b: Button = _make_btn("RETRUCO" if next_lvl == 2 else "VALE 4", Color(0.62, 0.12, 0.12), func():
 						_send2v2({"type": "canto2v2", "canto": tc})
-					, 56.0, 16)
+					, 62.0, 17)
 					tl_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 					dock.add_child(tl_b)
 				if int(state.get("baza_idx", 0)) == 0 and not bool(state.get("envido_done", false)) and _is_pie(my_s):
-					var eo: Button = _make_btn("ENVIDO", Color(0.56, 0.36, 0.12), func():
+					var eo: Button = _make_btn("ENVIDO", Color(0.56, 0.34, 0.10), func():
 						_send2v2({"type": "canto2v2", "canto": "ENVIDO"})
-					, 56.0, 16)
+					, 62.0, 17)
 					eo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 					dock.add_child(eo)
 		else:
 			var wait_l: Label = Label.new()
 			wait_l.text = "Esperando respuesta de %s..." % ("los PIES" if pt == "envido" else "el otro equipo")
 			wait_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			wait_l.add_theme_font_size_override("font_size", 18)
-			dock.add_child(wait_l)
+			wait_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			wait_l.add_theme_font_size_override("font_size", 19)
+			wait_l.add_theme_color_override("font_color", Color(0.96, 0.86, 0.62))
+			dock_vb.add_child(wait_l)
 		return
 
 	# Normal turn action buttons
-	var is_my_turn: bool = (str(state.get("phase", "")) == "play" and int(state.get("turn_seat", -1)) == my_s)
+	var is_my_turn: bool = (phase == "play" and turn_s == my_s)
 	var b0: bool = int(state.get("baza_idx", 0)) == 0
 
 	if bool(state.get("flor_enabled", true)) and b0 and not bool(state.get("flor_done", false)) and TrucoRules.has_flor(my_hand):
-		var fb: Button = _make_btn("FLOR", Color(0.64, 0.24, 0.48), func():
+		var fb: Button = _make_btn("FLOR", Color(0.60, 0.20, 0.44), func():
 			_send2v2({"type": "canto2v2", "canto": "FLOR"})
-		, 54.0, 17)
+		, 60.0, 18)
 		fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dock.add_child(fb)
 
 	if b0 and int(state.get("truco_level", 0)) == 0 and not bool(state.get("envido_done", false)) and _is_pie(my_s) and is_my_turn:
 		for ev in ["ENVIDO", "REAL", "FALTA"]:
-			var eb: Button = _make_btn(ev, Color(0.56, 0.36, 0.12), func():
+			var eb: Button = _make_btn(ev, Color(0.56, 0.34, 0.10), func():
 				_send2v2({"type": "canto2v2", "canto": ev})
-			, 54.0, 16)
+			, 60.0, 17)
 			eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			dock.add_child(eb)
 
@@ -1299,14 +1927,14 @@ func _show_table() -> void:
 	if can_t:
 		var tc_name: String = "TRUCO" if tl == 0 else ("RETRUCO" if tl == 1 else "VALE4")
 		var tc_lbl: String = "TRUCO" if tl == 0 else ("RETRUCO" if tl == 1 else "VALE 4")
-		var tb: Button = _make_btn(tc_lbl, Color(0.60, 0.14, 0.14), func():
+		var tb: Button = _make_btn(tc_lbl, Color(0.60, 0.14, 0.12), func():
 			_send2v2({"type": "canto2v2", "canto": tc_name})
-		, 54.0, 17)
+		, 60.0, 18)
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dock.add_child(tb)
 
-	var mb: Button = _make_btn("AL MAZO", Color(0.24, 0.16, 0.12), func():
+	var mb: Button = _make_btn("AL MAZO", Color(0.26, 0.16, 0.11), func():
 		_send2v2({"type": "mazo2v2"})
-	, 54.0, 16)
+	, 60.0, 17)
 	mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dock.add_child(mb)
