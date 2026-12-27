@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 env:
   GODOT_VERSION: 4.3
   EXPORT_NAME: truco-sin-patron
@@ -42,8 +45,13 @@ jobs:
             ANDROID_PATH="/opt/android-sdk"
           fi
 
-          # Auto-bump version/code para que Android permita pisar la APK anterior
+          # Auto-bump version/code y AppVersion.gd para que el aviso de actualización coincida con la build
           sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          sed -i "s/^version\/name=.*/version\/name=\"1.0.${{ github.run_number }}\"/" export_presets.cfg
+          if [ -f scripts/AppVersion.gd ]; then
+            sed -i "s/^const CODE: int = .*/const CODE: int = ${{ github.run_number }}/" scripts/AppVersion.gd
+            sed -i "s/^const NAME: String = .*/const NAME: String = \"1.0.${{ github.run_number }}\"/" scripts/AppVersion.gd
+          fi
 
           KEYSTORE="$HOME/.android/debug.keystore"
           KS_USER="androiddebugkey"
@@ -55,7 +63,6 @@ jobs:
             echo "$KEYSTORE_B64" | tr -d ' \n\r' | base64 -d > "$KEYSTORE"
             KS_USER="$KEY_ALIAS"
             KS_PASS="${KEY_PASS:-$KEYSTORE_PASS}"
-            # Exportar en modo debug usando siempre la misma llave persistente
             printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "%s"\nexport/android/debug_keystore_pass = "%s"\n' \
               "$JAVA_PATH" "$ANDROID_PATH" "$KEYSTORE" "$KS_USER" "$KS_PASS" > "$HOME/.config/godot/editor_settings-4.tres"
           else
@@ -74,12 +81,26 @@ jobs:
       - name: Exportar APK instalable (misma firma persistente)
         run: |
           godot --headless --verbose --export-debug "Android" "build/${EXPORT_NAME}.apk"
+          printf '{"version_code": %s, "version_name": "1.0.%s", "apk_url": "https://github.com/%s/releases/download/latest/%s.apk"}\n' \
+            "${{ github.run_number }}" "${{ github.run_number }}" "${{ github.repository }}" "${EXPORT_NAME}" > build/version.json
+          cat build/version.json
           ls -lh build/
 
-      - name: Subir APK listo para descargar
+      - name: Subir APK listo para descargar (Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: Truco-Sin-Patron-Godot-APK
           path: build/${{ env.EXPORT_NAME }}.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publicar Release latest con version.json (aviso de actualización en app)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Truco: Sin Patrón — v1.0.${{ github.run_number }}"
+          body: "Build automática #${{ github.run_number }}. Al tocar ACTUALIZAR dentro del juego se descarga e instala encima sin perder datos."
+          make_latest: "true"
+          files: |
+            build/${{ env.EXPORT_NAME }}.apk
+            build/version.json

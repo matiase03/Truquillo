@@ -16,6 +16,7 @@ const DUCK_MUSIC_DB: float = -22.0
 var streams: Dictionary = {}
 var quote_cache: Dictionary = {}
 var sabri_streams: Dictionary = {}
+var custom_voice_banks: Dictionary = {}
 var voice_queue: Array = [] # each entry: {"stream": AudioStream, "pitch": float}
 var current_voice_pitch: float = 1.0
 var current_music_pitch: float = 1.0
@@ -373,6 +374,79 @@ func play_sabri(key: String, interrupt: bool = false) -> bool:
 	elif key == "pierde_baza":
 		pick_key = "pierde_baza_1" if randf() < 0.50 else "pierde_baza_2"
 	var s: AudioStream = sabri_streams.get(pick_key)
+	if s == null:
+		return false
+	_set_voice_clean(true)
+	_enqueue_stream(s, 1.0, interrupt)
+	return true
+
+
+func _normalize_voice_char_id(char_id: String) -> String:
+	var cid: String = char_id.strip_edges().to_lower()
+	if cid.begins_with("online_"):
+		cid = cid.substr(7)
+	return cid
+
+func _ensure_char_voice_loaded(char_id: String) -> Dictionary:
+	var cid: String = _normalize_voice_char_id(char_id)
+	if cid.is_empty():
+		return {}
+	if cid == "sabri":
+		_ensure_sabri_loaded()
+		return sabri_streams
+	if custom_voice_banks.has(cid):
+		return custom_voice_banks[cid]
+	var bank: Dictionary = {}
+	var keys: Array = [
+		"intro", cid + "_intro", "intro_2", cid + "_intro_2",
+		"p_truco", "p_truco_2", "p_envido", "p_envido_2",
+		"p_quiero", "p_quiero_2", "p_noquiero",
+		"voz_retruco", "voz_vale4", "voz_real", "voz_falta", "voz_flor", "voz_mazo",
+		"gana_baza", "gana_baza_1", "gana_baza_2",
+		"pierde_baza", "pierde_baza_1", "pierde_baza_2",
+		"carta_alta", "apura", "apura_1", "apura_2", "apura_3",
+		"envido_gana", "envido_pierde", "match_point", "victoria", "derrota",
+	]
+	for k in keys:
+		var path: String = "res://assets/audio/%s/%s.mp3" % [cid, k]
+		if ResourceLoader.exists(path):
+			bank[k] = load(path)
+	custom_voice_banks[cid] = bank
+	return bank
+
+func play_char_voice(char_id: String, key: String, interrupt: bool = false) -> bool:
+	if not voice_enabled:
+		return false
+	var cid: String = _normalize_voice_char_id(char_id)
+	if cid.is_empty():
+		return false
+	if cid == "sabri":
+		return play_sabri(key, interrupt)
+	var bank: Dictionary = _ensure_char_voice_loaded(cid)
+	if bank.is_empty():
+		return false
+	var pick_key: String = key
+	if key == "voz_truco":
+		pick_key = "p_truco"
+	elif key == "voz_envido":
+		pick_key = "p_envido"
+	elif key == "voz_quiero":
+		pick_key = "p_quiero"
+	elif key == "voz_noquiero":
+		pick_key = "p_noquiero"
+	elif key == "char_intro" or key == "sabri_intro":
+		pick_key = cid + "_intro" if bank.has(cid + "_intro") else "intro"
+
+	var candidates: Array = []
+	if bank.has(pick_key):
+		candidates.append(pick_key)
+	for suf in ["_1", "_2", "_3"]:
+		if bank.has(pick_key + suf):
+			candidates.append(pick_key + suf)
+	if candidates.is_empty():
+		return false
+	var chosen: String = str(candidates[randi() % candidates.size()])
+	var s: AudioStream = bank.get(chosen)
 	if s == null:
 		return false
 	_set_voice_clean(true)

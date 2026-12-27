@@ -326,6 +326,8 @@ func _ready() -> void:
 	_spawn_embers()
 	if OS.has_feature("web"):
 		_setup_web_visibility_hook()
+	else:
+		_schedule_app_update_check()
 	idle_timer = Timer.new()
 	idle_timer.wait_time = 9.0
 	idle_timer.one_shot = false
@@ -2025,13 +2027,28 @@ func _deal_rival_card(idx: int) -> void:
 	tw.tween_property(cv, "rotation_degrees", rots[idx], 0.30)
 	tw.tween_property(cv, "scale", Vector2(1.0, 1.0), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+func _player_voice_char_id() -> String:
+	if _is_web_player():
+		return "sabri"
+	if mode == "online":
+		return str(OnlineClient.selected_char_id)
+	return ""
+
+func _rival_voice_char_id() -> String:
+	if mode == "online":
+		var rid: String = str(_rival().get("id", ""))
+		if rid == "online_sabri":
+			return "sabri"
+		return str(online_peer_char_id)
+	return ""
+
 func _drama(text: String, voice_key: String, speaker_is_rival: bool = false, play_voice: bool = true) -> void:
 	var is_r: bool = speaker_is_rival
 	if not speaker_is_rival:
 		AudioManager.stop_voice()
 	if play_voice:
-		var use_sabri_voice: bool = (not speaker_is_rival and _is_web_player()) or (mode == "online" and speaker_is_rival and str(_rival().get("id", "")) == "online_sabri")
-		if not (use_sabri_voice and AudioManager.play_sabri(voice_key, not speaker_is_rival)):
+		var v_cid: String = _rival_voice_char_id() if speaker_is_rival else _player_voice_char_id()
+		if not (not v_cid.is_empty() and AudioManager.play_char_voice(v_cid, voice_key, not speaker_is_rival)):
 			AudioManager.play_voice(voice_key, -1.0 if speaker_is_rival else 1.0, not speaker_is_rival)
 	if is_r:
 		_set_rival_pose("shout", 1.18)
@@ -2190,7 +2207,8 @@ func _render_dock() -> void:
 			_player_truco(truco_level + 1)
 		))
 	dock.add_child(_make_wood_btn("AL MAZO", Color(0.22, 0.15, 0.12, 0.96), func():
-		if not (_is_web_player() and AudioManager.play_sabri("voz_mazo", true)):
+		var mz_cid: String = _player_voice_char_id()
+		if not (not mz_cid.is_empty() and AudioManager.play_char_voice(mz_cid, "voz_mazo", true)):
 			AudioManager.play_voice("voz_mazo", 1.0, true)
 		if mode == "online":
 			OnlineClient.send_game({"type": "mazo", "pts": maxi(1, truco_level + 1)})
@@ -2340,8 +2358,8 @@ func _after_play(who: String) -> void:
 		var tgt_now: int = int(_rival()["target"])
 		if res == "player":
 			_rival_recoil()
-			if mode == "online" and str(_rival().get("id", "")) == "online_sabri" and randf() < 0.72:
-				AudioManager.play_sabri("pierde_baza")
+			if mode == "online" and not _rival_voice_char_id().is_empty() and randf() < 0.72:
+				AudioManager.play_char_voice(_rival_voice_char_id(), "pierde_baza")
 			elif mode != "online":
 				if pp <= 4 and randf() < 0.85:
 					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "low_win", TrucoQuotesScript.LOW_CARD_WIN), 3.0)
@@ -2354,11 +2372,12 @@ func _after_play(who: String) -> void:
 		elif res == "rival":
 			_set_rival_pose("wink", 1.1)
 			_rival_lean_in()
-			if mode == "online" and str(_rival().get("id", "")) == "online_sabri":
+			if mode == "online" and not _rival_voice_char_id().is_empty():
 				if tgt_now - r_score <= 3:
-					AudioManager.play_sabri("match_point")
+					if not AudioManager.play_char_voice(_rival_voice_char_id(), "match_point"):
+						AudioManager.play_char_voice(_rival_voice_char_id(), "gana_baza")
 				elif randf() < 0.72:
-					AudioManager.play_sabri("gana_baza")
+					AudioManager.play_char_voice(_rival_voice_char_id(), "gana_baza")
 			elif mode != "online":
 				if tgt_now - r_score <= 3 and randf() < 0.70:
 					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "match_point", TrucoQuotesScript.MATCH_POINT_AHEAD), 3.0)
@@ -3040,8 +3059,8 @@ func _end_battle(won: bool) -> void:
 		vb.add_child(_make_btn("VER REGLAS", Color(0.38, 0.26, 0.10), _show_tutorial_rules))
 		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.55, 0.12, 0.14), _show_intro))
 	elif mode == "online":
-		if str(_rival().get("id", "")) == "online_sabri":
-			AudioManager.play_sabri("derrota" if won else "victoria")
+		if not _rival_voice_char_id().is_empty():
+			AudioManager.play_char_voice(_rival_voice_char_id(), "derrota" if won else "victoria")
 		vb.add_child(_make_btn("⚔  REVANCHA", Color(0.20, 0.42, 0.18), func():
 			OnlineClient.send_game({"type": "rematch"})
 			p_score = 0
@@ -3181,8 +3200,8 @@ func _on_idle_taunt() -> void:
 	if overlay.visible or hand_over or busy or turn != "player":
 		return
 	if mode == "online":
-		if str(_rival().get("id", "")) == "online_sabri" and not AudioManager.is_voice_busy():
-			AudioManager.play_sabri("apura")
+		if not _rival_voice_char_id().is_empty() and not AudioManager.is_voice_busy():
+			AudioManager.play_char_voice(_rival_voice_char_id(), "apura")
 		return
 	if AudioManager.is_voice_busy():
 		return
@@ -3504,8 +3523,8 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 		_clear_overlay()
 		_load_rival_art()
 		AudioManager.set_rival_profile(str(_rival().get("id", "online_matias")), false)
-		if str(_rival().get("id", "")) == "online_sabri":
-			AudioManager.play_sabri("sabri_intro")
+		if not _rival_voice_char_id().is_empty():
+			AudioManager.play_char_voice(_rival_voice_char_id(), "char_intro")
 		_start_online_hand_with_cards(h_cards, g_cards, true)
 	elif t == "start" and not OnlineClient.is_host:
 		online_peer_player_id = str(msg.get("sender", msg.get("player_id", "")))
@@ -3674,8 +3693,8 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 						_add_points(w, a_pts)
 				)
 				return
-			if str(_rival().get("id", "")) == "online_sabri":
-				AudioManager.play_sabri("envido_gana" if w == "rival" else "envido_pierde")
+			if not _rival_voice_char_id().is_empty():
+				AudioManager.play_char_voice(_rival_voice_char_id(), "envido_gana" if w == "rival" else "envido_pierde")
 			_pending_end_reveal_txt = "ENVIDO DEL RIVAL: %d" % re
 			_add_points(w, a_pts)
 		_resume_deferred_truco_if_any()
@@ -4044,8 +4063,8 @@ func _rival_play_remote_card(card_dict: Dictionary) -> void:
 	var is_bomb: bool = TrucoRules.truco_power(data) >= 11
 	_set_rival_pose("shout" if is_bomb else "play", 0.78 if is_bomb else 0.65)
 	_rival_lean_in(is_bomb)
-	if is_bomb and str(_rival().get("id", "")) == "online_sabri":
-		AudioManager.play_sabri("carta_alta")
+	if is_bomb and not _rival_voice_char_id().is_empty():
+		AudioManager.play_char_voice(_rival_voice_char_id(), "carta_alta")
 	AudioManager.play_card_snap()
 
 	var tw: Tween = create_tween().set_parallel(true)
@@ -4245,3 +4264,110 @@ func _show_online_char_picker() -> void:
 	var back_b: Button = _make_btn("← VOLVER AL LOBBY", Color(0.28, 0.18, 0.12), _show_online_lobby)
 	back_b.custom_minimum_size = Vector2(0, 50)
 	vb.add_child(back_b)
+
+
+# ==============================================================================
+# AUTO-CHECK DE ACTUALIZACIONES (SOLO ANDROID / DESKTOP)
+# ==============================================================================
+var _update_http: HTTPRequest = null
+var _update_modal: Control = null
+
+func _schedule_app_update_check() -> void:
+	if OS.has_feature("web") or AppVersion.CODE <= 0:
+		return
+	var t: Timer = Timer.new()
+	t.wait_time = 1.4
+	t.one_shot = true
+	t.timeout.connect(func():
+		t.queue_free()
+		_check_for_app_update()
+	)
+	add_child(t)
+	t.start()
+
+func _check_for_app_update() -> void:
+	if _update_http != null and is_instance_valid(_update_http):
+		return
+	_update_http = HTTPRequest.new()
+	_update_http.timeout = 8.0
+	_update_http.request_completed.connect(_on_update_check_completed)
+	add_child(_update_http)
+	var url: String = "%s?t=%d" % [AppVersion.UPDATE_URL, int(Time.get_unix_time_from_system())]
+	var err: Error = _update_http.request(url, ["User-Agent: TrucoSinPatron/1.0"])
+	if err != OK:
+		_update_http.queue_free()
+		_update_http = null
+
+func _on_update_check_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if _update_http != null and is_instance_valid(_update_http):
+		_update_http.queue_free()
+		_update_http = null
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		return
+	var txt: String = body.get_string_from_utf8()
+	var parsed = JSON.parse_string(txt)
+	if not (parsed is Dictionary):
+		return
+	var d: Dictionary = parsed
+	var remote_code: int = int(d.get("version_code", 0))
+	var remote_name: String = str(d.get("version_name", "1.0.%d" % remote_code))
+	var apk_url: String = str(d.get("apk_url", AppVersion.APK_URL))
+	if remote_code > AppVersion.CODE and not apk_url.is_empty():
+		_show_update_popup(remote_name, apk_url)
+
+func _show_update_popup(remote_name: String, apk_url: String) -> void:
+	if _update_modal != null and is_instance_valid(_update_modal):
+		return
+	var bg: ColorRect = ColorRect.new()
+	bg.color = Color(0.03, 0.015, 0.01, 0.82)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	bg.z_index = 200
+	add_child(bg)
+	_update_modal = bg
+
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(minf(vw - 64.0, 520.0), 0.0)
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.13, 0.08, 0.05, 0.98)
+	sb.border_color = Color(0.84, 0.64, 0.30, 0.95)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(18)
+	sb.content_margin_left = 26
+	sb.content_margin_right = 26
+	sb.content_margin_top = 24
+	sb.content_margin_bottom = 24
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.position = Vector2((vw - panel.custom_minimum_size.x) * 0.5, vh * 0.34)
+	bg.add_child(panel)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	panel.add_child(vb)
+
+	var ttl: Label = Label.new()
+	ttl.text = "ACTUALICEN PUTOS"
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ttl.add_theme_font_size_override("font_size", 28)
+	ttl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.44))
+	vb.add_child(ttl)
+
+	var msg: Label = Label.new()
+	msg.text = "Salió la versión v%s.\nTocá ACTUALIZAR para bajar el APK e instalarlo encima (no perdés tus datos)." % remote_name
+	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	msg.add_theme_font_size_override("font_size", 20)
+	msg.add_theme_color_override("font_color", Color(0.94, 0.88, 0.78))
+	vb.add_child(msg)
+
+	var btn_up: Button = _make_btn("ACTUALIZAR AHORA", Color(0.22, 0.58, 0.30), func():
+		OS.shell_open(apk_url)
+	)
+	vb.add_child(btn_up)
+
+	var btn_later: Button = _make_btn("AHORA NO", Color(0.30, 0.20, 0.14), func():
+		if _update_modal != null and is_instance_valid(_update_modal):
+			_update_modal.queue_free()
+			_update_modal = null
+	)
+	vb.add_child(btn_later)
