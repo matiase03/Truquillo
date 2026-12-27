@@ -671,7 +671,14 @@ func _build_ui() -> void:
 	stage_root.add_child(cards_layer)
 
 	player_hand_fg = TextureRect.new()
-	var hand_path: String = "res://assets/layers/player_hand_fg_web.png" if (mode == "online" and OnlineClient.selected_char_id == "sabri" and ResourceLoader.exists("res://assets/layers/player_hand_fg_web.png")) else "res://assets/layers/player_hand_fg.png"
+	var hand_path: String = "res://assets/layers/player_hand_fg.png"
+	if mode == "online":
+		var sel_ch: Dictionary = OnlineRoster.get_by_id(OnlineClient.selected_char_id)
+		var custom_hand: String = str(sel_ch.get("hand", ""))
+		if custom_hand != "" and ResourceLoader.exists(custom_hand):
+			hand_path = custom_hand
+		elif OnlineClient.selected_char_id == "sabri" and ResourceLoader.exists("res://assets/layers/player_hand_fg_web.png"):
+			hand_path = "res://assets/layers/player_hand_fg_web.png"
 	player_hand_fg.texture = load(hand_path)
 	player_hand_fg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	player_hand_fg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

@@ -1507,7 +1507,9 @@ func _show_table() -> void:
 				_last_shout_pose = "shout"
 			elif vkey in ["gana_baza", "carta_alta"]:
 				_last_shout_pose = "wink"
-			elif vkey in ["p_noquiero", "pierde_baza", "voz_mazo"]:
+			elif vkey in ["pierde_baza", "voz_mazo"]:
+				_last_shout_pose = "slam"
+			elif vkey in ["p_noquiero"]:
 				_last_shout_pose = "angry"
 			else:
 				_last_shout_pose = "idle"
