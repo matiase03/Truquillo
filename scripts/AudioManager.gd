@@ -45,6 +45,7 @@ const AUDIO_PROFILES: Dictionary = {
 	"maxi":          {"voice_pitch": 1.06, "music_pitch": 1.04, "music_db": -6.8, "reverb": false},
 	"emanuel":       {"voice_pitch": 0.86, "music_pitch": 0.96, "music_db": -7.0, "reverb": false},
 	"emi":           {"voice_pitch": 1.00, "music_pitch": 1.00, "music_db": -7.0, "reverb": false},
+	"matias":        {"voice_pitch": 1.00, "music_pitch": 1.00, "music_db": -7.0, "reverb": false},
 }
 
 var voice_reverb_idx: int = -1

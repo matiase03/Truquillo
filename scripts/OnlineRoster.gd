@@ -6,6 +6,35 @@ extends RefCounted
 
 const CHARS: Array = [
 	{
+		"id": "matias",
+		"name": "Matías",
+		"tag": "El creador · Voz original",
+		"style": "equilibrado",
+		"anim_style": "picaro",
+		"voice_pitch": 1.00,
+		"reverb": false,
+		"music_db": -7.0,
+		"accent": Color(0.92, 0.72, 0.28),
+		"poses": {
+			"idle": "res://assets/layers/protagonista.png",
+			"shout": "res://assets/layers/protagonista_shout.png",
+			"wink": "res://assets/layers/protagonista_wink.png",
+			"angry": "res://assets/layers/protagonista_angry.png",
+			"play": "res://assets/layers/protagonista_play.png",
+			"brows": "res://assets/layers/protagonista_brows.png",
+		},
+		"cantos": {
+			"intro": "¡A repartir que se enfría la mesa!",
+			"truco": "¡Truco!",
+			"envido": "¡Envido!",
+			"quiero": "¡Quiero!",
+			"noquiero": "No quiero.",
+			"flor": "¡Flor!",
+			"win_line": "¡Bien jugada! ¿Sale revancha?",
+			"lose_line": "Esta te la llevaste vos. ¿La revancha?",
+		},
+	},
+	{
 		"id": "emi",
 		"name": "Emi",
 		"tag": "Amigo · Voz canchera",
