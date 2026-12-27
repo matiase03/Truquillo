@@ -3970,17 +3970,23 @@ func _notification(what: int) -> void:
 				OnlineClient.send_game({"type": "req_sync"})
 
 func _setup_web_visibility_hook() -> void:
-	var doc: Variant = JavaScriptBridge.get_interface("document")
+	if not Engine.has_singleton("JavaScriptBridge"):
+		return
+	var jsb: Object = Engine.get_singleton("JavaScriptBridge")
+	var doc: Variant = jsb.call("get_interface", "document")
 	if doc == null:
 		return
-	_web_vis_cb = JavaScriptBridge.create_callback(_on_web_visibility_change)
+	_web_vis_cb = jsb.call("create_callback", _on_web_visibility_change)
 	doc.addEventListener("visibilitychange", _web_vis_cb)
-	var win: Variant = JavaScriptBridge.get_interface("window")
+	var win: Variant = jsb.call("get_interface", "window")
 	if win != null:
 		win.addEventListener("pagehide", _web_vis_cb)
 
 func _on_web_visibility_change(_args: Array) -> void:
-	var doc: Variant = JavaScriptBridge.get_interface("document")
+	if not Engine.has_singleton("JavaScriptBridge"):
+		return
+	var jsb: Object = Engine.get_singleton("JavaScriptBridge")
+	var doc: Variant = jsb.call("get_interface", "document")
 	if doc == null:
 		return
 	if str(doc.visibilityState) == "hidden":
