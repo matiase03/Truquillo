@@ -657,6 +657,8 @@ var rival_sprite_xfade: TextureRect
 var _rival_xfade_tw: Tween
 var _rival_blink_timer: float = 3.2
 var _rival_blinking: bool = false
+var _rival_mat: ShaderMaterial = null
+var _deal_stuck_timer: float = 0.0
 var _rival_talk_timer: float = 0.0
 var _rival_talk_phase: int = 0
 var _rival_was_talking: bool = false
@@ -782,11 +784,28 @@ func _process(delta: float) -> void:
 					_rival_blink_timer = randf_range(2.6, 4.9)
 					if pose_textures.has("blink") and pose_textures.has("idle"):
 						_rival_blinking = true
-						_xfade_rival_to(pose_textures["blink"], 0.055)
-						get_tree().create_timer(0.13).timeout.connect(func():
-							_rival_blinking = false
+						var dbl: bool = randf() < 0.22
+						if rival_sprite_xfade != null:
+							rival_sprite_xfade.visible = false
+							rival_sprite_xfade.modulate.a = 0.0
+						rival_sprite.texture = pose_textures["blink"]
+						get_tree().create_timer(0.18).timeout.connect(func():
 							if rival_sprite != null and not _rival_was_talking and not _rival_anim_busy and pose_textures.has("idle"):
-								_xfade_rival_to(pose_textures["idle"], 0.09)
+								rival_sprite.texture = pose_textures["idle"]
+							if dbl:
+								get_tree().create_timer(0.11).timeout.connect(func():
+									if rival_sprite != null and not _rival_was_talking and not _rival_anim_busy and pose_textures.has("blink"):
+										rival_sprite.texture = pose_textures["blink"]
+										get_tree().create_timer(0.15).timeout.connect(func():
+											if rival_sprite != null and not _rival_was_talking and not _rival_anim_busy and pose_textures.has("idle"):
+												rival_sprite.texture = pose_textures["idle"]
+											_rival_blinking = false
+										)
+									else:
+										_rival_blinking = false
+								)
+							else:
+								_rival_blinking = false
 						)
 					else:
 						_rival_blinking = true
@@ -797,13 +816,78 @@ func _process(delta: float) -> void:
 		if rival_cards_layer != null:
 			rival_cards_layer.position = Vector2(sway_x * 1.25, bob_y * 1.15 + sin(anim_t * 2.5) * 1.6)
 
+	var _candle_wave: float = clampf(0.5 + 0.30 * sin(anim_t * 7.3) + 0.20 * sin(anim_t * 17.1), 0.0, 1.0)
 	if candle_glow != null:
 		var gl: Color = _rival()["glow"]
 		var f: float = gl.a + 0.04 * sin(anim_t * 7.3) + 0.025 * sin(anim_t * 17.1)
 		candle_glow.color.a = clampf(f, 0.05, 0.22)
+	if _rival_mat != null:
+		_rival_mat.set_shader_parameter("u_time", anim_t)
+		_rival_mat.set_shader_parameter("u_candle", _candle_wave)
+	if dealing and not overlay.visible:
+		_deal_stuck_timer += delta
+		if _deal_stuck_timer > 1.8:
+			_deal_stuck_timer = 0.0
+			dealing = false
+			busy = (turn != "player")
+			for _cv in p_card_views:
+				if is_instance_valid(_cv) and not _cv.face_up:
+					_cv.flip_to(true, 0.12)
+			_render_dock()
+			if turn == "player":
+				idle_timer.start()
+	else:
+		_deal_stuck_timer = 0.0
 
 	if player_hand_fg != null and not overlay.visible:
 		player_hand_fg.position = hand_base_pos + Vector2(sin(anim_t * 1.3) * 2.5, sin(anim_t * 2.1) * 3.5)
+
+const RIVAL_LIVE_SHADER := """
+shader_type canvas_item;
+uniform float u_time = 0.0;
+uniform float u_candle = 0.5;
+uniform vec3 u_warm_tint = vec3(1.0, 0.86, 0.68);
+uniform float u_breath_amp = 0.0085;
+uniform float u_sway_amp = 0.0055;
+
+void fragment() {
+	vec2 uv = UV;
+	// Waist anchored at uv.y = 1.0 so the character stays planted behind the table
+	float height_mask = clamp(1.0 - uv.y, 0.0, 1.0);
+	// Subtle chest breathing expansion around y = 0.58
+	float breath = sin(u_time * 1.95);
+	float chest_zone = smoothstep(0.22, 0.58, uv.y) * smoothstep(0.96, 0.62, uv.y);
+	uv.x = (uv.x - 0.5) * (1.0 - breath * u_breath_amp * chest_zone) + 0.5;
+	uv.y += breath * (u_breath_amp * 0.45) * height_mask;
+	// Gentle upper-torso / head / hair sway
+	float head_zone = smoothstep(0.75, 0.12, uv.y);
+	uv.x += sin(u_time * 1.15) * u_sway_amp * head_zone;
+	// Clamp gently so we never sample outside texture edges
+	vec4 col = texture(TEXTURE, clamp(uv, vec2(0.002), vec2(0.998)));
+	// Scene ambient warmth + subtle candlelight flicker (fixes 'paper cutout' look)
+	float candle_hit = (0.28 + 0.72 * smoothstep(0.0, 0.85, uv.y)) * (0.88 + 0.22 * u_candle);
+	vec3 lit = col.rgb * mix(vec3(0.84, 0.77, 0.70), u_warm_tint, 0.42 + 0.28 * u_candle) * candle_hit;
+	// Soft table-edge contact shadow behind the wooden tabletop
+	float contact = 1.0 - 0.44 * smoothstep(0.72, 1.0, uv.y);
+	lit *= contact;
+	// Subtle warm upward bounce from the table candle onto lower torso/face
+	float bounce = smoothstep(0.32, 0.92, uv.y) * (0.04 + 0.05 * u_candle);
+	lit += vec3(0.95, 0.58, 0.24) * bounce * col.a;
+	// Gentle edge darkening so cutout outline melts into the dark pulperia
+	COLOR = vec4(clamp(lit, 0.0, 1.0), col.a);
+}
+"""
+
+func _ensure_rival_live_shader() -> void:
+	if _rival_mat == null:
+		var sh: Shader = Shader.new()
+		sh.code = RIVAL_LIVE_SHADER
+		_rival_mat = ShaderMaterial.new()
+		_rival_mat.shader = sh
+	if rival_sprite != null:
+		rival_sprite.material = _rival_mat
+	if rival_sprite_xfade != null:
+		rival_sprite_xfade.material = _rival_mat
 
 func _build_ui() -> void:
 	stage_root = Control.new()
@@ -847,6 +931,7 @@ func _build_ui() -> void:
 	rival_sprite_xfade.modulate.a = 0.0
 	rival_sprite_xfade.visible = false
 	rival_root.add_child(rival_sprite_xfade)
+	_ensure_rival_live_shader()
 
 	rival_cards_layer = Control.new()
 	rival_cards_layer.set_anchors_preset(PRESET_FULL_RECT)
@@ -2562,7 +2647,8 @@ func _deal_player_card(idx: int) -> void:
 	tw.tween_property(cv, "scale", Vector2(0.96, 0.96), 0.32)
 	tw.tween_property(cv, "rotation_degrees", lay[idx][1], 0.32)
 	tw.chain().tween_callback(func():
-		cv.flip_to(true, 0.20)
+		if is_instance_valid(cv):
+			cv.flip_to(true, 0.20)
 	)
 
 func _deal_rival_card(idx: int) -> void:
@@ -4212,6 +4298,7 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 
 func _start_online_hand_with_cards(my_cards: Array, opp_cards: Array, i_am_mano: bool) -> void:
 	online_waiting_next_hand = false
+	_deal_stuck_timer = 0.0
 	dealing = true
 	hand_reset_id += 1
 	_clear_cards()
