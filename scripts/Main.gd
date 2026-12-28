@@ -404,6 +404,7 @@ var online_exit_btn: Button
 var online_last_envido_over_truco: bool = false
 
 func _ready() -> void:
+	get_tree().set_quit_on_go_back(false)
 	RenderingServer.set_default_clear_color(Color(0.06, 0.03, 0.02, 1.0))
 	_compute_layout()
 	_build_ui()
@@ -531,11 +532,11 @@ func _online_rival_dict() -> Dictionary:
 			"tint": Color(1, 1, 1),
 			"poses": {
 				"idle": base_w + ".webp",
-				"shout": base_w + "_shout.png",
-				"wink": base_w + "_wink.png",
-				"angry": base_w + "_angry.png",
-				"play": base_w + "_play.png",
-				"brows": base_w + "_brows.png",
+				"shout": base_w + "_shout.webp",
+				"wink": base_w + "_wink.webp",
+				"angry": base_w + "_angry.webp",
+				"play": base_w + "_play.webp",
+				"brows": base_w + "_brows.webp",
 			},
 			"win_line": "¡Buena partida! ¿Sale revancha?",
 			"lose_line": "¡Esta te la llevaste vos! ¿La revancha?",
@@ -755,15 +756,7 @@ func _build_ui() -> void:
 	stage_root.add_child(cards_layer)
 
 	player_hand_fg = TextureRect.new()
-	var hand_path: String = "res://assets/layers/player_hand_fg.webp"
-	if mode == "online":
-		var sel_ch: Dictionary = OnlineRoster.get_by_id(OnlineClient.selected_char_id)
-		var custom_hand: String = str(sel_ch.get("hand", ""))
-		if custom_hand != "" and ResourceLoader.exists(custom_hand):
-			hand_path = custom_hand
-		elif OnlineClient.selected_char_id == "sabri" and ResourceLoader.exists("res://assets/layers/player_hand_fg_web.webp"):
-			hand_path = "res://assets/layers/player_hand_fg_web.webp"
-	player_hand_fg.texture = load(hand_path)
+	player_hand_fg.texture = load(_resolve_player_hand_path())
 	player_hand_fg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	player_hand_fg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	player_hand_fg.size = Vector2(360, 385)
@@ -1067,6 +1060,7 @@ func _load_rival_art() -> void:
 		rival_sprite.visible = true
 	else:
 		rival_sprite.visible = false
+	_refresh_player_hand()
 	_apply_layout()
 	_sync_hud()
 
@@ -1076,6 +1070,7 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 	var target_pose: String = pose if pose_textures.has(pose) else "idle"
 	if not pose_textures.has(target_pose):
 		return
+	var react_pose: String = pose if pose != "" else target_pose
 	pose_reset_id += 1
 	var my_id: int = pose_reset_id
 	var mid_key: String = ""
@@ -1095,27 +1090,27 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 		)
 	else:
 		rival_sprite.texture = pose_textures[target_pose]
-	if target_pose != "idle":
+	if react_pose != "idle":
 		rival_sprite.pivot_offset = rival_sprite.size * 0.5
 		var ptw: Tween = create_tween().set_parallel(true)
 		ptw.tween_property(rival_sprite, "modulate:a", 0.86, 0.04)
 		ptw.tween_property(rival_sprite, "scale", Vector2(1.045, 0.965), 0.06)
 		ptw.chain().tween_property(rival_sprite, "modulate:a", 1.0, 0.12)
 		ptw.parallel().tween_property(rival_sprite, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		if target_pose == "wink":
+		if react_pose == "wink":
 			var wtw: Tween = create_tween()
 			wtw.tween_property(rival_sprite, "scale", Vector2(1.06, 1.06), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			wtw.parallel().tween_property(rival_sprite, "rotation_degrees", 2.8, 0.12)
 			wtw.tween_property(rival_sprite, "scale", Vector2(1.0, 1.0), 0.22).set_delay(0.28)
 			wtw.parallel().tween_property(rival_sprite, "rotation_degrees", 0.0, 0.22).set_delay(0.28)
-		elif target_pose == "brows":
+		elif react_pose == "brows":
 			var base_y: float = rival_sprite.position.y
 			var btw: Tween = create_tween()
 			btw.tween_property(rival_sprite, "position:y", base_y - 16.0, 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			btw.parallel().tween_property(rival_sprite, "scale", Vector2(1.05, 1.05), 0.11)
 			btw.tween_property(rival_sprite, "position:y", base_y, 0.20).set_delay(0.25)
 			btw.parallel().tween_property(rival_sprite, "scale", Vector2(1.0, 1.0), 0.20).set_delay(0.25)
-		elif target_pose == "angry":
+		elif react_pose == "angry":
 			var base_x: float = rival_sprite.position.x
 			var atw: Tween = create_tween()
 			atw.tween_property(rival_sprite, "position:x", base_x - 8.0, 0.05)
@@ -1757,6 +1752,18 @@ func _show_map() -> void:
 	hdr.add_theme_font_size_override("font_size", 32)
 	overlay.add_child(hdr)
 
+	var back_menu_btn: Button = Button.new()
+	back_menu_btn.text = "← MENÚ"
+	back_menu_btn.position = Vector2(14, 22)
+	back_menu_btn.size = Vector2(108, 44)
+	back_menu_btn.add_theme_font_size_override("font_size", 15)
+	_apply_ornate_style(back_menu_btn, Color(0.26, 0.14, 0.08, 0.94), 10)
+	back_menu_btn.pressed.connect(func():
+		AudioManager.play_sfx("ui_click")
+		_show_intro()
+	)
+	overlay.add_child(back_menu_btn)
+
 	var sub: Label = Label.new()
 	sub.text = "Oros: %d  ·  Mesa %d / %d  ·  Tocá un lugar para elegir" % [gold, node_idx + 1, CAMPAIGN_NODES.size()]
 	sub.position = Vector2(0, 60)
@@ -2218,9 +2225,28 @@ func _player_voice_char_id() -> String:
 		return str(OnlineClient.selected_char_id)
 	return _campaign_voice()
 
+func _resolve_player_hand_path() -> String:
+	var cid: String = _player_voice_char_id()
+	if cid == "":
+		return "res://assets/layers/player_hand_fg.webp"
+	var sel_ch: Dictionary = OnlineRoster.get_by_id(cid)
+	var custom_hand: String = str(sel_ch.get("hand", ""))
+	if custom_hand != "" and ResourceLoader.exists(custom_hand):
+		return custom_hand
+	if cid == "sabri" and ResourceLoader.exists("res://assets/layers/player_hand_fg_web.webp"):
+		return "res://assets/layers/player_hand_fg_web.webp"
+	return "res://assets/layers/player_hand_fg.webp"
+
+func _refresh_player_hand() -> void:
+	if player_hand_fg == null:
+		return
+	var hp: String = _resolve_player_hand_path()
+	if ResourceLoader.exists(hp):
+		player_hand_fg.texture = load(hp)
+
 # Voz elegida para campaña y clásico ("" = Matías original)
 const VOICE_CFG := "user://campaign_voice.cfg"
-const CAMPAIGN_VOICES := [["", "Matías"], ["emi", "Emi"], ["hernan", "Hernán"], ["maxi", "Maxi"], ["sabri", "Sabri"]]
+const CAMPAIGN_VOICES := [["", "Matías"], ["emi", "Emi"], ["emanuel", "El Amuleto"], ["pedro", "Pedro"], ["hernan", "Hernán"], ["maxi", "Maxi"], ["sabri", "Sabri"], ["leo", "Leo"]]
 
 func _campaign_voice() -> String:
 	var cfg := ConfigFile.new()
@@ -2242,6 +2268,7 @@ func _make_voice_picker() -> OptionButton:
 		var cfg: ConfigFile = ConfigFile.new()
 		cfg.set_value("voice", "id", cid)
 		cfg.save(VOICE_CFG)
+		_refresh_player_hand()
 		if not cid.is_empty():
 			AudioManager.play_char_voice(cid, "p_truco", true)
 	)
@@ -4197,6 +4224,20 @@ func _resume_online_from_snapshot(snap: Dictionary) -> void:
 	OnlineClient.connect_room(rc, was_host, false)
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if is_instance_valid(_online_2v2_node):
+			_online_2v2_node.queue_free()
+			_online_2v2_node = null
+			_show_intro()
+			return
+		if not overlay.visible:
+			if mode == "campaign":
+				_show_map()
+			else:
+				_show_intro()
+			return
+		_show_intro()
+		return
 	if is_instance_valid(_online_2v2_node):
 		return # el 2v2 maneja su propia red
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_CLOSE_REQUEST:

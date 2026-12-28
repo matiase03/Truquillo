@@ -6,6 +6,15 @@ extends RefCounted
 
 const CHARS: Array = [
 	{
+		"id": "matias",
+		"name": "Matías",
+		"tag": "El Protagonista",
+		"style": "equilibrado",
+		"anim_style": "canchero",
+		"voice_pitch": 1.0,
+		"reverb": false,
+		"music_db": -7.0,
+		"accent": Color(0.84, 0.56, 0.24),
 		"hand": "res://assets/layers/player_hand_fg.webp",
 		"poses": {
 			"idle": "res://assets/layers/protagonista.webp",
@@ -28,6 +37,15 @@ const CHARS: Array = [
 		},
 	},
 	{
+		"id": "emi",
+		"name": "Emi",
+		"tag": "Amigo · Picante",
+		"style": "agresivo",
+		"anim_style": "picaro",
+		"voice_pitch": 1.0,
+		"reverb": false,
+		"music_db": -7.0,
+		"accent": Color(0.86, 0.34, 0.22),
 		"hand": "res://assets/layers/hand_emi.webp",
 		"poses": {
 			"idle": "res://assets/layers/emi.webp",
@@ -50,6 +68,15 @@ const CHARS: Array = [
 		},
 	},
 	{
+		"id": "emanuel",
+		"name": "El Amuleto",
+		"tag": "Músico · Bendito",
+		"style": "equilibrado",
+		"anim_style": "tranqui",
+		"voice_pitch": 0.94,
+		"reverb": false,
+		"music_db": -7.0,
+		"accent": Color(0.92, 0.76, 0.34),
 		"hand": "res://assets/layers/hand_emanuel.webp",
 		"poses": {
 			"idle": "res://assets/layers/emanuel.webp",
@@ -72,6 +99,15 @@ const CHARS: Array = [
 		},
 	},
 	{
+		"id": "pedro",
+		"name": "Pedro",
+		"tag": "Amigo · Fierrero",
+		"style": "agresivo",
+		"anim_style": "bravo",
+		"voice_pitch": 0.92,
+		"reverb": false,
+		"music_db": -7.0,
+		"accent": Color(0.36, 0.58, 0.80),
 		"hand": "res://assets/layers/hand_pedro.webp",
 		"poses": {
 			"idle": "res://assets/layers/pedro.webp",
@@ -94,6 +130,15 @@ const CHARS: Array = [
 		},
 	},
 	{
+		"id": "hernan",
+		"name": "Hernán",
+		"tag": "Amigo · Locutor",
+		"style": "envidero",
+		"anim_style": "canchero",
+		"voice_pitch": 0.96,
+		"reverb": false,
+		"music_db": -7.0,
+		"accent": Color(0.88, 0.62, 0.24),
 		"hand": "res://assets/layers/hand_hernan.webp",
 		"poses": {
 			"idle": "res://assets/layers/hernan.webp",
@@ -116,6 +161,15 @@ const CHARS: Array = [
 		},
 	},
 	{
+		"id": "maxi",
+		"name": "Maxi",
+		"tag": "Metal · Michis",
+		"style": "agresivo",
+		"anim_style": "acelerado",
+		"voice_pitch": 0.90,
+		"reverb": false,
+		"music_db": -7.0,
+		"accent": Color(0.62, 0.36, 0.78),
 		"hand": "res://assets/layers/hand_maxi.webp",
 		"poses": {
 			"idle": "res://assets/layers/maxi.webp",
@@ -341,6 +395,15 @@ const CHARS: Array = [
 		},
 	},
 	{
+		"id": "sabri",
+		"name": "Sabri",
+		"tag": "La Dama",
+		"style": "mentiroso",
+		"anim_style": "picaro",
+		"voice_pitch": 1.0,
+		"reverb": false,
+		"music_db": -7.0,
+		"accent": Color(0.66, 0.24, 0.38),
 		"hand": "res://assets/layers/player_hand_fg_web.webp",
 		"poses": {
 			"idle": "res://assets/layers/protagonista_web.webp",
@@ -472,6 +535,6 @@ const CHARS: Array = [
 
 static func get_by_id(cid: String) -> Dictionary:
 	for c in CHARS:
-		if str(c["id"]) == cid:
+		if str(c.get("id", "")) == cid:
 			return c
 	return CHARS[0]
