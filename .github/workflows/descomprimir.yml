@@ -33,6 +33,24 @@ jobs:
             rm -f "$z"
           done
 
+      - name: Validar el proyecto Godot antes de guardar cambios
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/source:ro" \
+            --entrypoint bash \
+            barichello/godot-ci:4.3 \
+            -lc '
+              set -euo pipefail
+              cp -a /source /tmp/project
+              cd /tmp/project
+              godot --headless --import --quit 2>&1 | tee /tmp/godot-validation.log
+              godot --headless --editor --path /tmp/project --quit 2>&1 | tee -a /tmp/godot-validation.log
+              if grep -Eq "SCRIPT ERROR:|Failed to load script" /tmp/godot-validation.log; then
+                echo "Se encontraron errores de scripts Godot; se cancela la actualización del ZIP."
+                exit 1
+              fi
+            '
+
       - name: Guardar cambios en el repositorio
         run: |
           git config user.name "github-actions[bot]"

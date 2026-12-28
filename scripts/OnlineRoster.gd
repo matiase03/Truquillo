@@ -434,13 +434,7 @@ const CHARS: Array = [
 		"poses": {"idle": "res://assets/layers/rival_patriota.webp", "shout": "res://assets/layers/patriota_shout.webp", "wink": "res://assets/layers/patriota_wink.webp", "angry": "res://assets/layers/patriota_angry.webp", "play": "res://assets/layers/patriota_play.webp", "brows": "res://assets/layers/patriota_brows.webp"},
 		"cantos": {"intro": "Firme, compatriota.", "truco": "¡Truco!", "envido": "¡Envido!", "quiero": "¡Quiero!", "noquiero": "No quiero.", "flor": "¡Flor!", "win_line": "Con temple.", "lose_line": "Seguí adelante."},
 	},
-]
-
-static func get_by_id(cid: String) -> Dictionary:
-	for c in CHARS:
-		if str(c["id"]) == cid:
-			return c
-	return CHARS[0	{
+	{
 		"id": "leo",
 		"name": "Leo",
 		"tag": "Rosario · Bajista",
@@ -475,3 +469,9 @@ static func get_by_id(cid: String) -> Dictionary:
 		},
 	},
 ]
+
+static func get_by_id(cid: String) -> Dictionary:
+	for c in CHARS:
+		if str(c["id"]) == cid:
+			return c
+	return CHARS[0]
