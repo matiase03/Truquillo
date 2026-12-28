@@ -386,6 +386,8 @@ var hand_base_pos: Vector2 = Vector2.ZERO
 
 # 1v1 Online
 var online_target: int = 15
+var practice_char_id: String = "sabri"
+var practice_target: int = 15
 var online_flor: bool = true
 var online_peer_name: String = ""
 var online_peer_is_web: bool = false
@@ -605,6 +607,22 @@ func _tutorial_rival_dict() -> Dictionary:
 func _rival() -> Dictionary:
 	if mode == "online":
 		return _online_rival_dict()
+	if mode == "practice":
+		var _sp: String = online_peer_char_id
+		var _sn: String = online_peer_name
+		var _st: int = online_target
+		online_peer_char_id = practice_char_id
+		online_peer_name = ""
+		online_target = practice_target
+		var prv: Dictionary = _online_rival_dict()
+		online_peer_char_id = _sp
+		online_peer_name = _sn
+		online_target = _st
+		prv["chapter"] = "PRÁCTICA · A %d" % practice_target
+		prv["title"] = "Práctica vs %s" % str(prv["name"])
+		prv["story"] = "Mano a mano contra %s a %d puntos." % [str(prv["name"]), practice_target]
+		prv["stake"] = "Práctica a %d puntos" % practice_target
+		return prv
 	if mode == "tutorial":
 		return _tutorial_rival_dict()
 	return _get_node_rival(node_idx)
@@ -1667,18 +1685,26 @@ func _reveal_rival_cards(header_text: String, duration: float = 2.4) -> void:
 			)
 	)
 
-func _hand_kick() -> void:
+func _hand_kick(is_bomb: bool = false) -> void:
 	player_hand_fg.pivot_offset = player_hand_fg.size * Vector2(0.28, 0.85)
-	var tw: Tween = create_tween().set_parallel(true)
-	tw.tween_property(player_hand_fg, "position", hand_base_pos + Vector2(-28, -42), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(player_hand_fg, "rotation_degrees", -7.5, 0.09).set_ease(Tween.EASE_OUT)
-	tw.tween_property(player_hand_fg, "scale", Vector2(1.06, 1.04), 0.09)
-	tw.chain().tween_property(player_hand_fg, "position", hand_base_pos + Vector2(6, 8), 0.10).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(player_hand_fg, "rotation_degrees", 2.2, 0.10)
-	tw.parallel().tween_property(player_hand_fg, "scale", Vector2(0.98, 0.98), 0.10)
-	tw.chain().tween_property(player_hand_fg, "position", hand_base_pos, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(player_hand_fg, "rotation_degrees", 0.0, 0.14)
-	tw.parallel().tween_property(player_hand_fg, "scale", Vector2.ONE, 0.14)
+	var lift: Vector2 = Vector2(-38, -62) if is_bomb else Vector2(-26, -42)
+	var push: Vector2 = Vector2(18, 20) if is_bomb else Vector2(10, 11)
+	var rot_up: float = -11.0 if is_bomb else -7.5
+	var rot_dn: float = 4.2 if is_bomb else 2.6
+	var sc_up: Vector2 = Vector2(1.10, 1.07) if is_bomb else Vector2(1.06, 1.04)
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(player_hand_fg, "position", hand_base_pos + lift, 0.08).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(player_hand_fg, "rotation_degrees", rot_up, 0.08).set_ease(Tween.EASE_OUT)
+	tw.tween_property(player_hand_fg, "scale", sc_up, 0.08).set_ease(Tween.EASE_OUT)
+	tw.chain().set_parallel(true)
+	tw.tween_property(player_hand_fg, "position", hand_base_pos + push, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(player_hand_fg, "rotation_degrees", rot_dn, 0.09).set_ease(Tween.EASE_IN)
+	tw.tween_property(player_hand_fg, "scale", Vector2(0.95, 0.95), 0.09)
+	tw.chain().set_parallel(true)
+	tw.tween_property(player_hand_fg, "position", hand_base_pos, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(player_hand_fg, "rotation_degrees", 0.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(player_hand_fg, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _apply_ornate_style(b: Button, bg: Color, radius: int = 13) -> void:
 	var st: StyleBoxFlat = StyleBoxFlat.new()
@@ -1983,6 +2009,14 @@ func _show_intro() -> void:
 		_begin_run()
 	))
 	vb.add_child(modes)
+
+	var prac_btn: Button = _make_btn("🎯  PRÁCTICA vs AMIGOS (15 / 30)", Color(0.20, 0.38, 0.22), func():
+		AudioManager.fade_ambient(-20.0, 0.9)
+		_show_practice_picker()
+	)
+	prac_btn.custom_minimum_size = Vector2(0, 56)
+	prac_btn.add_theme_font_size_override("font_size", 18)
+	vb.add_child(prac_btn)
 
 	var online_btn: Button = _make_btn("⚔  1v1 ONLINE (SALA)", Color(0.16, 0.34, 0.42), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
@@ -2603,6 +2637,8 @@ func _make_voice_picker() -> OptionButton:
 	return pick
 
 func _rival_voice_char_id() -> String:
+	if mode == "practice":
+		return practice_char_id
 	if mode == "online":
 		var rid: String = str(_rival().get("id", ""))
 		if rid == "online_sabri":
@@ -2808,7 +2844,8 @@ func _on_player_card_tapped(cv: CardView) -> void:
 	cv.global_position = gp
 	cv.set_table_shadow(true)
 
-	_hand_kick()
+	var is_p_bomb: bool = TrucoRules.truco_power(data) >= 11
+	_hand_kick(is_p_bomb)
 	AudioManager.play_card_snap()
 	_relayout_player_hand()
 	if mode == "online":
@@ -2817,14 +2854,25 @@ func _on_player_card_tapped(cv: CardView) -> void:
 
 	var slot_x: float = (vw * 0.5 - 198.0) + (p_played.size() - 1) * 132.0
 	var slot_y: float = table_top + 196.0
-	var tw: Tween = create_tween().set_parallel(true)
-	tw.tween_property(cv, "position", Vector2(slot_x, slot_y), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(cv, "scale", Vector2(0.86, 0.86), 0.25)
-	tw.tween_property(cv, "rotation_degrees", randf_range(-5.5, 5.5), 0.25)
+	var target_pos: Vector2 = Vector2(slot_x, slot_y)
+	var target_rot: float = randf_range(-6.5, 6.5) if is_p_bomb else randf_range(-4.8, 4.8)
+	var apex_pos: Vector2 = gp.lerp(target_pos, 0.42) + Vector2(randf_range(-16.0, 16.0), -86.0 if is_p_bomb else -58.0)
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(cv, "position", apex_pos, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cv, "scale", Vector2(1.13, 1.13) if is_p_bomb else Vector2(1.06, 1.06), 0.11).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cv, "rotation_degrees", target_rot * 1.9 + randf_range(-5.0, 5.0), 0.11)
+	tw.chain().set_parallel(true)
+	tw.tween_property(cv, "position", target_pos, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(cv, "scale", Vector2(0.84, 0.84) if is_p_bomb else Vector2(0.86, 0.86), 0.16).set_ease(Tween.EASE_IN)
+	tw.tween_property(cv, "rotation_degrees", target_rot, 0.16)
 	var p_token: int = hand_reset_id
 	tw.chain().tween_callback(func():
 		if p_token == hand_reset_id and not hand_over:
-			_shake_table(4.5)
+			_shake_table(8.2 if is_p_bomb else 4.8)
+			var settle: Tween = create_tween()
+			settle.tween_property(cv, "scale", Vector2(0.90, 0.90) if is_p_bomb else Vector2(0.88, 0.88), 0.04)
+			settle.tween_property(cv, "scale", Vector2(0.86, 0.86), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			_after_play("player")
 			if mode == "online":
 				_save_online_snapshot()
@@ -2900,15 +2948,26 @@ func _rival_play_card() -> void:
 	_rival_lean_in(is_bomb)
 	AudioManager.play_card_snap()
 
-	var tw: Tween = create_tween().set_parallel(true)
-	tw.tween_property(cv, "position", Vector2(slot_x, slot_y), 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_property(cv, "scale", Vector2(0.82, 0.82), 0.26)
-	tw.tween_property(cv, "rotation_degrees", randf_range(-6.0, 6.0), 0.26)
-	cv.flip_to(true, 0.22)
+	var r_target_pos: Vector2 = Vector2(slot_x, slot_y)
+	var r_target_rot: float = randf_range(-7.5, 7.5) if is_bomb else randf_range(-5.5, 5.5)
+	var r_apex_pos: Vector2 = gp.lerp(r_target_pos, 0.45) + Vector2(randf_range(-14.0, 14.0), -46.0 if is_bomb else -28.0)
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(cv, "position", r_apex_pos, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cv, "scale", Vector2(1.06, 1.06) if is_bomb else Vector2(0.98, 0.98), 0.12)
+	tw.tween_property(cv, "rotation_degrees", r_target_rot * 1.8, 0.12)
+	cv.flip_to(true, 0.20)
+	tw.chain().set_parallel(true)
+	tw.tween_property(cv, "position", r_target_pos, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(cv, "scale", Vector2(0.82, 0.82), 0.15)
+	tw.tween_property(cv, "rotation_degrees", r_target_rot, 0.15)
 	var rv_token: int = hand_reset_id
 	tw.chain().tween_callback(func():
 		if rv_token == hand_reset_id and not hand_over:
-			_shake_table(6.5)
+			_shake_table(9.0 if is_bomb else 5.8)
+			var r_settle: Tween = create_tween()
+			r_settle.tween_property(cv, "scale", Vector2(0.87, 0.87) if is_bomb else Vector2(0.85, 0.85), 0.04)
+			r_settle.tween_property(cv, "scale", Vector2(0.82, 0.82), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			_after_play("rival")
 			_save_online_snapshot()
 	)
@@ -3615,6 +3674,20 @@ func _end_battle(won: bool) -> void:
 			_show_chapter()
 		))
 		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.30, 0.18, 0.09), _show_intro))
+	elif mode == "practice":
+		if not _rival_voice_char_id().is_empty():
+			AudioManager.play_char_voice(_rival_voice_char_id(), "derrota" if won else "victoria")
+		vb.add_child(_make_btn("▶  REVANCHA (A %d)" % practice_target, Color(0.20, 0.42, 0.18), func():
+			p_score = 0
+			r_score = 0
+			mano_is_player = true
+			overlay.visible = false
+			_clear_overlay()
+			_load_rival_art()
+			_start_hand()
+		))
+		vb.add_child(_make_btn("⇄  ELEGIR OTRO AMIGO", Color(0.26, 0.34, 0.44), _show_practice_picker))
+		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.55, 0.12, 0.14), _show_intro))
 	elif mode == "tutorial":
 		vb.add_child(_make_btn("▶  OTRA PRÁCTICA (A 12)", Color(0.20, 0.42, 0.18), func():
 			p_score = 0
@@ -4800,6 +4873,99 @@ Solo puede volver a subir quien dijo «Quiero»."],
 	var back_btn: Button = _make_btn("← VOLVER AL INICIO", Color(0.28, 0.17, 0.12), _show_intro)
 	back_btn.custom_minimum_size = Vector2(0, 50)
 	root_vb.add_child(back_btn)
+
+func _show_practice_picker() -> void:
+	overlay.visible = true
+	_clear_overlay()
+	var shade: ColorRect = ColorRect.new()
+	shade.set_anchors_preset(PRESET_FULL_RECT)
+	shade.color = Color(0.04, 0.02, 0.015, 0.94)
+	overlay.add_child(shade)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.position = Vector2(36, 70)
+	vb.size = Vector2(vw - 72, vh - 108)
+	vb.add_theme_constant_override("separation", 10)
+	overlay.add_child(vb)
+
+	var ttl: Label = Label.new()
+	ttl.text = "PRÁCTICA vs AMIGOS"
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ttl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.47))
+	ttl.add_theme_font_size_override("font_size", 28)
+	vb.add_child(ttl)
+
+	var sub: Label = Label.new()
+	sub.text = "Elegí el puntaje y contra quién probar las 13 poses, voz y cantos contra la IA."
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.add_theme_color_override("font_color", Color(0.86, 0.78, 0.64))
+	sub.add_theme_font_size_override("font_size", 15)
+	vb.add_child(sub)
+
+	var pts_row: HBoxContainer = HBoxContainer.new()
+	pts_row.add_theme_constant_override("separation", 12)
+	var b15: Button = _make_btn(
+		("✓ A 15 PUNTOS" if practice_target == 15 else "A 15 PUNTOS"),
+		Color(0.22, 0.48, 0.24) if practice_target == 15 else Color(0.22, 0.18, 0.15),
+		func():
+			practice_target = 15
+			_show_practice_picker()
+	)
+	b15.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b15.custom_minimum_size = Vector2(0, 50)
+	var b30: Button = _make_btn(
+		("✓ A 30 PUNTOS" if practice_target == 30 else "A 30 PUNTOS"),
+		Color(0.22, 0.48, 0.24) if practice_target == 30 else Color(0.22, 0.18, 0.15),
+		func():
+			practice_target = 30
+			_show_practice_picker()
+	)
+	b30.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b30.custom_minimum_size = Vector2(0, 50)
+	pts_row.add_child(b15)
+	pts_row.add_child(b30)
+	vb.add_child(pts_row)
+
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(sc)
+
+	var list_vb: VBoxContainer = VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.add_theme_constant_override("separation", 10)
+	sc.add_child(list_vb)
+
+	for ch in OnlineRoster.CHARS:
+		var cid: String = str(ch["id"])
+		var acc: Color = ch["accent"]
+		var cantos: Dictionary = ch.get("cantos", {})
+		var btn_txt: String = "%s  —  %s\n\"%s\"" % [
+			str(ch["name"]).to_upper(),
+			str(ch["tag"]),
+			str(cantos.get("truco", "¡Truco!"))
+		]
+		var b: Button = _make_btn(btn_txt, acc.darkened(0.45), func():
+			AudioManager.start_music()
+			practice_char_id = cid
+			mode = "practice"
+			p_score = 0
+			r_score = 0
+			mano_is_player = true
+			overlay.visible = false
+			_clear_overlay()
+			_load_rival_art()
+			_show_dialogue(str(cantos.get("truco", "¡A jugar!")) + " (a %d)" % practice_target, 2.2)
+			_start_hand()
+		)
+		b.custom_minimum_size = Vector2(0, 74)
+		b.add_theme_font_size_override("font_size", 16)
+		list_vb.add_child(b)
+
+	var back_btn: Button = _make_btn("← VOLVER AL INICIO", Color(0.28, 0.17, 0.12), _show_intro)
+	back_btn.custom_minimum_size = Vector2(0, 52)
+	vb.add_child(back_btn)
 
 func _show_online_char_picker() -> void:
 	overlay.visible = true
