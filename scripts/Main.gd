@@ -611,6 +611,24 @@ func _rival() -> Dictionary:
 func _total_nodes() -> int:
 	return CAMPAIGN_NODES.size() if mode == "campaign" else CLASSIC_BOSS_KEYS.size()
 
+# Sistema reutilizable de sprite sheets 4x4 (AtlasTexture) para personajes con hojas en assets/anim/
+const SHEET_TIMINGS := {
+	"truco": [0.291,0.125,0.125,0.125,0.125,0.125,0.166,0.208,0.208,0.208,0.125,0.125,0.125,0.166,0.208,0.125],
+	"habla": [0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083],
+	"enojo": [0.333,0.166,0.333,0.500,0.166,0.125,0.125,0.250,0.333,0.208,0.208,0.208,0.166,0.166,0.333,0.166],
+}
+var _rival_sheets: Dictionary = {}
+var _sheet_active: String = ""
+var _sheet_frame: int = 0
+var _sheet_dir: int = 1
+var _sheet_timer: float = 0.0
+var _sheet_loop: bool = false
+var _sheet_atlas: AtlasTexture
+var _sheet_cw: float = 360.0
+var _sheet_ch: float = 480.0
+
+var rival_sprite_xfade: TextureRect
+var _rival_xfade_tw: Tween
 var _rival_blink_timer: float = 3.2
 var _rival_blinking: bool = false
 var _rival_talk_timer: float = 0.0
@@ -650,13 +668,50 @@ func _process(delta: float) -> void:
 			rival_sprite.scale = Vector2(1.0 + breath * 0.008, 1.0 - breath * 0.011)
 			rival_sprite.position = rival_base_pos + Vector2(sway_x, bob_y)
 			rival_sprite.rotation_degrees = sin(anim_t * (freq * 0.48)) * rot_amp
+			if rival_sprite_xfade != null:
+				rival_sprite_xfade.position = rival_sprite.position
+				rival_sprite_xfade.size = rival_sprite.size
+				rival_sprite_xfade.pivot_offset = rival_sprite.pivot_offset
+				rival_sprite_xfade.scale = rival_sprite.scale
+				rival_sprite_xfade.rotation_degrees = rival_sprite.rotation_degrees
 			# Lip-sync sincronizado con AudioManager.voice_player
 			var is_rival_speaking: bool = (
 				AudioManager.voice_player != null
 				and AudioManager.voice_player.playing
 				and ((rival_reply_panel != null and rival_reply_panel.visible) or (shout_label != null and shout_label.visible))
 			)
-			if is_rival_speaking and (pose_textures.has("shout_mid") or pose_textures.has("shout")):
+			if _sheet_active != "":
+				_sheet_timer -= delta
+				if _sheet_timer <= 0.0:
+					var durs: Array = SHEET_TIMINGS.get(_sheet_active, SHEET_TIMINGS["habla"])
+					if _sheet_loop:
+						if not is_rival_speaking:
+							_stop_sheet()
+						else:
+							var nxt: int = _sheet_frame + _sheet_dir
+							if nxt >= 16:
+								_sheet_dir = -1
+								nxt = 14
+							elif nxt < 0:
+								_sheet_dir = 1
+								nxt = 1
+							_sheet_frame = nxt
+							_sheet_timer = float(durs[_sheet_frame])
+							_apply_sheet_frame(_sheet_active, _sheet_frame)
+					else:
+						var nxt2: int = _sheet_frame + 1
+						if nxt2 >= 16:
+							if _sheet_active == "truco" and is_rival_speaking and _rival_sheets.has("habla"):
+								_play_sheet("habla", true)
+							else:
+								_stop_sheet()
+						else:
+							_sheet_frame = nxt2
+							_sheet_timer = float(durs[_sheet_frame])
+							_apply_sheet_frame(_sheet_active, _sheet_frame)
+			elif is_rival_speaking and _rival_sheets.has("habla"):
+				_play_sheet("habla", true)
+			elif is_rival_speaking and (pose_textures.has("shout_mid") or pose_textures.has("shout")):
 				_rival_was_talking = true
 				_rival_talk_timer -= delta
 				if _rival_talk_timer <= 0.0:
@@ -670,12 +725,12 @@ func _process(delta: float) -> void:
 					elif _rival_talk_phase == 3 and pose_textures.has("shout_mid"):
 						tk = "shout_mid"
 					if pose_textures.has(tk):
-						rival_sprite.texture = pose_textures[tk]
+						_xfade_rival_to(pose_textures[tk], 0.07)
 				rival_sprite.position.y -= 3.0 if (_rival_talk_phase == 2) else 1.2
 			elif _rival_was_talking:
 				_rival_was_talking = false
 				if pose_textures.has("idle"):
-					rival_sprite.texture = pose_textures["idle"]
+					_xfade_rival_to(pose_textures["idle"], 0.09)
 			# Parpadeo periódico automático en idle
 			if not _rival_was_talking and not _rival_blinking:
 				_rival_blink_timer -= delta
@@ -683,11 +738,11 @@ func _process(delta: float) -> void:
 					_rival_blink_timer = randf_range(2.6, 4.9)
 					if pose_textures.has("blink") and pose_textures.has("idle"):
 						_rival_blinking = true
-						rival_sprite.texture = pose_textures["blink"]
+						_xfade_rival_to(pose_textures["blink"], 0.055)
 						get_tree().create_timer(0.13).timeout.connect(func():
 							_rival_blinking = false
 							if rival_sprite != null and not _rival_was_talking and not _rival_anim_busy and pose_textures.has("idle"):
-								rival_sprite.texture = pose_textures["idle"]
+								_xfade_rival_to(pose_textures["idle"], 0.09)
 						)
 					else:
 						_rival_blinking = true
@@ -740,6 +795,14 @@ func _build_ui() -> void:
 	rival_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	rival_sprite.mouse_filter = MOUSE_FILTER_IGNORE
 	rival_root.add_child(rival_sprite)
+
+	rival_sprite_xfade = TextureRect.new()
+	rival_sprite_xfade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rival_sprite_xfade.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rival_sprite_xfade.mouse_filter = MOUSE_FILTER_IGNORE
+	rival_sprite_xfade.modulate.a = 0.0
+	rival_sprite_xfade.visible = false
+	rival_root.add_child(rival_sprite_xfade)
 
 	rival_cards_layer = Control.new()
 	rival_cards_layer.set_anchors_preset(PRESET_FULL_RECT)
@@ -1114,9 +1177,87 @@ func _load_rival_art() -> void:
 		rival_sprite.visible = true
 	else:
 		rival_sprite.visible = false
+	_load_rival_sheets(str(rv.get("id", "")))
 	_refresh_player_hand()
 	_apply_layout()
 	_sync_hud()
+
+func _load_rival_sheets(cid: String) -> void:
+	_rival_sheets.clear()
+	_sheet_active = ""
+	_sheet_frame = 0
+	_sheet_dir = 1
+	_sheet_timer = 0.0
+	_sheet_loop = false
+	for kind in ["truco", "habla", "enojo"]:
+		var sp: String = "res://assets/anim/%s_%s_sheet.webp" % [cid, kind]
+		if ResourceLoader.exists(sp):
+			var tex: Texture2D = load(sp)
+			if tex != null:
+				_rival_sheets[kind] = tex
+	if _sheet_atlas == null:
+		_sheet_atlas = AtlasTexture.new()
+
+func _apply_sheet_frame(kind: String, idx: int) -> void:
+	if not _rival_sheets.has(kind) or rival_sprite == null:
+		return
+	var tex: Texture2D = _rival_sheets[kind]
+	var cw: float = tex.get_width() / 4.0
+	var ch: float = tex.get_height() / 4.0
+	var c: int = idx % 4
+	var r: int = idx / 4
+	_sheet_atlas.atlas = tex
+	_sheet_atlas.region = Rect2(c * cw, r * ch, cw, ch)
+	if rival_sprite_xfade != null:
+		rival_sprite_xfade.visible = false
+		rival_sprite_xfade.modulate.a = 0.0
+	rival_sprite.texture = _sheet_atlas
+
+func _play_sheet(kind: String, loop_pingpong: bool = false) -> bool:
+	if not _rival_sheets.has(kind):
+		return false
+	_sheet_active = kind
+	_sheet_frame = 0
+	_sheet_dir = 1
+	_sheet_loop = loop_pingpong
+	var durs: Array = SHEET_TIMINGS.get(kind, SHEET_TIMINGS["habla"])
+	_sheet_timer = float(durs[0])
+	_apply_sheet_frame(kind, 0)
+	return true
+
+func _stop_sheet() -> void:
+	if _sheet_active == "":
+		return
+	_sheet_active = ""
+	_sheet_loop = false
+	if rival_sprite != null and pose_textures.has("idle"):
+		rival_sprite.texture = pose_textures["idle"]
+
+func _xfade_rival_to(next_tex: Texture2D, fade_dur: float = 0.11) -> void:
+	if rival_sprite == null or next_tex == null:
+		return
+	if rival_sprite.texture == next_tex:
+		return
+	if rival_sprite_xfade == null or rival_sprite.texture == null or fade_dur <= 0.01:
+		rival_sprite.texture = next_tex
+		return
+	if _rival_xfade_tw != null and _rival_xfade_tw.is_running():
+		_rival_xfade_tw.kill()
+	rival_sprite_xfade.texture = rival_sprite.texture
+	rival_sprite_xfade.position = rival_sprite.position
+	rival_sprite_xfade.size = rival_sprite.size
+	rival_sprite_xfade.pivot_offset = rival_sprite.pivot_offset
+	rival_sprite_xfade.scale = rival_sprite.scale
+	rival_sprite_xfade.rotation_degrees = rival_sprite.rotation_degrees
+	rival_sprite_xfade.modulate = Color(rival_sprite.modulate.r, rival_sprite.modulate.g, rival_sprite.modulate.b, 1.0)
+	rival_sprite_xfade.visible = true
+	rival_sprite.texture = next_tex
+	_rival_xfade_tw = create_tween()
+	_rival_xfade_tw.tween_property(rival_sprite_xfade, "modulate:a", 0.0, fade_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_rival_xfade_tw.tween_callback(func():
+		if rival_sprite_xfade != null:
+			rival_sprite_xfade.visible = false
+	)
 
 func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 	if not rival_sprite.visible:
@@ -1126,6 +1267,13 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 		return
 	pose_reset_id += 1
 	var my_id: int = pose_reset_id
+	if (pose == "shout" or pose == "slam") and _play_sheet("truco", false):
+		return
+	elif pose == "angry" and _play_sheet("enojo", false):
+		return
+	elif pose == "idle" and _sheet_active != "" and not _sheet_loop:
+		_stop_sheet()
+		return
 	var mid_key: String = ""
 	if target_pose == "angry" and pose_textures.has("angry_mid"):
 		mid_key = "angry_mid"
@@ -1136,13 +1284,13 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 	elif target_pose == "idle" and pose_textures.has("blink") and randf() < 0.35:
 		mid_key = "blink"
 	if mid_key != "":
-		rival_sprite.texture = pose_textures[mid_key]
+		_xfade_rival_to(pose_textures[mid_key], 0.07)
 		get_tree().create_timer(0.085).timeout.connect(func():
 			if my_id == pose_reset_id and pose_textures.has(target_pose):
-				rival_sprite.texture = pose_textures[target_pose]
+				_xfade_rival_to(pose_textures[target_pose], 0.09)
 		)
 	else:
-		rival_sprite.texture = pose_textures[target_pose]
+		_xfade_rival_to(pose_textures[target_pose], 0.11)
 	var react_pose: String = pose if pose != "" else target_pose
 	if react_pose != "idle":
 		rival_sprite.pivot_offset = rival_sprite.size * 0.5
@@ -1176,13 +1324,13 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 			if my_id == pose_reset_id and pose_textures.has("idle"):
 				var rev_mid: String = "angry_mid" if (target_pose == "angry" and pose_textures.has("angry_mid")) else ("slam_windup" if (target_pose == "slam" and pose_textures.has("slam_windup")) else ("shout_mid" if (target_pose == "shout" and pose_textures.has("shout_mid")) else ""))
 				if rev_mid != "":
-					rival_sprite.texture = pose_textures[rev_mid]
+					_xfade_rival_to(pose_textures[rev_mid], 0.07)
 					get_tree().create_timer(0.10).timeout.connect(func():
 						if my_id == pose_reset_id and pose_textures.has("idle"):
-							rival_sprite.texture = pose_textures["idle"]
+							_xfade_rival_to(pose_textures["idle"], 0.09)
 					)
 				else:
-					rival_sprite.texture = pose_textures["idle"]
+					_xfade_rival_to(pose_textures["idle"], 0.09)
 		)
 
 func _spawn_embers() -> void:
