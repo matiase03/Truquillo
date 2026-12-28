@@ -614,12 +614,12 @@ func _total_nodes() -> int:
 
 # Sistema reutilizable de sprite sheets 4x4 (AtlasTexture) para personajes con hojas en assets/anim/
 const SHEET_TIMINGS := {
-	"truco":   [0.291,0.125,0.125,0.125,0.125,0.125,0.166,0.208,0.208,0.208,0.125,0.125,0.125,0.166,0.208,0.125],
-	"habla":   [0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083],
-	"enojo":   [0.333,0.166,0.333,0.500,0.166,0.125,0.125,0.250,0.333,0.208,0.208,0.208,0.166,0.166,0.333,0.166],
-	"idle":    [0.24,0.22,0.22,0.22,0.22,0.20,0.18,0.18,0.20,0.22,0.22,0.22,0.22,0.22,0.22,0.24],
-	"mesa":    [0.14,0.12,0.10,0.10,0.10,0.12,0.14,0.16,0.14,0.14,0.12,0.12,0.14,0.14,0.16,0.18],
-	"festejo": [0.16,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.16,0.16,0.18,0.20],
+	"truco":   [0.065,0.060,0.060,0.060,0.065,0.065,0.070,0.075,0.075,0.070,0.065,0.065,0.065,0.070,0.075,0.075],
+	"habla":   [0.065,0.062,0.062,0.065,0.062,0.062,0.065,0.062,0.062,0.065,0.062,0.062,0.065,0.062,0.062,0.065],
+	"enojo":   [0.065,0.060,0.060,0.065,0.060,0.060,0.065,0.070,0.070,0.065,0.065,0.065,0.070,0.070,0.075,0.075],
+	"idle":    [0.105,0.100,0.095,0.095,0.095,0.095,0.095,0.100,0.105,0.100,0.095,0.095,0.095,0.095,0.100,0.105],
+	"mesa":    [0.060,0.055,0.055,0.052,0.055,0.060,0.065,0.065,0.065,0.060,0.060,0.060,0.065,0.065,0.070,0.070],
+	"festejo": [0.065,0.062,0.062,0.062,0.065,0.065,0.065,0.065,0.065,0.065,0.065,0.065,0.070,0.070,0.075,0.075],
 }
 var _rival_sheets: Dictionary = {}
 var _sheet_active: String = ""
@@ -669,9 +669,14 @@ func _process(delta: float) -> void:
 		if not busy and not _rival_anim_busy:
 			var breath: float = sin(anim_t * (freq * 1.15))
 			rival_sprite.pivot_offset = rival_sprite.size * Vector2(0.5, 0.88)
-			rival_sprite.scale = Vector2(1.0 + breath * 0.008, 1.0 - breath * 0.011)
-			rival_sprite.position = rival_base_pos + Vector2(sway_x, bob_y)
-			rival_sprite.rotation_degrees = sin(anim_t * (freq * 0.48)) * rot_amp
+			if _sheet_active != "":
+				rival_sprite.scale = Vector2.ONE
+				rival_sprite.position = rival_base_pos + Vector2(0.0, bob_y * 0.28)
+				rival_sprite.rotation_degrees = 0.0
+			else:
+				rival_sprite.scale = Vector2(1.0 + breath * 0.008, 1.0 - breath * 0.011)
+				rival_sprite.position = rival_base_pos + Vector2(sway_x, bob_y)
+				rival_sprite.rotation_degrees = sin(anim_t * (freq * 0.48)) * rot_amp
 			if rival_sprite_xfade != null:
 				rival_sprite_xfade.position = rival_sprite.position
 				rival_sprite_xfade.size = rival_sprite.size
@@ -684,28 +689,35 @@ func _process(delta: float) -> void:
 				and AudioManager.voice_player.playing
 				and ((rival_reply_panel != null and rival_reply_panel.visible) or (shout_label != null and shout_label.visible))
 			)
-			if _sheet_active != "":
+			if _sheet_active == "idle" and is_rival_speaking and _rival_sheets.has("habla"):
+				_play_sheet("habla", true)
+			elif _sheet_active == "habla" and not is_rival_speaking:
+				if _rival_sheets.has("idle"):
+					_play_sheet("idle", true)
+				else:
+					_stop_sheet()
+			elif _sheet_active != "":
 				_sheet_timer -= delta
 				if _sheet_timer <= 0.0:
 					var durs: Array = SHEET_TIMINGS.get(_sheet_active, SHEET_TIMINGS["habla"])
 					if _sheet_loop:
-						if not is_rival_speaking:
-							_stop_sheet()
+						var nxt: int = _sheet_frame + _sheet_dir
+						if _sheet_active == "idle":
+							nxt = (_sheet_frame + 1) % 16
 						else:
-							var nxt: int = _sheet_frame + _sheet_dir
 							if nxt >= 16:
 								_sheet_dir = -1
 								nxt = 14
 							elif nxt < 0:
 								_sheet_dir = 1
 								nxt = 1
-							_sheet_frame = nxt
-							_sheet_timer = float(durs[_sheet_frame])
-							_apply_sheet_frame(_sheet_active, _sheet_frame)
+						_sheet_frame = nxt
+						_sheet_timer = float(durs[_sheet_frame])
+						_apply_sheet_frame(_sheet_active, _sheet_frame)
 					else:
 						var nxt2: int = _sheet_frame + 1
 						if nxt2 >= 16:
-							if _sheet_active == "truco" and is_rival_speaking and _rival_sheets.has("habla"):
+							if is_rival_speaking and _rival_sheets.has("habla"):
 								_play_sheet("habla", true)
 							elif _rival_sheets.has("idle"):
 								_play_sheet("idle", true)
@@ -717,6 +729,8 @@ func _process(delta: float) -> void:
 							_apply_sheet_frame(_sheet_active, _sheet_frame)
 			elif is_rival_speaking and _rival_sheets.has("habla"):
 				_play_sheet("habla", true)
+			elif _rival_sheets.has("idle"):
+				_play_sheet("idle", true)
 			elif is_rival_speaking and (pose_textures.has("shout_mid") or pose_textures.has("shout")):
 				_rival_was_talking = true
 				_rival_talk_timer -= delta
@@ -724,7 +738,9 @@ func _process(delta: float) -> void:
 					_rival_talk_timer = 0.11 + randf() * 0.05
 					_rival_talk_phase = (_rival_talk_phase + 1) % 4
 					var tk: String = "idle"
-					if _rival_talk_phase == 1 and pose_textures.has("shout_mid"):
+					if _rival_talk_phase == 1 and pose_textures.has("talk_mid"):
+						tk = "talk_mid"
+					elif _rival_talk_phase == 1 and pose_textures.has("shout_mid"):
 						tk = "shout_mid"
 					elif _rival_talk_phase == 2 and pose_textures.has("shout"):
 						tk = "shout"
@@ -1172,7 +1188,14 @@ func _load_rival_art() -> void:
 		var p_bl: String = str(poses["idle"]).replace(".webp", "_blink.webp")
 		if p_bl != str(poses["idle"]) and ResourceLoader.exists(p_bl):
 			pose_textures["blink"] = load(p_bl)
-	if poses.has("idle") and not pose_textures.has("shout"):
+	if poses.has("idle"):
+		var p_sm2: String = str(poses["idle"]).replace(".webp", "_shout_mid.webp")
+		if p_sm2 != str(poses["idle"]) and ResourceLoader.exists(p_sm2):
+			pose_textures["shout_mid"] = load(p_sm2)
+		var p_tm2: String = str(poses["idle"]).replace(".webp", "_talk_mid.webp")
+		if p_tm2 != str(poses["idle"]) and ResourceLoader.exists(p_tm2):
+			pose_textures["talk_mid"] = load(p_tm2)
+	if poses.has("idle"):
 		var p_sh: String = str(poses["idle"]).replace(".webp", "_shout.webp")
 		if p_sh != str(poses["idle"]) and ResourceLoader.exists(p_sh):
 			pose_textures["shout"] = load(p_sh)
@@ -1192,6 +1215,30 @@ func _load_rival_art() -> void:
 		rival_sprite.visible = true
 	else:
 		rival_sprite.visible = false
+	# Emi usa el mismo sistema de retratos + lip-sync que Leo y los jefes (sin sprite sheets)
+	if str(rv.get("id", "")) == "emi":
+		var emi_map := {
+			"idle": "res://assets/layers/emi.webp",
+			"blink": "res://assets/layers/emi_blink.webp",
+			"talk_mid": "res://assets/layers/emi_talk_mid.webp",
+			"shout_mid": "res://assets/layers/emi_shout_mid.webp",
+			"shout": "res://assets/layers/emi_shout.webp",
+			"angry_mid": "res://assets/layers/emi_angry_mid.webp",
+			"angry": "res://assets/layers/emi_angry.webp",
+			"slam_windup": "res://assets/layers/emi_slam_windup.webp",
+			"slam": "res://assets/layers/emi_slam.webp",
+			"play": "res://assets/layers/emi_play.webp",
+			"wink": "res://assets/layers/emi_wink.webp",
+			"brows": "res://assets/layers/emi_brows.webp",
+			"shrug": "res://assets/layers/emi_shrug.webp",
+		}
+		for ek in emi_map.keys():
+			var ep: String = str(emi_map[ek])
+			if ResourceLoader.exists(ep):
+				pose_textures[ek] = load(ep)
+		if pose_textures.has("idle"):
+			rival_sprite.texture = pose_textures["idle"]
+			rival_sprite.visible = true
 	_load_rival_sheets(str(rv.get("id", "")))
 	_refresh_player_hand()
 	_apply_layout()
@@ -1204,6 +1251,8 @@ func _load_rival_sheets(cid: String) -> void:
 	_sheet_dir = 1
 	_sheet_timer = 0.0
 	_sheet_loop = false
+	if cid == "emi":
+		return
 	for kind in ["truco", "habla", "enojo", "idle", "mesa", "festejo"]:
 		var sp: String = "res://assets/anim/%s_%s_sheet.webp" % [cid, kind]
 		if ResourceLoader.exists(sp):
@@ -1274,7 +1323,7 @@ func _xfade_rival_to(next_tex: Texture2D, fade_dur: float = 0.11) -> void:
 			rival_sprite_xfade.visible = false
 	)
 
-func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
+func _set_rival_pose(pose: String, revert_after: float = 0.0, voice_key: String = "") -> void:
 	if not rival_sprite.visible:
 		return
 	var target_pose: String = pose if pose_textures.has(pose) else "idle"
@@ -1284,8 +1333,14 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 	var my_id: int = pose_reset_id
 	if (pose == "slam" or pose == "play") and (_play_sheet("mesa", false) or _play_sheet("truco", false)):
 		return
-	elif pose == "shout" and _play_sheet("truco", false):
-		return
+	elif pose == "shout":
+		var is_truco_call: bool = voice_key in ["p_truco", "voz_truco", "voz_retruco", "voz_vale4"]
+		if is_truco_call and _play_sheet("truco", false):
+			return
+		elif _play_sheet("habla", true):
+			return
+		elif _play_sheet("truco", false):
+			return
 	elif pose == "angry" and _play_sheet("enojo", false):
 		return
 	elif (pose == "wink" or pose == "laugh") and _play_sheet("festejo", false):
@@ -2564,7 +2619,7 @@ func _drama(text: String, voice_key: String, speaker_is_rival: bool = false, pla
 		if not (not v_cid.is_empty() and AudioManager.play_char_voice(v_cid, voice_key, not speaker_is_rival)):
 			AudioManager.play_voice(voice_key, -1.0 if speaker_is_rival else 1.0, not speaker_is_rival)
 	if is_r:
-		_set_rival_pose("shout", 1.18)
+		_set_rival_pose("shout", 1.18, voice_key)
 		_rival_lean_in()
 		var reply_txt: String = text
 		if mode == "online":
