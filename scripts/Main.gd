@@ -487,7 +487,11 @@ func _get_node_rival(idx: int) -> Dictionary:
 		return crv
 
 func _rival_voice_id() -> String:
+	if mode == "practice":
+		return practice_char_id
 	var rv: Dictionary = _rival()
+	if str(rv.get("id", "")) == "online_sabri":
+		return "sabri"
 	if not bool(rv.get("is_boss", true)):
 		var nm: String = str(rv.get("name", "")).to_lower()
 		if "parroquiano" in nm: return "parroquiano"
@@ -2653,12 +2657,13 @@ func _drama(text: String, voice_key: String, speaker_is_rival: bool = false, pla
 	if play_voice:
 		var v_cid: String = _rival_voice_char_id() if speaker_is_rival else _player_voice_char_id()
 		if not (not v_cid.is_empty() and AudioManager.play_char_voice(v_cid, voice_key, not speaker_is_rival)):
-			AudioManager.play_voice(voice_key, -1.0 if speaker_is_rival else 1.0, not speaker_is_rival)
+			if v_cid != "sabri":
+				AudioManager.play_voice(voice_key, -1.0 if speaker_is_rival else 1.0, not speaker_is_rival)
 	if is_r:
 		_set_rival_pose("shout", 1.18, voice_key)
 		_rival_lean_in()
 		var reply_txt: String = text
-		if mode == "online":
+		if mode == "online" or mode == "practice":
 			var cc: Dictionary = _rival().get("cantos", {})
 			if voice_key in ["p_truco", "voz_truco", "voz_retruco", "voz_vale4"] and cc.has("truco"):
 				reply_txt = str(cc["truco"])
@@ -2985,9 +2990,9 @@ func _after_play(who: String) -> void:
 		var tgt_now: int = int(_rival()["target"])
 		if res == "player":
 			_rival_recoil()
-			if mode == "online" and not _rival_voice_char_id().is_empty() and randf() < 0.72:
+			if (mode == "online" or mode == "practice") and not _rival_voice_char_id().is_empty() and randf() < 0.72:
 				AudioManager.play_char_voice(_rival_voice_char_id(), "pierde_baza")
-			elif mode != "online":
+			elif mode != "online" and mode != "practice":
 				if pp <= 4 and randf() < 0.85:
 					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "low_win", TrucoQuotesScript.LOW_CARD_WIN), 3.0)
 				elif tgt_now - p_score <= 3 and randf() < 0.70:
@@ -2999,13 +3004,13 @@ func _after_play(who: String) -> void:
 		elif res == "rival":
 			_set_rival_pose("wink", 1.1)
 			_rival_lean_in()
-			if mode == "online" and not _rival_voice_char_id().is_empty():
+			if (mode == "online" or mode == "practice") and not _rival_voice_char_id().is_empty():
 				if tgt_now - r_score <= 3:
 					if not AudioManager.play_char_voice(_rival_voice_char_id(), "match_point"):
 						AudioManager.play_char_voice(_rival_voice_char_id(), "gana_baza")
 				elif randf() < 0.72:
 					AudioManager.play_char_voice(_rival_voice_char_id(), "gana_baza")
-			elif mode != "online":
+			elif mode != "online" and mode != "practice":
 				if tgt_now - r_score <= 3 and randf() < 0.70:
 					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "match_point", TrucoQuotesScript.MATCH_POINT_AHEAD), 3.0)
 				elif randf() < 0.65:
@@ -3151,9 +3156,10 @@ func _rival_respond_envido(last_call: String) -> void:
 		envido_done = true
 		flor_done = true
 		var f_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "flor", TrucoQuotesScript.FLORES)
-		var f_has: bool = AudioManager.play_quote(_rival_voice_id(), f_quote) > 0.0
+		var f_has: bool = (mode != "practice") and (AudioManager.play_quote(_rival_voice_id(), f_quote) > 0.0)
 		_drama("¡FLOR!", "voz_flor", true, not f_has)
-		_show_dialogue_text_only(f_quote, 4.0)
+		if mode != "practice":
+			_show_dialogue_text_only(f_quote, 4.0)
 		_add_points("rival", 3)
 		_render_dock()
 		return
@@ -3193,9 +3199,10 @@ func _rival_respond_envido(last_call: String) -> void:
 		var ev_label: String = "¡ENVIDO!" if ev_action == "ENVIDO" else ("¡REAL ENVIDO!" if ev_action == "REAL" else "¡FALTA ENVIDO!")
 		var ev_vkey: String = "voz_envido" if ev_action == "ENVIDO" else ("voz_real" if ev_action == "REAL" else "voz_falta")
 		var ev_q: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "envido", TrucoQuotesScript.ENVIDOS)
-		var ev_has: bool = AudioManager.play_quote(_rival_voice_id(), ev_q) > 0.0
+		var ev_has: bool = (mode != "practice") and (AudioManager.play_quote(_rival_voice_id(), ev_q) > 0.0)
 		_drama(ev_label, ev_vkey, true, not ev_has)
-		_show_dialogue_text_only(ev_q, 4.0)
+		if mode != "practice":
+			_show_dialogue_text_only(ev_q, 4.0)
 		_render_dock()
 		return
 	elif ev_action == "CALL":
@@ -3391,9 +3398,10 @@ func _rival_respond_truco(lvl: int) -> void:
 		busy = false
 		var r_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "retruco", TrucoQuotesScript.RETRUCOS) if nxt == 2 else TrucoQuotesScript.pick_for(_rival_voice_id(), "vale4", TrucoQuotesScript.VALE4)
 		var r_vkey: String = "voz_retruco" if nxt == 2 else "voz_vale4"
-		var r_has: bool = AudioManager.play_quote(_rival_voice_id(), r_quote) > 0.0
+		var r_has: bool = (mode != "practice") and (AudioManager.play_quote(_rival_voice_id(), r_quote) > 0.0)
 		_drama("¡RETRUCO!" if nxt == 2 else "¡VALE CUATRO!", r_vkey, true, not r_has)
-		_show_dialogue_text_only(r_quote, 4.2)
+		if mode != "practice":
+			_show_dialogue_text_only(r_quote, 4.2)
 		_render_dock()
 		return
 
@@ -3413,9 +3421,10 @@ func _rival_respond_truco(lvl: int) -> void:
 			busy = false
 			var b_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "retruco", TrucoQuotesScript.RETRUCOS) if bnxt == 2 else TrucoQuotesScript.pick_for(_rival_voice_id(), "vale4", TrucoQuotesScript.VALE4)
 			var b_vkey: String = "voz_retruco" if bnxt == 2 else "voz_vale4"
-			var b_has: bool = AudioManager.play_quote(_rival_voice_id(), b_quote) > 0.0
+			var b_has: bool = (mode != "practice") and (AudioManager.play_quote(_rival_voice_id(), b_quote) > 0.0)
 			_drama("¡RETRUCO!" if bnxt == 2 else "¡VALE CUATRO!", b_vkey, true, not b_has)
-			_show_dialogue_text_only(b_quote, 4.2)
+			if mode != "practice":
+				_show_dialogue_text_only(b_quote, 4.2)
 			_render_dock()
 			return
 		# Si no se anima a correrte mintiendo con basura, se va al mazo con dignidad
@@ -3489,9 +3498,10 @@ func _rival_act() -> void:
 		flor_done = true
 		envido_done = true
 		var f_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "flor", TrucoQuotesScript.FLORES)
-		var f_has: bool = AudioManager.play_quote(_rival_voice_id(), f_quote) > 0.0
+		var f_has: bool = (mode != "practice") and (AudioManager.play_quote(_rival_voice_id(), f_quote) > 0.0)
 		_drama("¡FLOR!", "voz_flor", true, not f_has)
-		_show_dialogue_text_only(f_quote, 4.0)
+		if mode != "practice":
+			_show_dialogue_text_only(f_quote, 4.0)
 		if TrucoRules.has_flor(p_hand):
 			pending = {"type": "contraflor", "by": "rival"}
 			_render_dock()
@@ -3520,9 +3530,10 @@ func _rival_act() -> void:
 			envido_reject = 1
 			pending = {"type": "envido", "by": "rival", "call": "ENVIDO"}
 			var e_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "envido", TrucoQuotesScript.ENVIDOS)
-			var e_has: bool = AudioManager.play_quote(_rival_voice_id(), e_quote) > 0.0
+			var e_has: bool = (mode != "practice") and (AudioManager.play_quote(_rival_voice_id(), e_quote) > 0.0)
 			_drama("¡ENVIDO!", "voz_envido", true, not e_has)
-			_show_dialogue_text_only(e_quote, 4.2)
+			if mode != "practice":
+				_show_dialogue_text_only(e_quote, 4.2)
 			_render_dock()
 			return
 		elif re >= 23 and (style == "envidero" or randf() < bluff * 0.65):
@@ -3531,9 +3542,10 @@ func _rival_act() -> void:
 			envido_reject = 1
 			pending = {"type": "envido", "by": "rival", "call": "ENVIDO"}
 			var e_quote2: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "envido", TrucoQuotesScript.ENVIDOS)
-			var e_has2: bool = AudioManager.play_quote(_rival_voice_id(), e_quote2) > 0.0
+			var e_has2: bool = (mode != "practice") and (AudioManager.play_quote(_rival_voice_id(), e_quote2) > 0.0)
 			_drama("¡ENVIDO!", "voz_envido", true, not e_has2)
-			_show_dialogue_text_only(e_quote2, 4.2)
+			if mode != "practice":
+				_show_dialogue_text_only(e_quote2, 4.2)
 			_render_dock()
 			return
 
@@ -3546,9 +3558,10 @@ func _rival_act() -> void:
 		pending = {"type": "truco", "by": "rival", "level": nxt}
 		var t_quote: String = TrucoQuotesScript.pick_for(_rival_voice_id(), "truco", TrucoQuotesScript.TRUCOS) if nxt == 1 else (TrucoQuotesScript.pick_for(_rival_voice_id(), "retruco", TrucoQuotesScript.RETRUCOS) if nxt == 2 else TrucoQuotesScript.pick_for(_rival_voice_id(), "vale4", TrucoQuotesScript.VALE4))
 		var t_vkey: String = "voz_truco" if nxt == 1 else ("voz_retruco" if nxt == 2 else "voz_vale4")
-		var t_has: bool = AudioManager.play_quote(_rival_voice_id(), t_quote) > 0.0
+		var t_has: bool = (mode != "practice") and (AudioManager.play_quote(_rival_voice_id(), t_quote) > 0.0)
 		_drama("¡TRUCO!" if nxt == 1 else ("¡RETRUCO!" if nxt == 2 else "¡VALE CUATRO!"), t_vkey, true, not t_has)
-		_show_dialogue_text_only(t_quote, 4.4)
+		if mode != "practice":
+			_show_dialogue_text_only(t_quote, 4.4)
 		_render_dock()
 		return
 	_rival_play_card()
