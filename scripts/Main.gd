@@ -13,7 +13,7 @@ const BOSS_DATA := {
 		"poses": {
 			"idle":  "res://assets/layers/rival_pulpero.webp",
 			"wink":  "res://assets/layers/pulpero_wink.webp",
-			"brows": "res://assets/layers/pulpero_brows.webp",
+			"brows": "res://assets/layers/pulpero_wink.webp",
 			"shout": "res://assets/layers/pulpero_shout.webp",
 			"play":  "res://assets/layers/pulpero_play.webp",
 			"angry": "res://assets/layers/pulpero_angry.webp"
@@ -32,7 +32,7 @@ const BOSS_DATA := {
 		"poses": {
 			"idle":  "res://assets/layers/rival_caballero.webp",
 			"wink":  "res://assets/layers/caballero_wink.webp",
-			"brows": "res://assets/layers/caballero_brows.webp",
+			"brows": "res://assets/layers/caballero_wink.webp",
 			"shout": "res://assets/layers/caballero_shout.webp",
 			"play":  "res://assets/layers/caballero_play.webp",
 			"angry": "res://assets/layers/caballero_angry.webp"
@@ -51,7 +51,7 @@ const BOSS_DATA := {
 		"poses": {
 			"idle":  "res://assets/layers/rival_oficial_realista.webp",
 			"wink":  "res://assets/layers/oficial_realista_wink.webp",
-			"brows": "res://assets/layers/oficial_realista_brows.webp",
+			"brows": "res://assets/layers/oficial_realista_wink.webp",
 			"shout": "res://assets/layers/oficial_realista_shout.webp",
 			"play":  "res://assets/layers/oficial_realista_play.webp",
 			"angry": "res://assets/layers/oficial_realista_angry.webp"
@@ -70,7 +70,7 @@ const BOSS_DATA := {
 		"poses": {
 			"idle":  "res://assets/layers/rival_patriota.webp",
 			"wink":  "res://assets/layers/patriota_wink.webp",
-			"brows": "res://assets/layers/patriota_brows.webp",
+			"brows": "res://assets/layers/patriota_wink.webp",
 			"shout": "res://assets/layers/patriota_shout.webp",
 			"play":  "res://assets/layers/patriota_play.webp",
 			"angry": "res://assets/layers/patriota_angry.webp"
@@ -89,7 +89,7 @@ const BOSS_DATA := {
 		"poses": {
 			"idle":  "res://assets/layers/rival_payador.webp",
 			"wink":  "res://assets/layers/payador_wink.webp",
-			"brows": "res://assets/layers/payador_brows.webp",
+			"brows": "res://assets/layers/payador_wink.webp",
 			"shout": "res://assets/layers/payador_shout.webp",
 			"play":  "res://assets/layers/payador_play.webp",
 			"angry": "res://assets/layers/payador_angry.webp"
@@ -108,7 +108,7 @@ const BOSS_DATA := {
 		"poses": {
 			"idle":  "res://assets/layers/rival_matrero.webp",
 			"wink":  "res://assets/layers/matrero_wink.webp",
-			"brows": "res://assets/layers/matrero_brows.webp",
+			"brows": "res://assets/layers/matrero_wink.webp",
 			"shout": "res://assets/layers/matrero_shout.webp",
 			"play":  "res://assets/layers/matrero_play.webp",
 			"angry": "res://assets/layers/matrero_angry.webp"
@@ -127,7 +127,7 @@ const BOSS_DATA := {
 		"poses": {
 			"idle":  "res://assets/layers/rival_bruja.webp",
 			"wink":  "res://assets/layers/bruja_wink.webp",
-			"brows": "res://assets/layers/bruja_brows.webp",
+			"brows": "res://assets/layers/bruja_wink.webp",
 			"shout": "res://assets/layers/bruja_shout.webp",
 			"play":  "res://assets/layers/bruja_play.webp",
 			"angry": "res://assets/layers/bruja_angry.webp"
@@ -146,7 +146,7 @@ const BOSS_DATA := {
 		"poses": {
 			"idle":  "res://assets/layers/rival_mandinga.webp",
 			"wink":  "res://assets/layers/mandinga_wink.webp",
-			"brows": "res://assets/layers/mandinga_brows.webp",
+			"brows": "res://assets/layers/mandinga_wink.webp",
 			"shout": "res://assets/layers/mandinga_shout.webp",
 			"play":  "res://assets/layers/mandinga_play.webp",
 			"angry": "res://assets/layers/mandinga_angry.webp"
@@ -165,7 +165,7 @@ const BOSS_DATA := {
 		"poses": {
 			"idle":  "res://assets/layers/rival_tata.webp",
 			"wink":  "res://assets/layers/tata_wink.webp",
-			"brows": "res://assets/layers/tata_brows.webp",
+			"brows": "res://assets/layers/tata_wink.webp",
 			"shout": "res://assets/layers/tata_shout.webp",
 			"play":  "res://assets/layers/tata_play.webp",
 			"angry": "res://assets/layers/tata_angry.webp"
@@ -286,6 +286,7 @@ const SHOP_ITEMS := [
 
 var mode: String = "campaign"
 var node_idx: int = 0
+var max_node_idx: int = 0
 var gold: int = 5
 var relics: Dictionary = {"vela": false, "cinta": false, "mate_charges": 0}
 var p_score: int = 0
@@ -1700,37 +1701,79 @@ func _clear_overlay() -> void:
 	for c in overlay.get_children():
 		c.queue_free()
 
+const WEB_SAVE_KEY := "truco_sin_patron_save_v1"
+
 func _save_campaign() -> void:
 	if mode != "campaign":
 		return
+	max_node_idx = maxi(max_node_idx, node_idx)
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("run", "node_idx", node_idx)
+	cfg.set_value("run", "max_node_idx", max_node_idx)
 	cfg.set_value("run", "gold", gold)
 	cfg.set_value("run", "vela", bool(relics["vela"]))
 	cfg.set_value("run", "cinta", bool(relics["cinta"]))
 	cfg.set_value("run", "mate_charges", int(relics["mate_charges"]))
 	cfg.save(SAVE_PATH)
+	if OS.has_feature("web"):
+		var payload := JSON.stringify({
+			"node_idx": node_idx,
+			"max_node_idx": max_node_idx,
+			"gold": gold,
+			"vela": bool(relics["vela"]),
+			"cinta": bool(relics["cinta"]),
+			"mate_charges": int(relics["mate_charges"]),
+		})
+		var safe_json := payload.replace("\\", "\\\\").replace("'", "\\'")
+		JavaScriptBridge.eval("try{localStorage.setItem('" + WEB_SAVE_KEY + "','" + safe_json + "');}catch(e){}")
+
+func _read_web_save() -> Dictionary:
+	if not OS.has_feature("web"):
+		return {}
+	var raw = JavaScriptBridge.eval("(function(){try{return localStorage.getItem('" + WEB_SAVE_KEY + "')||'';}catch(e){return '';}})()")
+	if typeof(raw) != TYPE_STRING or str(raw) == "":
+		return {}
+	var parsed = JSON.parse_string(str(raw))
+	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 
 func _has_save() -> bool:
 	var cfg: ConfigFile = ConfigFile.new()
-	if cfg.load(SAVE_PATH) != OK:
-		return false
-	return int(cfg.get_value("run", "node_idx", 0)) > 0 or int(cfg.get_value("run", "gold", 5)) != 5
+	if cfg.load(SAVE_PATH) == OK:
+		if int(cfg.get_value("run", "node_idx", 0)) > 0 or int(cfg.get_value("run", "max_node_idx", 0)) > 0 or int(cfg.get_value("run", "gold", 5)) != 5:
+			return true
+	var wd: Dictionary = _read_web_save()
+	if not wd.is_empty():
+		return int(wd.get("node_idx", 0)) > 0 or int(wd.get("max_node_idx", 0)) > 0 or int(wd.get("gold", 5)) != 5
+	return false
 
 func _load_campaign() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
-	if cfg.load(SAVE_PATH) != OK:
+	var loaded_file: bool = (cfg.load(SAVE_PATH) == OK)
+	var wd: Dictionary = _read_web_save()
+	if not loaded_file and wd.is_empty():
 		return
 	mode = "campaign"
-	node_idx = clampi(int(cfg.get_value("run", "node_idx", 0)), 0, CAMPAIGN_NODES.size() - 1)
-	gold = maxi(0, int(cfg.get_value("run", "gold", 5)))
-	relics["vela"] = bool(cfg.get_value("run", "vela", false))
-	relics["cinta"] = bool(cfg.get_value("run", "cinta", false))
-	relics["mate_charges"] = maxi(0, int(cfg.get_value("run", "mate_charges", 0)))
+	if loaded_file:
+		node_idx = clampi(int(cfg.get_value("run", "node_idx", 0)), 0, CAMPAIGN_NODES.size() - 1)
+		max_node_idx = clampi(int(cfg.get_value("run", "max_node_idx", node_idx)), node_idx, CAMPAIGN_NODES.size() - 1)
+		gold = maxi(0, int(cfg.get_value("run", "gold", 5)))
+		relics["vela"] = bool(cfg.get_value("run", "vela", false))
+		relics["cinta"] = bool(cfg.get_value("run", "cinta", false))
+		relics["mate_charges"] = maxi(0, int(cfg.get_value("run", "mate_charges", 0)))
+	else:
+		node_idx = clampi(int(wd.get("node_idx", 0)), 0, CAMPAIGN_NODES.size() - 1)
+		max_node_idx = clampi(int(wd.get("max_node_idx", node_idx)), node_idx, CAMPAIGN_NODES.size() - 1)
+		gold = maxi(0, int(wd.get("gold", 5)))
+		relics["vela"] = bool(wd.get("vela", false))
+		relics["cinta"] = bool(wd.get("cinta", false))
+		relics["mate_charges"] = maxi(0, int(wd.get("mate_charges", 0)))
+		_save_campaign()
 
 func _clear_save() -> void:
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(SAVE_PATH)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try{localStorage.removeItem('" + WEB_SAVE_KEY + "');}catch(e){}")
 
 func _show_intro() -> void:
 	overlay.visible = true
@@ -1855,10 +1898,17 @@ func _show_intro() -> void:
 	desc.add_theme_font_size_override("font_size", 20)
 	vb.add_child(desc)
 
-	var play_btn: Button = _make_btn("►  JUGAR CAMPAÑA", Color(0.56, 0.11, 0.13), func():
+	var has_saved_run: bool = _has_save()
+	var play_btn_label: String = "►  CONTINUAR CAMPAÑA" if has_saved_run else "►  JUGAR CAMPAÑA"
+	var play_btn: Button = _make_btn(play_btn_label, Color(0.56, 0.11, 0.13), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		mode = "campaign"
-		_begin_run()
+		if _has_save():
+			AudioManager.start_music()
+			_load_campaign()
+			_show_map()
+		else:
+			_begin_run()
 	)
 	play_btn.custom_minimum_size = Vector2(0, 72)
 	play_btn.add_theme_font_size_override("font_size", 22)
@@ -1912,21 +1962,19 @@ func _show_intro() -> void:
 	vb.add_child(lore_btn)
 
 	if _has_save():
-		var cfg_s: ConfigFile = ConfigFile.new()
-		if cfg_s.load(SAVE_PATH) == OK:
-			var sn: int = int(cfg_s.get_value("run", "node_idx", 0)) + 1
-			var cont_btn: Button = _make_btn("CONTINUAR CAMPAÑA (Mesa %d / %d)" % [sn, CAMPAIGN_NODES.size()], Color(0.19, 0.40, 0.17), func():
-				AudioManager.start_music()
-				AudioManager.fade_ambient(-18.0, 0.9)
-				_load_campaign()
-				_show_map()
-			)
-			cont_btn.custom_minimum_size = Vector2(0, 60)
-			vb.add_child(cont_btn)
+		var reset_btn: Button = _make_btn("↺  NUEVA PARTIDA (Reiniciar desde Mesa 1)", Color(0.28, 0.16, 0.14), func():
+			AudioManager.fade_ambient(-20.0, 0.9)
+			mode = "campaign"
+			_begin_run()
+		)
+		reset_btn.custom_minimum_size = Vector2(0, 48)
+		reset_btn.add_theme_font_size_override("font_size", 15)
+		vb.add_child(reset_btn)
 
 func _begin_run() -> void:
 	AudioManager.start_music()
 	node_idx = 0
+	max_node_idx = 0
 	gold = 5
 	relics = {"vela": false, "cinta": false, "mate_charges": 0}
 	p_envido_calls = 0
@@ -3452,7 +3500,8 @@ func _end_battle(won: bool) -> void:
 		gold += int(rv["reward"])
 		if not last_node:
 			node_idx += 1
-			_save_campaign()
+		max_node_idx = maxi(max_node_idx, node_idx)
+		_save_campaign()
 	_sync_hud()
 
 	overlay.visible = true
