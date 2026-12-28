@@ -532,11 +532,11 @@ func _online_rival_dict() -> Dictionary:
 			"tint": Color(1, 1, 1),
 			"poses": {
 				"idle": base_w + ".webp",
-				"shout": base_w + "_shout.webp",
-				"wink": base_w + "_wink.webp",
-				"angry": base_w + "_angry.webp",
-				"play": base_w + "_play.webp",
-				"brows": base_w + "_brows.webp",
+				"shout": base_w + "_shout.png",
+				"wink": base_w + "_wink.png",
+				"angry": base_w + "_angry.png",
+				"play": base_w + "_play.png",
+				"brows": base_w + "_brows.png",
 			},
 			"win_line": "¡Buena partida! ¿Sale revancha?",
 			"lose_line": "¡Esta te la llevaste vos! ¿La revancha?",
@@ -611,6 +611,12 @@ func _rival() -> Dictionary:
 func _total_nodes() -> int:
 	return CAMPAIGN_NODES.size() if mode == "campaign" else CLASSIC_BOSS_KEYS.size()
 
+var _rival_blink_timer: float = 3.2
+var _rival_blinking: bool = false
+var _rival_talk_timer: float = 0.0
+var _rival_talk_phase: int = 0
+var _rival_was_talking: bool = false
+
 func _process(delta: float) -> void:
 	anim_t += delta
 	if rival_sprite != null and rival_sprite.visible and not overlay.visible:
@@ -639,8 +645,56 @@ func _process(delta: float) -> void:
 		var bob_y: float = sin(anim_t * freq) * amp_y
 		var sway_x: float = sin(anim_t * (freq * 0.5)) * amp_x
 		if not busy and not _rival_anim_busy:
+			var breath: float = sin(anim_t * (freq * 1.15))
+			rival_sprite.pivot_offset = rival_sprite.size * Vector2(0.5, 0.88)
+			rival_sprite.scale = Vector2(1.0 + breath * 0.008, 1.0 - breath * 0.011)
 			rival_sprite.position = rival_base_pos + Vector2(sway_x, bob_y)
 			rival_sprite.rotation_degrees = sin(anim_t * (freq * 0.48)) * rot_amp
+			# Lip-sync sincronizado con AudioManager.voice_player
+			var is_rival_speaking: bool = (
+				AudioManager.voice_player != null
+				and AudioManager.voice_player.playing
+				and ((rival_reply_panel != null and rival_reply_panel.visible) or (shout_label != null and shout_label.visible))
+			)
+			if is_rival_speaking and (pose_textures.has("shout_mid") or pose_textures.has("shout")):
+				_rival_was_talking = true
+				_rival_talk_timer -= delta
+				if _rival_talk_timer <= 0.0:
+					_rival_talk_timer = 0.11 + randf() * 0.05
+					_rival_talk_phase = (_rival_talk_phase + 1) % 4
+					var tk: String = "idle"
+					if _rival_talk_phase == 1 and pose_textures.has("shout_mid"):
+						tk = "shout_mid"
+					elif _rival_talk_phase == 2 and pose_textures.has("shout"):
+						tk = "shout"
+					elif _rival_talk_phase == 3 and pose_textures.has("shout_mid"):
+						tk = "shout_mid"
+					if pose_textures.has(tk):
+						rival_sprite.texture = pose_textures[tk]
+				rival_sprite.position.y -= 3.0 if (_rival_talk_phase == 2) else 1.2
+			elif _rival_was_talking:
+				_rival_was_talking = false
+				if pose_textures.has("idle"):
+					rival_sprite.texture = pose_textures["idle"]
+			# Parpadeo periódico automático en idle
+			if not _rival_was_talking and not _rival_blinking:
+				_rival_blink_timer -= delta
+				if _rival_blink_timer <= 0.0:
+					_rival_blink_timer = randf_range(2.6, 4.9)
+					if pose_textures.has("blink") and pose_textures.has("idle"):
+						_rival_blinking = true
+						rival_sprite.texture = pose_textures["blink"]
+						get_tree().create_timer(0.13).timeout.connect(func():
+							_rival_blinking = false
+							if rival_sprite != null and not _rival_was_talking and not _rival_anim_busy and pose_textures.has("idle"):
+								rival_sprite.texture = pose_textures["idle"]
+						)
+					else:
+						_rival_blinking = true
+						var ntw: Tween = create_tween()
+						ntw.tween_property(rival_sprite, "scale:y", 0.968, 0.07)
+						ntw.tween_property(rival_sprite, "scale:y", 1.0, 0.11)
+						ntw.finished.connect(func(): _rival_blinking = false)
 		if rival_cards_layer != null:
 			rival_cards_layer.position = Vector2(sway_x * 1.25, bob_y * 1.15 + sin(anim_t * 2.5) * 1.6)
 
@@ -1070,7 +1124,6 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 	var target_pose: String = pose if pose_textures.has(pose) else "idle"
 	if not pose_textures.has(target_pose):
 		return
-	var react_pose: String = pose if pose != "" else target_pose
 	pose_reset_id += 1
 	var my_id: int = pose_reset_id
 	var mid_key: String = ""
@@ -1090,6 +1143,7 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 		)
 	else:
 		rival_sprite.texture = pose_textures[target_pose]
+	var react_pose: String = pose if pose != "" else target_pose
 	if react_pose != "idle":
 		rival_sprite.pivot_offset = rival_sprite.size * 0.5
 		var ptw: Tween = create_tween().set_parallel(true)
