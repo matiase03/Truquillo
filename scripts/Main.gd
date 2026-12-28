@@ -613,9 +613,12 @@ func _total_nodes() -> int:
 
 # Sistema reutilizable de sprite sheets 4x4 (AtlasTexture) para personajes con hojas en assets/anim/
 const SHEET_TIMINGS := {
-	"truco": [0.291,0.125,0.125,0.125,0.125,0.125,0.166,0.208,0.208,0.208,0.125,0.125,0.125,0.166,0.208,0.125],
-	"habla": [0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083],
-	"enojo": [0.333,0.166,0.333,0.500,0.166,0.125,0.125,0.250,0.333,0.208,0.208,0.208,0.166,0.166,0.333,0.166],
+	"truco":   [0.291,0.125,0.125,0.125,0.125,0.125,0.166,0.208,0.208,0.208,0.125,0.125,0.125,0.166,0.208,0.125],
+	"habla":   [0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083,0.083],
+	"enojo":   [0.333,0.166,0.333,0.500,0.166,0.125,0.125,0.250,0.333,0.208,0.208,0.208,0.166,0.166,0.333,0.166],
+	"idle":    [0.24,0.22,0.22,0.22,0.22,0.20,0.18,0.18,0.20,0.22,0.22,0.22,0.22,0.22,0.22,0.24],
+	"mesa":    [0.14,0.12,0.10,0.10,0.10,0.12,0.14,0.16,0.14,0.14,0.12,0.12,0.14,0.14,0.16,0.18],
+	"festejo": [0.16,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.16,0.16,0.18,0.20],
 }
 var _rival_sheets: Dictionary = {}
 var _sheet_active: String = ""
@@ -703,6 +706,8 @@ func _process(delta: float) -> void:
 						if nxt2 >= 16:
 							if _sheet_active == "truco" and is_rival_speaking and _rival_sheets.has("habla"):
 								_play_sheet("habla", true)
+							elif _rival_sheets.has("idle"):
+								_play_sheet("idle", true)
 							else:
 								_stop_sheet()
 						else:
@@ -1166,6 +1171,15 @@ func _load_rival_art() -> void:
 		var p_bl: String = str(poses["idle"]).replace(".webp", "_blink.webp")
 		if p_bl != str(poses["idle"]) and ResourceLoader.exists(p_bl):
 			pose_textures["blink"] = load(p_bl)
+	if poses.has("idle") and not pose_textures.has("shout"):
+		var p_sh: String = str(poses["idle"]).replace(".webp", "_shout.webp")
+		if p_sh != str(poses["idle"]) and ResourceLoader.exists(p_sh):
+			pose_textures["shout"] = load(p_sh)
+	for act in ["play", "angry", "wink"]:
+		if poses.has("idle") and not pose_textures.has(act):
+			var p_ac: String = str(poses["idle"]).replace(".webp", "_" + act + ".webp")
+			if p_ac != str(poses["idle"]) and ResourceLoader.exists(p_ac):
+				pose_textures[act] = load(p_ac)
 	var bg_path: String = str(rv.get("bg", ""))
 	if bg_path != "" and ResourceLoader.exists(bg_path):
 		bg_tex.texture = load(bg_path)
@@ -1189,7 +1203,7 @@ func _load_rival_sheets(cid: String) -> void:
 	_sheet_dir = 1
 	_sheet_timer = 0.0
 	_sheet_loop = false
-	for kind in ["truco", "habla", "enojo"]:
+	for kind in ["truco", "habla", "enojo", "idle", "mesa", "festejo"]:
 		var sp: String = "res://assets/anim/%s_%s_sheet.webp" % [cid, kind]
 		if ResourceLoader.exists(sp):
 			var tex: Texture2D = load(sp)
@@ -1267,13 +1281,22 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 		return
 	pose_reset_id += 1
 	var my_id: int = pose_reset_id
-	if (pose == "shout" or pose == "slam") and _play_sheet("truco", false):
+	if (pose == "slam" or pose == "play") and (_play_sheet("mesa", false) or _play_sheet("truco", false)):
+		return
+	elif pose == "shout" and _play_sheet("truco", false):
 		return
 	elif pose == "angry" and _play_sheet("enojo", false):
 		return
-	elif pose == "idle" and _sheet_active != "" and not _sheet_loop:
-		_stop_sheet()
+	elif (pose == "wink" or pose == "laugh") and _play_sheet("festejo", false):
 		return
+	elif pose == "idle":
+		if _rival_sheets.has("idle"):
+			if _sheet_active != "idle":
+				_play_sheet("idle", true)
+			return
+		elif _sheet_active != "" and not _sheet_loop:
+			_stop_sheet()
+			return
 	var mid_key: String = ""
 	if target_pose == "angry" and pose_textures.has("angry_mid"):
 		mid_key = "angry_mid"
