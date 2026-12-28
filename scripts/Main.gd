@@ -11,168 +11,252 @@ const BOSS_DATA := {
 		"target": 30, "reward": 5, "bg": "res://assets/layers/bg_pulperia.jpg",
 		"aspect": 0.8875, "accent": Color(0.58, 0.14, 0.11), "glow": Color(0.95, 0.48, 0.12, 0.10),
 		"poses": {
-			"idle":  "res://assets/layers/rival_pulpero.png",
-			"wink":  "res://assets/layers/pulpero_wink.png",
-			"brows": "res://assets/layers/pulpero_brows.png",
-			"shout": "res://assets/layers/pulpero_shout.png",
-			"play":  "res://assets/layers/pulpero_play.png",
-			"angry": "res://assets/layers/pulpero_angry.png"
+			"idle":  "res://assets/layers/rival_pulpero.webp",
+			"wink":  "res://assets/layers/pulpero_wink.webp",
+			"brows": "res://assets/layers/pulpero_brows.webp",
+			"shout": "res://assets/layers/pulpero_shout.webp",
+			"play":  "res://assets/layers/pulpero_play.webp",
+			"angry": "res://assets/layers/pulpero_angry.webp"
 		},
-		"story": "Antes de salir del pueblo pagás el derecho de piso con cartas.",
-		"stake": "En juego: Tu salvo-conducto y 5 oros.",
+		"story": "En el bajo corrió el rumor: hay una escritura vieja que dejó al pueblo entero atado a la deuda. El Pulpero sabe quién la guarda.",
+		"stake": "En juego: Tu salvo-conducto hacia la ciudad y 5 oros.",
 		"taunts": ["¿Y? ¿Te dormiste o te dio miedo?", "Dale, forastero, que se enfría la noche."],
-		"win_line": "Andá nomás... el camino al cruce te va a comer vivo.",
+		"win_line": "Andá al salón del centro... los de levita cobran lo que nadie se anima a nombrar.",
 		"lose_line": "Acá las cuentas se pagan con el cuero.",
 		"bluff": 0.16, "agg": 0.32, "deception": 0.10, "style": "conservador"
 	},
+	"caballero": {
+		"id": "caballero", "chapter": "Capítulo II", "name": "El Caballero de Levita", "title": "Salón de la Tertulia",
+		"target": 30, "reward": 6, "bg": "res://assets/layers/bg_tertulia.jpg",
+		"aspect": 0.75, "accent": Color(0.46, 0.12, 0.18), "glow": Color(0.92, 0.62, 0.22, 0.10),
+		"poses": {
+			"idle":  "res://assets/layers/rival_caballero.webp",
+			"wink":  "res://assets/layers/caballero_wink.webp",
+			"brows": "res://assets/layers/caballero_brows.webp",
+			"shout": "res://assets/layers/caballero_shout.webp",
+			"play":  "res://assets/layers/caballero_play.webp",
+			"angry": "res://assets/layers/caballero_angry.webp"
+		},
+		"story": "En el salón porteño se reparten tierras a la luz de las velas. Los estancieros brindan por todos los bandos para no perder jamás la silla.",
+		"stake": "En juego: La carta de paso al Retén del Virrey y 6 oros.",
+		"taunts": ["Acá los apellidos valen más que los anchos.", "No me hagas perder el tiempo, peón."],
+		"win_line": "Bah... mi firma es solo tinta. El sello de fierro lo tiene la Corona en el retén.",
+		"lose_line": "Otro atrevido que vuelve al barro de donde salió.",
+		"bluff": 0.30, "agg": 0.44, "deception": 0.28, "style": "calculador"
+	},
+	"oficial_realista": {
+		"id": "oficial_realista", "chapter": "Capítulo III", "name": "Oficial Realista", "title": "Retén del Virrey",
+		"target": 30, "reward": 7, "bg": "res://assets/layers/bg_realista.jpg",
+		"aspect": 0.75, "accent": Color(0.62, 0.12, 0.10), "glow": Color(0.95, 0.42, 0.16, 0.10),
+		"poses": {
+			"idle":  "res://assets/layers/rival_oficial_realista.webp",
+			"wink":  "res://assets/layers/oficial_realista_wink.webp",
+			"brows": "res://assets/layers/oficial_realista_brows.webp",
+			"shout": "res://assets/layers/oficial_realista_shout.webp",
+			"play":  "res://assets/layers/oficial_realista_play.webp",
+			"angry": "res://assets/layers/oficial_realista_angry.webp"
+		},
+		"story": "La casaca roja custodia el camino con decretos y cadenas. Pero incluso los hombres del Rey hablan en voz baja de un patrón más antiguo que la Corona.",
+		"stake": "En juego: El paso al frente patriota y 7 oros.",
+		"taunts": ["¡A ver si tenés temple frente a la disciplina!", "El Rey todo lo ve y todo lo cobra."],
+		"win_line": "Tomá tu paso... nosotros también tememos a esa estancia que no aparece en los mapas.",
+		"lose_line": "¡Guardias! Otra deuda más para los libros del Virrey.",
+		"bluff": 0.26, "agg": 0.56, "deception": 0.20, "style": "calculador"
+	},
+	"patriota": {
+		"id": "patriota", "chapter": "Capítulo IV", "name": "Comandante Patriota", "title": "Campamento Patriota",
+		"target": 30, "reward": 8, "bg": "res://assets/layers/bg_patriota.jpg",
+		"aspect": 0.75, "accent": Color(0.16, 0.36, 0.56), "glow": Color(0.42, 0.72, 0.96, 0.11),
+		"poses": {
+			"idle":  "res://assets/layers/rival_patriota.webp",
+			"wink":  "res://assets/layers/patriota_wink.webp",
+			"brows": "res://assets/layers/patriota_brows.webp",
+			"shout": "res://assets/layers/patriota_shout.webp",
+			"play":  "res://assets/layers/patriota_play.webp",
+			"angry": "res://assets/layers/patriota_angry.webp"
+		},
+		"story": "Bajo la bandera celeste y blanca sueñan con echar al Rey para siempre. El Comandante sabe que liberar la tierra no alcanza si nadie rompe el juramento de arriba.",
+		"stake": "En juego: La huella al Cruce de las Ánimas y 8 oros.",
+		"taunts": ["¡Con pecho y sin miedo, paisano!", "En la mesa y en el campo, el que duda pierde."],
+		"win_line": "Llevate este salvo-conducto. Y abrí los ojos: la libertad no la regala ni el cielo.",
+		"lose_line": "Descansá, compatriota. El camino al norte no es para tibios.",
+		"bluff": 0.32, "agg": 0.60, "deception": 0.24, "style": "envidero"
+	},
 	"payador": {
-		"id": "payador", "chapter": "Capítulo II", "name": "Payador Maldito", "title": "Cruce de las Ánimas",
-		"target": 30, "reward": 7, "bg": "res://assets/layers/bg_payador.jpg",
+		"id": "payador", "chapter": "Capítulo V", "name": "Payador Maldito", "title": "Cruce de las Ánimas",
+		"target": 30, "reward": 8, "bg": "res://assets/layers/bg_payador.jpg",
 		"aspect": 0.9339, "accent": Color(0.14, 0.34, 0.38), "glow": Color(0.18, 0.62, 0.65, 0.10),
 		"poses": {
-			"idle":  "res://assets/layers/rival_payador.png",
-			"wink":  "res://assets/layers/payador_wink.png",
-			"brows": "res://assets/layers/payador_brows.png",
-			"shout": "res://assets/layers/payador_shout.png",
-			"play":  "res://assets/layers/payador_play.png",
-			"angry": "res://assets/layers/payador_angry.png"
+			"idle":  "res://assets/layers/rival_payador.webp",
+			"wink":  "res://assets/layers/payador_wink.webp",
+			"brows": "res://assets/layers/payador_brows.webp",
+			"shout": "res://assets/layers/payador_shout.webp",
+			"play":  "res://assets/layers/payador_play.webp",
+			"angry": "res://assets/layers/payador_angry.webp"
 		},
-		"story": "Canta versos en la sombra para quebrarte la cabeza.",
-		"stake": "En juego: La senda hacia el monte y 7 oros.",
+		"story": "En el cruce de los caminos canta coplas prohibidas que los curas mandaron callar: dicen que el cielo y el monte juegan con la misma baraja.",
+		"stake": "En juego: La senda hacia el monte y 8 oros.",
 		"taunts": ["La guitarra ya sabe que perdés.", "Tirale un naipe a la copla, paisano."],
-		"win_line": "Tu verso cortó más fino que el mío. Pasá.",
+		"win_line": "Tu verso cortó más fino que el mío. Buscá al Matrero; él no le reza a nadie.",
 		"lose_line": "Otra alma que queda cantando en el cruce.",
-		"bluff": 0.34, "agg": 0.48, "deception": 0.35, "style": "envidero"
+		"bluff": 0.34, "agg": 0.52, "deception": 0.35, "style": "envidero"
 	},
 	"matrero": {
-		"id": "matrero", "chapter": "Capítulo III", "name": "Gaucho Matrero", "title": "Monte de Espinas",
+		"id": "matrero", "chapter": "Capítulo VI", "name": "Gaucho Matrero", "title": "Monte de Espinas",
 		"target": 30, "reward": 9, "bg": "res://assets/layers/bg_matrero.jpg",
 		"aspect": 1.0250, "accent": Color(0.36, 0.30, 0.12), "glow": Color(0.68, 0.55, 0.18, 0.09),
 		"poses": {
-			"idle":  "res://assets/layers/rival_matrero.png",
-			"wink":  "res://assets/layers/matrero_wink.png",
-			"brows": "res://assets/layers/matrero_brows.png",
-			"shout": "res://assets/layers/matrero_shout.png",
-			"play":  "res://assets/layers/matrero_play.png",
-			"angry": "res://assets/layers/matrero_angry.png"
+			"idle":  "res://assets/layers/rival_matrero.webp",
+			"wink":  "res://assets/layers/matrero_wink.webp",
+			"brows": "res://assets/layers/matrero_brows.webp",
+			"shout": "res://assets/layers/matrero_shout.webp",
+			"play":  "res://assets/layers/matrero_play.webp",
+			"angry": "res://assets/layers/matrero_angry.webp"
 		},
-		"story": "Ni cura ni comisario le manda. Respeta el cuero duro.",
-		"stake": "En juego: El paso a la cueva y 9 oros.",
+		"story": "Ni Rey, ni patria, ni cura le manda. El Matrero huyó del pueblo la noche que vio quién bajó a cobrar el diezmo.",
+		"stake": "En juego: El paso a la tapera y 9 oros.",
 		"taunts": ["En el monte el que duda muere.", "Mostrá si tenés acero o pura lengua."],
-		"win_line": "Buena mano, che. Ahí tenés la boca de la Salamanca.",
+		"win_line": "Buena mano, che. La Bruja tiene la escritura original escondida en el humo.",
 		"lose_line": "Volvete al pueblo con la cola entre las piernas.",
 		"bluff": 0.50, "agg": 0.72, "deception": 0.42, "style": "matrero"
 	},
 	"bruja": {
-		"id": "bruja", "chapter": "Capítulo IV", "name": "La Bruja del Monte", "title": "Tapera del Monte",
+		"id": "bruja", "chapter": "Capítulo VII", "name": "La Bruja del Monte", "title": "Tapera del Monte",
 		"target": 30, "reward": 10, "bg": "res://assets/layers/bg_bruja.jpg",
 		"aspect": 0.925, "accent": Color(0.42, 0.16, 0.44), "glow": Color(0.76, 0.34, 0.85, 0.12),
 		"poses": {
-			"idle":  "res://assets/layers/rival_bruja.png",
-			"wink":  "res://assets/layers/bruja_wink.png",
-			"brows": "res://assets/layers/bruja_brows.png",
-			"shout": "res://assets/layers/bruja_shout.png",
-			"play":  "res://assets/layers/bruja_play.png",
-			"angry": "res://assets/layers/bruja_angry.png"
+			"idle":  "res://assets/layers/rival_bruja.webp",
+			"wink":  "res://assets/layers/bruja_wink.webp",
+			"brows": "res://assets/layers/bruja_brows.webp",
+			"shout": "res://assets/layers/bruja_shout.webp",
+			"play":  "res://assets/layers/bruja_play.webp",
+			"angry": "res://assets/layers/bruja_angry.webp"
 		},
-		"story": "Lee las cartas en el humo del brasero y cobra con secretos del monte.",
+		"story": "Lee el pasado en el humo del brasero. Cuando te muestra el sello de la escritura, no tiene corona ni bandera: tiene una aureola de hierro.",
 		"stake": "En juego: El amuleto hacia La Salamanca y 10 oros.",
 		"taunts": ["Las velas no mienten, paisano... y la tuya ya está chisporroteando.", "¿Te asustó el humo o se te acabaron las cartas buenas?"],
-		"win_line": "Tenés buena estrella, forastero. Cuidate de Mandinga allá abajo.",
+		"win_line": "Ahora lo sabés. Bajá a La Salamanca: el único que se negó a firmar te está esperando.",
 		"lose_line": "Quedás atado al humo de este rancho.",
 		"bluff": 0.36, "agg": 0.68, "deception": 0.44, "style": "envidero"
 	},
 	"mandinga": {
-		"id": "mandinga", "chapter": "Capítulo V", "name": "Mandinga", "title": "La Salamanca",
+		"id": "mandinga", "chapter": "Capítulo VIII", "name": "Mandinga", "title": "La Salamanca",
 		"target": 30, "reward": 12, "bg": "res://assets/layers/bg_mandinga.jpg",
 		"aspect": 0.8839, "accent": Color(0.62, 0.08, 0.12), "glow": Color(0.88, 0.12, 0.14, 0.14),
 		"poses": {
-			"idle":  "res://assets/layers/rival_mandinga.png",
-			"wink":  "res://assets/layers/mandinga_wink.png",
-			"brows": "res://assets/layers/mandinga_brows.png",
-			"shout": "res://assets/layers/mandinga_shout.png",
-			"play":  "res://assets/layers/mandinga_play.png",
-			"angry": "res://assets/layers/mandinga_angry.png"
+			"idle":  "res://assets/layers/rival_mandinga.webp",
+			"wink":  "res://assets/layers/mandinga_wink.webp",
+			"brows": "res://assets/layers/mandinga_brows.webp",
+			"shout": "res://assets/layers/mandinga_shout.webp",
+			"play":  "res://assets/layers/mandinga_play.webp",
+			"angry": "res://assets/layers/mandinga_angry.webp"
 		},
-		"story": "El Diablo se le plantó al Tata y perdió. Ganale para subir.",
+		"story": "El Diablo no era el dueño del corral: fue el primer capataz que se le plantó al Tata y perdió. Por eso lo pintaron de malo.",
 		"stake": "En juego: La llave negra del Cielo y 12 oros.",
-		"taunts": ["¿Sentís el calor? Ya es tu hora.", "El Tata te va a masticar igual."],
-		"win_line": "Tomá la llave... quebrale las riendas de mi parte.",
+		"taunts": ["¿Sentís el calor? Ya es tu hora.", "Todo el mundo cree que yo inventé la deuda... qué risa."],
+		"win_line": "Tomá la llave... subí y mirale la cara al que te hicieron rezar. Quebrale las riendas de mi parte.",
 		"lose_line": "Un pacto más para el fuego del monte.",
 		"bluff": 0.42, "agg": 0.76, "deception": 0.48, "style": "tramposo"
 	},
 	"tata": {
-		"id": "tata", "chapter": "Capítulo VI — Final", "name": "El Tata", "title": "Estancia del Cielo Negro",
+		"id": "tata", "chapter": "Capítulo IX — Final", "name": "El Tata", "title": "Estancia del Cielo Negro",
 		"target": 30, "reward": 0, "bg": "res://assets/layers/bg_tata.jpg",
 		"aspect": 0.9161, "accent": Color(0.56, 0.40, 0.12), "glow": Color(0.95, 0.75, 0.25, 0.11),
 		"poses": {
-			"idle":  "res://assets/layers/rival_tata.png",
-			"wink":  "res://assets/layers/tata_wink.png",
-			"brows": "res://assets/layers/tata_brows.png",
-			"shout": "res://assets/layers/tata_shout.png",
-			"play":  "res://assets/layers/tata_play.png",
-			"angry": "res://assets/layers/tata_angry.png"
+			"idle":  "res://assets/layers/rival_tata.webp",
+			"wink":  "res://assets/layers/tata_wink.webp",
+			"brows": "res://assets/layers/tata_brows.webp",
+			"shout": "res://assets/layers/tata_shout.webp",
+			"play":  "res://assets/layers/tata_play.webp",
+			"angry": "res://assets/layers/tata_angry.webp"
 		},
-		"story": "El patrón eterno te espera con su aureola de hierro.",
-		"stake": "En juego: Tu libertad definitiva.",
-		"taunts": ["Todo lo que pisás es mío.", "Inclinate ante la estancia eterna."],
-		"win_line": "Imposible... rompiste el yugo del cielo.",
+		"story": "Viniste buscando justicia y te encontraste con el chasco más viejo del mundo: Dios no es el salvador del pueblo. Es el Patrón Eterno.",
+		"stake": "En juego: Tu libertad definitiva. Sin Patrón.",
+		"taunts": ["Ricos, reyes, patriotas y gauchos... todos trabajan para mi estancia.", "Inclinate ante la escritura eterna."],
+		"win_line": "Imposible... quemaste el título del cielo. Desde hoy, nadie tiene patrón.",
 		"lose_line": "Otro peón más para el corral de los siglos.",
 		"bluff": 0.28, "agg": 0.84, "deception": 0.22, "style": "calculador"
 	}
 }
 
-# Camino de Postas: 1 duelo previo antes de cada jefe (10 mesas en total)
+# Camino de Postas: 1 duelo previo antes de cada jefe (18 mesas en total)
 const CAMPAIGN_NODES := [
 	{
 		"base": "pulpero", "is_boss": false, "chapter": "Posta I", "name": "El Parroquiano",
 		"title": "Mesa de la Entrada", "target": 15, "reward": 3, "tint": Color(1, 1, 1),
-		"sprite": "res://assets/layers/posta_parroquiano.png", "aspect": 0.7464,
+		"sprite": "res://assets/layers/posta_parroquiano.webp", "aspect": 0.7464,
 		"story": "Un viejo medio entonao te corta el paso junto al mostrador y te pela el mazo antes de darte las buenas.",
 		"stake": "Recompensa: 3 oros y paso al Pulpero.",
 		"bluff": 0.18, "agg": 0.28, "deception": 0.08, "style": "conservador"
 	},
 	{"base": "pulpero", "is_boss": true},
 	{
-		"base": "payador", "is_boss": false, "chapter": "Posta II", "name": "El Resero",
-		"title": "Huella del Cruce", "target": 15, "reward": 4, "tint": Color(1, 1, 1),
-		"sprite": "res://assets/layers/posta_resero.png", "aspect": 0.7464,
+		"base": "caballero", "is_boss": false, "chapter": "Posta II", "name": "La Dama del Abanico",
+		"title": "Antesala del Salón", "target": 15, "reward": 4, "tint": Color(1, 1, 1),
+		"sprite": "res://assets/layers/posta_dama.webp", "aspect": 0.75,
+		"story": "Una dama criolla de mirada filosa te cierra el abanico en la entrada: sin ganarle una mano chica, el Caballero no recibe.",
+		"stake": "Recompensa: 4 oros y paso al Caballero de Levita.",
+		"bluff": 0.26, "agg": 0.34, "deception": 0.22, "style": "envidero"
+	},
+	{"base": "caballero", "is_boss": true},
+	{
+		"base": "oficial_realista", "is_boss": false, "chapter": "Posta III", "name": "Soldado Realista",
+		"title": "Guardia del Camino", "target": 15, "reward": 4, "tint": Color(1, 1, 1),
+		"sprite": "res://assets/layers/posta_realista.webp", "aspect": 0.75,
+		"story": "El frío lo cala hasta los huesos y la paga del Rey no llega. Si le tirás tres buenas, te deja frente al Oficial.",
+		"stake": "Recompensa: 4 oros y paso al Oficial Realista.",
+		"bluff": 0.22, "agg": 0.44, "deception": 0.16, "style": "conservador"
+	},
+	{"base": "oficial_realista", "is_boss": true},
+	{
+		"base": "patriota", "is_boss": false, "chapter": "Posta IV", "name": "Miliciano Oriental",
+		"title": "Puesto de Avanzada", "target": 15, "reward": 5, "tint": Color(1, 1, 1),
+		"sprite": "res://assets/layers/posta_miliciano.webp", "aspect": 0.75,
+		"story": "Entre el humo del fogón te mide con desconfianza. Si le probás que no venís mandado por nadie, te abre paso al Comandante.",
+		"stake": "Recompensa: 5 oros y paso al Comandante Patriota.",
+		"bluff": 0.28, "agg": 0.48, "deception": 0.20, "style": "matrero"
+	},
+	{"base": "patriota", "is_boss": true},
+	{
+		"base": "payador", "is_boss": false, "chapter": "Posta V", "name": "El Resero",
+		"title": "Huella del Cruce", "target": 15, "reward": 5, "tint": Color(1, 1, 1),
+		"sprite": "res://assets/layers/posta_resero.webp", "aspect": 0.7464,
 		"story": "Un tropero sin sombra vigila la huella del cruce. Hasta no ganarle tres bazas, no soltás el freno.",
-		"stake": "Recompensa: 4 oros y paso al Payador Maldito.",
-		"bluff": 0.28, "agg": 0.38, "deception": 0.20, "style": "envidero"
+		"stake": "Recompensa: 5 oros y paso al Payador Maldito.",
+		"bluff": 0.28, "agg": 0.42, "deception": 0.20, "style": "envidero"
 	},
 	{"base": "payador", "is_boss": true},
 	{
-		"base": "matrero", "is_boss": false, "chapter": "Posta III", "name": "El Rastreador",
+		"base": "matrero", "is_boss": false, "chapter": "Posta VI", "name": "El Rastreador",
 		"title": "Orilla del Monte", "target": 15, "reward": 5, "tint": Color(1, 1, 1),
-		"sprite": "res://assets/layers/posta_rastreador.png", "aspect": 0.7179,
+		"sprite": "res://assets/layers/posta_rastreador.webp", "aspect": 0.7179,
 		"story": "Le lee el rastro a la noche como si fuera de día. Si le tumbás el envido, te señala la güella del Matrero.",
 		"stake": "Recompensa: 5 oros y paso al Gaucho Matrero.",
 		"bluff": 0.38, "agg": 0.56, "deception": 0.28, "style": "matrero"
 	},
 	{"base": "matrero", "is_boss": true},
 	{
-		"base": "bruja", "is_boss": false, "chapter": "Posta IV", "name": "La Lechuza",
+		"base": "bruja", "is_boss": false, "chapter": "Posta VII", "name": "La Lechuza",
 		"title": "Posta de la Tapera", "target": 15, "reward": 6, "tint": Color(1, 1, 1),
-		"sprite": "res://assets/layers/posta_lechuza.png", "aspect": 0.6750,
+		"sprite": "res://assets/layers/posta_lechuza.webp", "aspect": 0.6750,
 		"story": "Una lechuza vieja chista desde el alero. Si no le aguantás la mirada ni el truco, ni dentrés a la tapera.",
 		"stake": "Recompensa: 6 oros y paso a La Bruja del Monte.",
 		"bluff": 0.32, "agg": 0.58, "deception": 0.34, "style": "envidero"
 	},
 	{"base": "bruja", "is_boss": true},
 	{
-		"base": "mandinga", "is_boss": false, "chapter": "Posta V", "name": "Diablo Menor",
+		"base": "mandinga", "is_boss": false, "chapter": "Posta VIII", "name": "Diablo Menor",
 		"title": "Boca de la Cueva", "target": 15, "reward": 6, "tint": Color(1, 1, 1),
-		"sprite": "res://assets/layers/posta_diablo_menor.png", "aspect": 0.6714,
+		"sprite": "res://assets/layers/posta_diablo_menor.webp", "aspect": 0.6714,
 		"story": "Se sienta en la boca e' la cueva con las cartas calientes, cobrando peaje a los que se animan a bajar.",
 		"stake": "Recompensa: 6 oros y paso a Mandinga.",
 		"bluff": 0.36, "agg": 0.64, "deception": 0.35, "style": "tramposo"
 	},
 	{"base": "mandinga", "is_boss": true},
 	{
-		"base": "tata", "is_boss": false, "chapter": "Posta VI", "name": "Capataz de Hierro",
+		"base": "tata", "is_boss": false, "chapter": "Posta IX", "name": "Capataz de Hierro",
 		"title": "Tranquera del Cielo", "target": 15, "reward": 8, "tint": Color(1, 1, 1),
-		"sprite": "res://assets/layers/posta_capataz.png", "aspect": 0.7054,
+		"sprite": "res://assets/layers/posta_capataz.webp", "aspect": 0.7054,
 		"story": "El último perro fiel de la Estancia. Con espuelas de fierro y pocas palabras, te espera junto a la tranquera.",
 		"stake": "Recompensa: 8 oros y duelo final contra El Tata.",
 		"bluff": 0.26, "agg": 0.72, "deception": 0.18, "style": "calculador"
@@ -180,7 +264,7 @@ const CAMPAIGN_NODES := [
 	{"base": "tata", "is_boss": true}
 ]
 
-const CLASSIC_BOSS_KEYS := ["pulpero", "payador", "matrero", "bruja", "mandinga", "tata"]
+const CLASSIC_BOSS_KEYS := ["pulpero", "caballero", "oficial_realista", "patriota", "payador", "matrero", "bruja", "mandinga", "tata"]
 
 const SHOP_ITEMS := [
 	{
@@ -417,10 +501,10 @@ func _my_display_name() -> String:
 	return "Sabri" if (mode == "online" and OnlineClient.selected_char_id == "sabri") else "Matías"
 
 func _my_avatar_path() -> String:
-	var p: String = "res://assets/layers/protagonista_web_avatar.png" if (mode == "online" and OnlineClient.selected_char_id == "sabri") else "res://assets/layers/protagonista_avatar.png"
+	var p: String = "res://assets/layers/protagonista_web_avatar.webp" if (mode == "online" and OnlineClient.selected_char_id == "sabri") else "res://assets/layers/protagonista_avatar.webp"
 	if ResourceLoader.exists(p):
 		return p
-	return "res://assets/layers/protagonista_avatar.png"
+	return "res://assets/layers/protagonista_avatar.webp"
 
 func _online_rival_dict() -> Dictionary:
 	if online_peer_char_id == "sabri":
@@ -446,7 +530,7 @@ func _online_rival_dict() -> Dictionary:
 			"glow": Color(0.95, 0.62, 0.24, 0.14),
 			"tint": Color(1, 1, 1),
 			"poses": {
-				"idle": base_w + ".png",
+				"idle": base_w + ".webp",
 				"shout": base_w + "_shout.png",
 				"wink": base_w + "_wink.png",
 				"angry": base_w + "_angry.png",
@@ -505,12 +589,12 @@ func _tutorial_rival_dict() -> Dictionary:
 		"glow": Color(0.95, 0.66, 0.24, 0.16),
 		"tint": Color(1, 1, 1),
 		"poses": {
-			"idle": "res://assets/layers/gato_gaucho.png",
-			"shout": "res://assets/layers/gato_gaucho_shout.png",
-			"wink": "res://assets/layers/gato_gaucho_wink.png",
-			"angry": "res://assets/layers/gato_gaucho_shout.png",
-			"play": "res://assets/layers/gato_gaucho.png",
-			"brows": "res://assets/layers/gato_gaucho_wink.png",
+			"idle": "res://assets/layers/gato_gaucho.webp",
+			"shout": "res://assets/layers/gato_gaucho_shout.webp",
+			"wink": "res://assets/layers/gato_gaucho_wink.webp",
+			"angry": "res://assets/layers/gato_gaucho_shout.webp",
+			"play": "res://assets/layers/gato_gaucho.webp",
+			"brows": "res://assets/layers/gato_gaucho_wink.webp",
 		},
 		"win_line": "¡Muy bien, che! Ya le agarraste la mano al Truco.",
 		"lose_line": "¡Miau! Por hoy gané yo, pero ya sabés jugar.",
@@ -613,7 +697,7 @@ func _build_ui() -> void:
 	stage_root.add_child(table_group)
 
 	table_sprite = TextureRect.new()
-	var full_table: Texture2D = load("res://assets/layers/table_fg.png") as Texture2D
+	var full_table: Texture2D = load("res://assets/layers/table_fg.webp") as Texture2D
 	if full_table != null:
 		var atlas: AtlasTexture = AtlasTexture.new()
 		atlas.atlas = full_table
@@ -671,14 +755,14 @@ func _build_ui() -> void:
 	stage_root.add_child(cards_layer)
 
 	player_hand_fg = TextureRect.new()
-	var hand_path: String = "res://assets/layers/player_hand_fg.png"
+	var hand_path: String = "res://assets/layers/player_hand_fg.webp"
 	if mode == "online":
 		var sel_ch: Dictionary = OnlineRoster.get_by_id(OnlineClient.selected_char_id)
 		var custom_hand: String = str(sel_ch.get("hand", ""))
 		if custom_hand != "" and ResourceLoader.exists(custom_hand):
 			hand_path = custom_hand
-		elif OnlineClient.selected_char_id == "sabri" and ResourceLoader.exists("res://assets/layers/player_hand_fg_web.png"):
-			hand_path = "res://assets/layers/player_hand_fg_web.png"
+		elif OnlineClient.selected_char_id == "sabri" and ResourceLoader.exists("res://assets/layers/player_hand_fg_web.webp"):
+			hand_path = "res://assets/layers/player_hand_fg_web.webp"
 	player_hand_fg.texture = load(hand_path)
 	player_hand_fg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	player_hand_fg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -955,6 +1039,23 @@ func _load_rival_art() -> void:
 		var path: String = str(poses[k])
 		if ResourceLoader.exists(path):
 			pose_textures[k] = load(path)
+	# Auto-load WebP transition frames for any character that has them
+	if poses.has("angry") and not pose_textures.has("angry_mid"):
+		var p_am: String = str(poses["angry"]).replace("_angry.webp", "_angry_mid.webp")
+		if p_am != str(poses["angry"]) and ResourceLoader.exists(p_am):
+			pose_textures["angry_mid"] = load(p_am)
+	if poses.has("shout") and not pose_textures.has("shout_mid"):
+		var p_sm: String = str(poses["shout"]).replace("_shout.webp", "_shout_mid.webp")
+		if p_sm != str(poses["shout"]) and ResourceLoader.exists(p_sm):
+			pose_textures["shout_mid"] = load(p_sm)
+	if poses.has("slam") and not pose_textures.has("slam_windup"):
+		var p_sw: String = str(poses["slam"]).replace("_slam.webp", "_slam_windup.webp")
+		if p_sw != str(poses["slam"]) and ResourceLoader.exists(p_sw):
+			pose_textures["slam_windup"] = load(p_sw)
+	if poses.has("idle") and not pose_textures.has("blink"):
+		var p_bl: String = str(poses["idle"]).replace(".webp", "_blink.webp")
+		if p_bl != str(poses["idle"]) and ResourceLoader.exists(p_bl):
+			pose_textures["blink"] = load(p_bl)
 	var bg_path: String = str(rv.get("bg", ""))
 	if bg_path != "" and ResourceLoader.exists(bg_path):
 		bg_tex.texture = load(bg_path)
@@ -977,7 +1078,23 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 		return
 	pose_reset_id += 1
 	var my_id: int = pose_reset_id
-	rival_sprite.texture = pose_textures[target_pose]
+	var mid_key: String = ""
+	if target_pose == "angry" and pose_textures.has("angry_mid"):
+		mid_key = "angry_mid"
+	elif target_pose == "slam" and pose_textures.has("slam_windup"):
+		mid_key = "slam_windup"
+	elif target_pose == "shout" and pose_textures.has("shout_mid"):
+		mid_key = "shout_mid"
+	elif target_pose == "idle" and pose_textures.has("blink") and randf() < 0.35:
+		mid_key = "blink"
+	if mid_key != "":
+		rival_sprite.texture = pose_textures[mid_key]
+		get_tree().create_timer(0.085).timeout.connect(func():
+			if my_id == pose_reset_id and pose_textures.has(target_pose):
+				rival_sprite.texture = pose_textures[target_pose]
+		)
+	else:
+		rival_sprite.texture = pose_textures[target_pose]
 	if target_pose != "idle":
 		rival_sprite.pivot_offset = rival_sprite.size * 0.5
 		var ptw: Tween = create_tween().set_parallel(true)
@@ -1008,7 +1125,15 @@ func _set_rival_pose(pose: String, revert_after: float = 0.0) -> void:
 	if revert_after > 0.0 and target_pose != "idle":
 		get_tree().create_timer(revert_after).timeout.connect(func():
 			if my_id == pose_reset_id and pose_textures.has("idle"):
-				rival_sprite.texture = pose_textures["idle"]
+				var rev_mid: String = "angry_mid" if (target_pose == "angry" and pose_textures.has("angry_mid")) else ("slam_windup" if (target_pose == "slam" and pose_textures.has("slam_windup")) else ("shout_mid" if (target_pose == "shout" and pose_textures.has("shout_mid")) else ""))
+				if rev_mid != "":
+					rival_sprite.texture = pose_textures[rev_mid]
+					get_tree().create_timer(0.10).timeout.connect(func():
+						if my_id == pose_reset_id and pose_textures.has("idle"):
+							rival_sprite.texture = pose_textures["idle"]
+					)
+				else:
+					rival_sprite.texture = pose_textures["idle"]
 		)
 
 func _spawn_embers() -> void:
@@ -1176,8 +1301,8 @@ func _shake_table(strength: float = 6.0) -> void:
 	tw.tween_property(stage_root, "position", orig, 0.06)
 
 func _table_slam(strength: float = 1.0) -> void:
-	if _fx_slam_tex == null and ResourceLoader.exists("res://assets/layers/fx_slam_ring.png"):
-		_fx_slam_tex = load("res://assets/layers/fx_slam_ring.png")
+	if _fx_slam_tex == null and ResourceLoader.exists("res://assets/layers/fx_slam_ring.webp"):
+		_fx_slam_tex = load("res://assets/layers/fx_slam_ring.webp")
 	_shake_table(9.5 * strength)
 	if stage_root != null:
 		stage_root.pivot_offset = Vector2(vw * 0.5, vh * 0.5)
@@ -1267,9 +1392,17 @@ func _reveal_rival_cards(header_text: String, duration: float = 2.4) -> void:
 	)
 
 func _hand_kick() -> void:
-	var tw: Tween = create_tween()
-	tw.tween_property(player_hand_fg, "position", hand_base_pos + Vector2(-24, -36), 0.10).set_ease(Tween.EASE_OUT)
-	tw.tween_property(player_hand_fg, "position", hand_base_pos, 0.18).set_ease(Tween.EASE_IN_OUT)
+	player_hand_fg.pivot_offset = player_hand_fg.size * Vector2(0.28, 0.85)
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(player_hand_fg, "position", hand_base_pos + Vector2(-28, -42), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(player_hand_fg, "rotation_degrees", -7.5, 0.09).set_ease(Tween.EASE_OUT)
+	tw.tween_property(player_hand_fg, "scale", Vector2(1.06, 1.04), 0.09)
+	tw.chain().tween_property(player_hand_fg, "position", hand_base_pos + Vector2(6, 8), 0.10).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(player_hand_fg, "rotation_degrees", 2.2, 0.10)
+	tw.parallel().tween_property(player_hand_fg, "scale", Vector2(0.98, 0.98), 0.10)
+	tw.chain().tween_property(player_hand_fg, "position", hand_base_pos, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(player_hand_fg, "rotation_degrees", 0.0, 0.14)
+	tw.parallel().tween_property(player_hand_fg, "scale", Vector2.ONE, 0.14)
 
 func _apply_ornate_style(b: Button, bg: Color, radius: int = 13) -> void:
 	var st: StyleBoxFlat = StyleBoxFlat.new()
@@ -1594,143 +1727,180 @@ func _show_map() -> void:
 	_clear_overlay()
 	_load_rival_art()
 
-	# Fondo de mapa en pergamino envejecido
+	# Fondo de mapa ilustrado (desde el bajo hasta la Estancia del Cielo Negro)
 	var map_tex: TextureRect = TextureRect.new()
 	map_tex.set_anchors_preset(PRESET_FULL_RECT)
 	map_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if ResourceLoader.exists("res://assets/layers/map_bg.jpg"):
+	if ResourceLoader.exists("res://assets/layers/bg_campaign_map.jpg"):
+		map_tex.texture = load("res://assets/layers/bg_campaign_map.jpg")
+	elif ResourceLoader.exists("res://assets/layers/map_bg.jpg"):
 		map_tex.texture = load("res://assets/layers/map_bg.jpg")
-	map_tex.modulate = Color(0.42, 0.36, 0.30, 1.0)
 	overlay.add_child(map_tex)
 
-	var shade: ColorRect = ColorRect.new()
-	shade.set_anchors_preset(PRESET_FULL_RECT)
-	shade.color = Color(0.05, 0.02, 0.01, 0.45)
-	overlay.add_child(shade)
-
-	var root_vb: VBoxContainer = VBoxContainer.new()
-	root_vb.position = Vector2(20, 48)
-	root_vb.size = Vector2(vw - 40, vh - 86)
-	root_vb.add_theme_constant_override("separation", 10)
-	overlay.add_child(root_vb)
+	# Sutil viñeta superior/inferior para legibilidad de controles
+	var top_bar: ColorRect = ColorRect.new()
+	top_bar.position = Vector2(0, 0)
+	top_bar.size = Vector2(vw, 96)
+	top_bar.color = Color(0.06, 0.03, 0.01, 0.62)
+	top_bar.mouse_filter = MOUSE_FILTER_IGNORE
+	overlay.add_child(top_bar)
 
 	var hdr: Label = Label.new()
-	hdr.text = "CAMINO DE POSTAS"
+	hdr.text = "CAMINO AL CIELO"
+	hdr.position = Vector2(0, 18)
+	hdr.size = Vector2(vw, 42)
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hdr.add_theme_color_override("font_color", Color(0.99, 0.85, 0.50))
-	hdr.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	hdr.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	hdr.add_theme_constant_override("shadow_offset_y", 3)
-	hdr.add_theme_font_size_override("font_size", 34)
-	root_vb.add_child(hdr)
+	hdr.add_theme_font_size_override("font_size", 32)
+	overlay.add_child(hdr)
 
 	var sub: Label = Label.new()
-	sub.text = "Oros: %d  ·  Mesa %d / %d  ·  Tocá cualquier parada para verla" % [gold, node_idx + 1, CAMPAIGN_NODES.size()]
+	sub.text = "Oros: %d  ·  Mesa %d / %d  ·  Tocá un lugar para elegir" % [gold, node_idx + 1, CAMPAIGN_NODES.size()]
+	sub.position = Vector2(0, 60)
+	sub.size = Vector2(vw, 24)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_color_override("font_color", Color(0.96, 0.86, 0.60))
-	sub.add_theme_font_size_override("font_size", 15)
-	root_vb.add_child(sub)
+	sub.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
+	sub.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	sub.add_theme_constant_override("shadow_offset_y", 2)
+	sub.add_theme_font_size_override("font_size", 14)
+	overlay.add_child(sub)
 
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root_vb.add_child(scroll)
+	# Coordenadas de los 9 capítulos sobre el sendero ilustrado
+	var map_pts: Array = [
+		{"x": 0.28, "y": 0.87, "rom": "I",    "label": "Pulpería"},
+		{"x": 0.72, "y": 0.76, "rom": "II",   "label": "Tertulia"},
+		{"x": 0.25, "y": 0.61, "rom": "III",  "label": "Retén"},
+		{"x": 0.78, "y": 0.54, "rom": "IV",   "label": "Patriotas"},
+		{"x": 0.28, "y": 0.46, "rom": "V",    "label": "El Cruce"},
+		{"x": 0.50, "y": 0.39, "rom": "VI",   "label": "El Monte"},
+		{"x": 0.73, "y": 0.34, "rom": "VII",  "label": "La Tapera"},
+		{"x": 0.28, "y": 0.21, "rom": "VIII", "label": "Salamanca"},
+		{"x": 0.71, "y": 0.11, "rom": "IX",   "label": "El Cielo"},
+	]
 
-	var list_vb: VBoxContainer = VBoxContainer.new()
-	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list_vb.add_theme_constant_override("separation", 6)
-	scroll.add_child(list_vb)
+	# Panel inferior emergente al tocar un capítulo (para elegir Posta o Jefe)
+	var drawer: Panel = Panel.new()
+	drawer.visible = false
+	drawer.position = Vector2(20, vh - 266)
+	drawer.size = Vector2(vw - 40, 174)
+	var dst: StyleBoxFlat = StyleBoxFlat.new()
+	dst.bg_color = Color(0.11, 0.06, 0.03, 0.96)
+	dst.border_color = Color(0.95, 0.74, 0.32, 0.95)
+	dst.set_border_width_all(3)
+	dst.set_corner_radius_all(14)
+	drawer.add_theme_stylebox_override("panel", dst)
+	overlay.add_child(drawer)
 
-	for i in range(CAMPAIGN_NODES.size()):
-		var info: Dictionary = _get_node_rival(i)
-		var done: bool = i < node_idx
-		var curr: bool = i == node_idx
-		var is_boss: bool = bool(info.get("is_boss", true))
-		var row_hb: HBoxContainer = HBoxContainer.new()
-		row_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var pad_l: Control = Control.new()
-		var pad_r: Control = Control.new()
-		pad_l.custom_minimum_size = Vector2(36 if (i % 2 == 1) else 0, 0)
-		pad_r.custom_minimum_size = Vector2(36 if (i % 2 == 0) else 0, 0)
-		row_hb.add_child(pad_l)
+	var cur_chap: int = int(node_idx / 2)
+	for ch in range(mini(map_pts.size(), int(CAMPAIGN_NODES.size() / 2))):
+		var pt: Dictionary = map_pts[ch]
+		var posta_i: int = ch * 2
+		var boss_i: int = ch * 2 + 1
+		var done: bool = boss_i < node_idx
+		var curr: bool = ch == cur_chap
+		var locked: bool = posta_i > node_idx
 
-		var card_btn: Button = Button.new()
-		card_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card_btn.custom_minimum_size = Vector2(0, 96 if is_boss else 84)
-		var st: StyleBoxFlat = StyleBoxFlat.new()
-		st.bg_color = Color(0.24, 0.13, 0.06, 0.96) if curr else (Color(0.11, 0.12, 0.07, 0.88) if done else Color(0.09, 0.06, 0.05, 0.84))
-		st.border_color = Color(0.98, 0.78, 0.30, 1.0) if curr else (Color(0.38, 0.66, 0.28, 0.90) if done else Color(0.45, 0.36, 0.28, 0.65))
-		st.set_border_width_all(4 if curr else 2)
-		st.set_corner_radius_all(12)
-		card_btn.add_theme_stylebox_override("normal", st)
-		card_btn.add_theme_stylebox_override("hover", st)
-		card_btn.add_theme_stylebox_override("pressed", st)
-		var target_i: int = i
-		card_btn.pressed.connect(func():
-			_show_node_preview(target_i)
+		var px: float = float(pt["x"]) * vw
+		var py: float = float(pt["y"]) * vh
+		var btn_sz: float = 62.0 if curr else 52.0
+
+		var pin: Button = Button.new()
+		pin.position = Vector2(px - btn_sz * 0.5, py - btn_sz * 0.5)
+		pin.size = Vector2(btn_sz, btn_sz)
+		pin.text = ("✓" if done else str(pt["rom"]))
+		pin.add_theme_font_size_override("font_size", 22 if curr else 18)
+		pin.add_theme_color_override("font_color", Color(1.0, 0.94, 0.76))
+		var pst: StyleBoxFlat = StyleBoxFlat.new()
+		pst.bg_color = Color(0.42, 0.19, 0.06, 0.96) if curr else (Color(0.14, 0.30, 0.12, 0.94) if done else Color(0.14, 0.10, 0.08, 0.90))
+		pst.border_color = Color(1.0, 0.82, 0.28, 1.0) if curr else (Color(0.46, 0.82, 0.38, 0.96) if done else Color(0.62, 0.50, 0.36, 0.80))
+		pst.set_border_width_all(4 if curr else 3)
+		pst.set_corner_radius_all(int(btn_sz * 0.5))
+		pin.add_theme_stylebox_override("normal", pst)
+		pin.add_theme_stylebox_override("hover", pst)
+		pin.add_theme_stylebox_override("pressed", pst)
+		if curr:
+			var tw: Tween = create_tween().set_loops()
+			pin.pivot_offset = Vector2(btn_sz * 0.5, btn_sz * 0.5)
+			tw.tween_property(pin, "scale", Vector2(1.10, 1.10), 0.75).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(pin, "scale", Vector2(1.0, 1.0), 0.75).set_trans(Tween.TRANS_SINE)
+
+		var chap_lbl: Label = Label.new()
+		chap_lbl.text = str(pt["label"])
+		chap_lbl.position = Vector2(px - 56, py + btn_sz * 0.5 + 2)
+		chap_lbl.size = Vector2(112, 22)
+		chap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		chap_lbl.add_theme_font_size_override("font_size", 13)
+		chap_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.60) if curr else (Color(0.76, 0.95, 0.66) if done else Color(0.92, 0.84, 0.70)))
+		chap_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+		chap_lbl.add_theme_constant_override("shadow_offset_y", 2)
+		chap_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+		overlay.add_child(chap_lbl)
+
+		var cap_ch: int = ch
+		var cap_p: int = posta_i
+		var cap_b: int = boss_i
+		var cap_title: String = str(pt["label"])
+		var cap_rom: String = str(pt["rom"])
+		pin.pressed.connect(func():
+			for c in drawer.get_children():
+				c.queue_free()
+			drawer.visible = true
+			var dvb: VBoxContainer = VBoxContainer.new()
+			dvb.set_anchors_preset(PRESET_FULL_RECT)
+			dvb.offset_left = 14; dvb.offset_right = -14
+			dvb.offset_top = 10; dvb.offset_bottom = -10
+			dvb.add_theme_constant_override("separation", 8)
+			drawer.add_child(dvb)
+
+			var thb: HBoxContainer = HBoxContainer.new()
+			var tl: Label = Label.new()
+			tl.text = "Capítulo %s — %s" % [cap_rom, cap_title]
+			tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tl.add_theme_font_size_override("font_size", 18)
+			tl.add_theme_color_override("font_color", Color(0.99, 0.85, 0.48))
+			thb.add_child(tl)
+			var xbtn: Button = _make_btn("✕", Color(0.32, 0.14, 0.10), func(): drawer.visible = false)
+			xbtn.custom_minimum_size = Vector2(36, 30)
+			thb.add_child(xbtn)
+			dvb.add_child(thb)
+
+			var opt_hb: HBoxContainer = HBoxContainer.new()
+			opt_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			opt_hb.add_theme_constant_override("separation", 10)
+			for pair in [[cap_p, "POSTA"], [cap_b, "JEFE"]]:
+				var ni: int = int(pair[0])
+				var role: String = str(pair[1])
+				var info: Dictionary = _get_node_rival(ni)
+				var n_done: bool = ni < node_idx
+				var n_lock: bool = ni > node_idx
+				var badge: String = ("✓ " if n_done else ("🔒 " if n_lock else "► "))
+				var nb: Button = _make_btn("%s[%s] %s\nA %d pts · +%d oros" % [badge, role, str(info["name"]), int(info["target"]), int(info["reward"])], Color(0.20, 0.34, 0.16) if n_done else (Color(0.18, 0.13, 0.11) if n_lock else Color(0.52, 0.16, 0.12)), func():
+					_show_node_preview(ni)
+				)
+				nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				opt_hb.add_child(nb)
+			dvb.add_child(opt_hb)
 		)
+		overlay.add_child(pin)
 
-		var inner_hb: HBoxContainer = HBoxContainer.new()
-		inner_hb.set_anchors_preset(PRESET_FULL_RECT)
-		inner_hb.offset_left = 10
-		inner_hb.offset_right = -12
-		inner_hb.offset_top = 8
-		inner_hb.offset_bottom = -8
-		inner_hb.add_theme_constant_override("separation", 12)
-		inner_hb.mouse_filter = MOUSE_FILTER_IGNORE
-		card_btn.add_child(inner_hb)
-
-		var thumb: TextureRect = TextureRect.new()
-		thumb.custom_minimum_size = Vector2(72 if is_boss else 62, 74 if is_boss else 64)
-		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		thumb.mouse_filter = MOUSE_FILTER_IGNORE
-		var poses: Dictionary = info.get("poses", {})
-		var tp: String = str(poses.get("idle", ""))
-		if tp != "" and ResourceLoader.exists(tp):
-			thumb.texture = load(tp)
-		if not curr and not done:
-			thumb.modulate = Color(0.75, 0.70, 0.65, 0.90)
-		inner_hb.add_child(thumb)
-
-		var tvb: VBoxContainer = VBoxContainer.new()
-		tvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tvb.alignment = BoxContainer.ALIGNMENT_CENTER
-		tvb.mouse_filter = MOUSE_FILTER_IGNORE
-		var tag_txt: String = ("✓ VENCIDO" if done else ("► ACTUAL" if curr else "🔒 VER"))
-		var role_txt: String = "JEFE" if is_boss else "POSTA"
-		var top_l: Label = Label.new()
-		top_l.text = "[%s] %s  ·  %s" % [role_txt, str(info["name"]), tag_txt]
-		top_l.add_theme_color_override("font_color", Color(0.99, 0.90, 0.62) if curr else (Color(0.68, 0.88, 0.56) if done else Color(0.84, 0.76, 0.64)))
-		top_l.add_theme_font_size_override("font_size", 17)
-		top_l.mouse_filter = MOUSE_FILTER_IGNORE
-		tvb.add_child(top_l)
-
-		var bot_l: Label = Label.new()
-		bot_l.text = "%s · A %d pts · +%d oros" % [str(info["title"]), int(info["target"]), int(info["reward"])]
-		bot_l.add_theme_color_override("font_color", Color(0.92, 0.84, 0.68) if curr else Color(0.72, 0.64, 0.54))
-		bot_l.add_theme_font_size_override("font_size", 13)
-		bot_l.mouse_filter = MOUSE_FILTER_IGNORE
-		tvb.add_child(bot_l)
-
-		inner_hb.add_child(tvb)
-		row_hb.add_child(card_btn)
-		row_hb.add_child(pad_r)
-		list_vb.add_child(row_hb)
-
-		if i < CAMPAIGN_NODES.size() - 1:
-			var trail_lbl: Label = Label.new()
-			trail_lbl.text = "⋮"
-			trail_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			trail_lbl.add_theme_color_override("font_color", Color(0.95, 0.78, 0.38, 0.90) if i < node_idx else Color(0.70, 0.58, 0.42, 0.65))
-			trail_lbl.add_theme_font_size_override("font_size", 22)
-			list_vb.add_child(trail_lbl)
+	# Barra inferior de acciones
+	var bot_bg: ColorRect = ColorRect.new()
+	bot_bg.position = Vector2(0, vh - 82)
+	bot_bg.size = Vector2(vw, 82)
+	bot_bg.color = Color(0.06, 0.03, 0.01, 0.72)
+	bot_bg.mouse_filter = MOUSE_FILTER_IGNORE
+	overlay.add_child(bot_bg)
 
 	var actions: HBoxContainer = HBoxContainer.new()
+	actions.position = Vector2(20, vh - 70)
+	actions.size = Vector2(vw - 40, 56)
 	actions.add_theme_constant_override("separation", 12)
 	actions.add_child(_make_btn("PULPERÍA", Color(0.46, 0.27, 0.11), _show_shop))
 	actions.add_child(_make_btn("IR A LA MESA ►", Color(0.58, 0.12, 0.14), _show_chapter))
-	root_vb.add_child(actions)
+	overlay.add_child(actions)
 
 func _show_node_preview(idx: int) -> void:
 	overlay.visible = true

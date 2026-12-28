@@ -331,13 +331,9 @@ func _ensure_sabri_loaded() -> void:
 	if not sabri_streams.is_empty():
 		return
 	var sabri_keys: Array = [
-		"apura_1", "apura_2", "apura_3",
-		"carta_alta", "derrota", "envido_gana", "envido_pierde",
-		"gana_baza_1", "gana_baza_2", "match_point",
-		"p_envido", "p_envido_2", "p_noquiero",
-		"p_quiero", "p_quiero_2", "p_truco", "p_truco_2",
-		"pierde_baza_1", "pierde_baza_2",
-		"sabri_intro", "sabri_intro_2", "victoria",
+		"apura_1", "carta_alta", "derrota", "envido_gana", "envido_pierde",
+		"gana_baza_1", "match_point", "p_envido", "p_noquiero", "p_quiero",
+		"p_truco", "p_truco_2", "p_truco_3", "pierde_baza_1", "sabri_intro", "victoria",
 		"voz_falta", "voz_flor", "voz_mazo", "voz_real",
 		"voz_retruco", "voz_vale4",
 	]
@@ -359,22 +355,17 @@ func play_sabri(key: String, interrupt: bool = false) -> bool:
 		pick_key = "p_quiero"
 	elif key == "voz_noquiero":
 		pick_key = "p_noquiero"
-	if pick_key == "p_truco":
-		pick_key = "p_truco" if randf() < 0.55 else "p_truco_2"
-	elif pick_key == "p_envido":
-		pick_key = "p_envido" if randf() < 0.55 else "p_envido_2"
-	elif pick_key == "p_quiero":
-		pick_key = "p_quiero" if randf() < 0.60 else "p_quiero_2"
-	elif key == "sabri_intro":
-		pick_key = "sabri_intro" if randf() < 0.50 else "sabri_intro_2"
-	elif key == "apura":
-		var ap: Array = ["apura_1", "apura_2", "apura_3"]
-		pick_key = str(ap[randi() % ap.size()])
-	elif key == "gana_baza":
-		pick_key = "gana_baza_1" if randf() < 0.50 else "gana_baza_2"
-	elif key == "pierde_baza":
-		pick_key = "pierde_baza_1" if randf() < 0.50 else "pierde_baza_2"
-	var s: AudioStream = sabri_streams.get(pick_key)
+	var candidates: Array = []
+	if sabri_streams.has(pick_key):
+		candidates.append(pick_key)
+	for suf in ["_1", "_2", "_3", "_4", "_5"]:
+		var vk: String = pick_key + suf
+		if sabri_streams.has(vk):
+			candidates.append(vk)
+	if candidates.is_empty():
+		return false
+	var chosen: String = str(candidates[randi() % candidates.size()])
+	var s: AudioStream = sabri_streams.get(chosen)
 	if s == null:
 		return false
 	_set_voice_clean(true)

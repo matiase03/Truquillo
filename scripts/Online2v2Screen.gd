@@ -326,7 +326,7 @@ func _make_portrait_frame(char_id: String, size_px: Vector2, border_col: Color, 
 
 	var ch: Dictionary = OnlineRoster.get_by_id(char_id)
 	var poses: Dictionary = ch.get("poses", {})
-	var path: String = str(poses.get("idle", "res://assets/layers/protagonista.png"))
+	var path: String = str(poses.get("idle", "res://assets/layers/protagonista.webp"))
 	var tr: TextureRect = TextureRect.new()
 	tr.texture = _get_tex(path)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1434,7 +1434,7 @@ func _pick_pose_path(char_id: String, want_pose: String) -> String:
 		return str(poses[want_pose])
 	if poses.has("idle") and ResourceLoader.exists(str(poses["idle"])):
 		return str(poses["idle"])
-	return "res://assets/layers/protagonista.png"
+	return "res://assets/layers/protagonista.webp"
 
 func _make_seated_char(seat: int, rect_pos: Vector2, rect_size: Vector2, is_turn: bool, is_partner: bool, want_pose: String) -> Control:
 	var seats: Array = state.get("seats", [])
@@ -1549,7 +1549,7 @@ func _show_table() -> void:
 
 	# Layer 3: WOODEN TABLE FOREGROUND (covers the lower torsos so everyone genuinely sits behind it!)
 	var tbl_y: float = 382.0
-	var tbl_tex: Texture2D = _get_tex("res://assets/layers/table_fg.png")
+	var tbl_tex: Texture2D = _get_tex("res://assets/layers/table_fg.webp")
 	if tbl_tex != null:
 		var tbl: TextureRect = TextureRect.new()
 		tbl.texture = tbl_tex
