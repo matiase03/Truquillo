@@ -9,7 +9,7 @@ const BOSS_DATA := {
 	"pulpero": {
 		"id": "pulpero", "chapter": "Capítulo I", "name": "El Pulpero", "title": "Pulpería del Bajo",
 		"target": 30, "reward": 5, "bg": "res://assets/layers/bg_pulperia.jpg",
-		"aspect": 0.8875, "accent": Color(0.58, 0.14, 0.11), "glow": Color(0.95, 0.48, 0.12, 0.10),
+		"aspect": 0.8875, "accent": Color(0.55, 0.11, 0.12), "glow": Color(0.95, 0.48, 0.12, 0.10),
 		"poses": {
 			"idle":  "res://assets/layers/rival_pulpero.webp",
 			"wink":  "res://assets/layers/pulpero_wink.webp",
@@ -28,7 +28,7 @@ const BOSS_DATA := {
 	"caballero": {
 		"id": "caballero", "chapter": "Capítulo II", "name": "El Caballero de Levita", "title": "Salón de la Tertulia",
 		"target": 30, "reward": 6, "bg": "res://assets/layers/bg_tertulia.jpg",
-		"aspect": 0.75, "accent": Color(0.46, 0.12, 0.18), "glow": Color(0.92, 0.62, 0.22, 0.10),
+		"aspect": 0.75, "accent": Color(0.43, 0.10, 0.20), "glow": Color(0.92, 0.62, 0.22, 0.10),
 		"poses": {
 			"idle":  "res://assets/layers/rival_caballero.webp",
 			"wink":  "res://assets/layers/caballero_wink.webp",
@@ -47,7 +47,7 @@ const BOSS_DATA := {
 	"oficial_realista": {
 		"id": "oficial_realista", "chapter": "Capítulo III", "name": "Oficial Realista", "title": "Retén del Virrey",
 		"target": 30, "reward": 7, "bg": "res://assets/layers/bg_realista.jpg",
-		"aspect": 0.75, "accent": Color(0.62, 0.12, 0.10), "glow": Color(0.95, 0.42, 0.16, 0.10),
+		"aspect": 0.75, "accent": Color(0.58, 0.10, 0.11), "glow": Color(0.95, 0.42, 0.16, 0.10),
 		"poses": {
 			"idle":  "res://assets/layers/rival_oficial_realista.webp",
 			"wink":  "res://assets/layers/oficial_realista_wink.webp",
@@ -104,7 +104,7 @@ const BOSS_DATA := {
 	"matrero": {
 		"id": "matrero", "chapter": "Capítulo VI", "name": "Gaucho Matrero", "title": "Monte de Espinas",
 		"target": 30, "reward": 9, "bg": "res://assets/layers/bg_matrero.jpg",
-		"aspect": 1.0250, "accent": Color(0.36, 0.30, 0.12), "glow": Color(0.68, 0.55, 0.18, 0.09),
+		"aspect": 1.0250, "accent": Color(0.28, 0.29, 0.23), "glow": Color(0.68, 0.55, 0.18, 0.09),
 		"poses": {
 			"idle":  "res://assets/layers/rival_matrero.webp",
 			"wink":  "res://assets/layers/matrero_wink.webp",
@@ -142,7 +142,7 @@ const BOSS_DATA := {
 	"mandinga": {
 		"id": "mandinga", "chapter": "Capítulo VIII", "name": "Mandinga", "title": "La Salamanca",
 		"target": 30, "reward": 12, "bg": "res://assets/layers/bg_mandinga.jpg",
-		"aspect": 0.8839, "accent": Color(0.62, 0.08, 0.12), "glow": Color(0.88, 0.12, 0.14, 0.14),
+		"aspect": 0.8839, "accent": Color(0.58, 0.07, 0.13), "glow": Color(0.83, 0.10, 0.15, 0.14),
 		"poses": {
 			"idle":  "res://assets/layers/rival_mandinga.webp",
 			"wink":  "res://assets/layers/mandinga_wink.webp",
@@ -161,7 +161,7 @@ const BOSS_DATA := {
 	"tata": {
 		"id": "tata", "chapter": "Capítulo IX — Final", "name": "El Tata", "title": "Estancia del Cielo Negro",
 		"target": 30, "reward": 0, "bg": "res://assets/layers/bg_tata.jpg",
-		"aspect": 0.9161, "accent": Color(0.56, 0.40, 0.12), "glow": Color(0.95, 0.75, 0.25, 0.11),
+		"aspect": 0.9161, "accent": Color(0.41, 0.37, 0.23), "glow": Color(0.84, 0.63, 0.34, 0.11),
 		"poses": {
 			"idle":  "res://assets/layers/rival_tata.webp",
 			"wink":  "res://assets/layers/tata_wink.webp",
@@ -408,7 +408,7 @@ var online_last_envido_over_truco: bool = false
 
 func _ready() -> void:
 	get_tree().set_quit_on_go_back(false)
-	RenderingServer.set_default_clear_color(Color(0.06, 0.03, 0.02, 1.0))
+	RenderingServer.set_default_clear_color(Color(0.05, 0.05, 0.08, 1.0))
 	_compute_layout()
 	_build_ui()
 	_spawn_embers()
@@ -567,7 +567,7 @@ func _online_rival_dict() -> Dictionary:
 		"cantos": cantos,
 		"story": "Duelo en vivo contra %s." % nm,
 		"stake": "Por el honor",
-		"accent": ch.get("accent", Color(0.95, 0.66, 0.24)),
+		"accent": ch.get("accent", Color(0.84, 0.55, 0.33)),
 		"bg": "res://assets/layers/bg_pulperia.jpg",
 		"glow": Color(0.95, 0.62, 0.24, 0.14),
 		"tint": Color(1, 1, 1),
@@ -592,9 +592,9 @@ func _tutorial_rival_dict() -> Dictionary:
 		"style": "conservador",
 		"story": "Un gato paisano que te enseña a jugar al Truco sin apuro.",
 		"stake": "Práctica a 12 puntos",
-		"accent": Color(0.92, 0.68, 0.26),
+		"accent": Color(0.81, 0.57, 0.35),
 		"bg": "res://assets/layers/bg_pulperia.jpg",
-		"glow": Color(0.95, 0.66, 0.24, 0.16),
+		"glow": Color(0.84, 0.55, 0.33, 0.16),
 		"tint": Color(1, 1, 1),
 		"poses": {
 			"idle": "res://assets/layers/gato_gaucho.webp",
@@ -1019,7 +1019,7 @@ func _build_ui() -> void:
 	deck_sh.size = Vector2(92, 132)
 	deck_sh.mouse_filter = MOUSE_FILTER_IGNORE
 	var dss: StyleBoxFlat = StyleBoxFlat.new()
-	dss.bg_color = Color(0.02, 0.01, 0.0, 0.72)
+	dss.bg_color = Color(0.03, 0.04, 0.05, 0.72)
 	dss.set_corner_radius_all(7)
 	deck_sh.add_theme_stylebox_override("panel", dss)
 	deck_node.add_child(deck_sh)
@@ -1039,7 +1039,7 @@ func _build_ui() -> void:
 	mano_badge.position = Vector2(-6, 134)
 	mano_badge.size = Vector2(108, 22)
 	mano_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mano_badge.add_theme_color_override("font_color", Color(0.99, 0.84, 0.44))
+	mano_badge.add_theme_color_override("font_color", Color(0.87, 0.71, 0.52))
 	mano_badge.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	mano_badge.add_theme_constant_override("shadow_offset_y", 2)
 	mano_badge.add_theme_font_size_override("font_size", 14)
@@ -1056,7 +1056,7 @@ func _build_ui() -> void:
 	player_hand_fg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	player_hand_fg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	player_hand_fg.size = Vector2(360, 385)
-	player_hand_fg.modulate = Color(0.95, 0.90, 0.84, 0.96)
+	player_hand_fg.modulate = Color(0.89, 0.85, 0.88, 0.96)
 	player_hand_fg.mouse_filter = MOUSE_FILTER_IGNORE
 	stage_root.add_child(player_hand_fg)
 
@@ -1081,7 +1081,7 @@ func _build_ui() -> void:
 	stage_lbl.position = Vector2(0, 174)
 	stage_lbl.size = Vector2(vw, 26)
 	stage_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stage_lbl.add_theme_color_override("font_color", Color(0.95, 0.84, 0.62))
+	stage_lbl.add_theme_color_override("font_color", Color(0.89, 0.80, 0.65))
 	stage_lbl.add_theme_font_size_override("font_size", 17)
 	stage_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	hud_layer.add_child(stage_lbl)
@@ -1090,7 +1090,7 @@ func _build_ui() -> void:
 	relic_lbl.position = Vector2(0, 200)
 	relic_lbl.size = Vector2(vw, 22)
 	relic_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	relic_lbl.add_theme_color_override("font_color", Color(0.88, 0.68, 0.34))
+	relic_lbl.add_theme_color_override("font_color", Color(0.77, 0.57, 0.42))
 	relic_lbl.add_theme_font_size_override("font_size", 14)
 	relic_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	hud_layer.add_child(relic_lbl)
@@ -1099,8 +1099,8 @@ func _build_ui() -> void:
 	dialogue_panel.visible = false
 	dialogue_panel.mouse_filter = MOUSE_FILTER_IGNORE
 	var dst: StyleBoxFlat = StyleBoxFlat.new()
-	dst.bg_color = Color(0.08, 0.04, 0.02, 0.88)
-	dst.border_color = Color(0.65, 0.47, 0.22, 0.85)
+	dst.bg_color = Color(0.07, 0.06, 0.08, 0.88)
+	dst.border_color = Color(0.47, 0.43, 0.36, 0.85)
 	dst.set_border_width_all(2)
 	dst.set_corner_radius_all(6)
 	dst.content_margin_left = 14
@@ -1113,7 +1113,7 @@ func _build_ui() -> void:
 	dialogue_lbl = Label.new()
 	dialogue_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dialogue_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue_lbl.add_theme_color_override("font_color", Color(0.97, 0.89, 0.72))
+	dialogue_lbl.add_theme_color_override("font_color", Color(0.91, 0.85, 0.76))
 	dialogue_lbl.add_theme_font_size_override("font_size", 18)
 	dialogue_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	dialogue_panel.add_child(dialogue_lbl)
@@ -1123,8 +1123,8 @@ func _build_ui() -> void:
 	envido_panel.visible = false
 	envido_panel.mouse_filter = MOUSE_FILTER_IGNORE
 	var est: StyleBoxFlat = StyleBoxFlat.new()
-	est.bg_color = Color(0.90, 0.80, 0.62, 0.97)
-	est.border_color = Color(0.08, 0.03, 0.02, 1.0)
+	est.bg_color = Color(0.85, 0.76, 0.65, 0.97)
+	est.border_color = Color(0.07, 0.05, 0.08, 1.0)
 	est.set_border_width_all(4)
 	est.set_corner_radius_all(10)
 	est.shadow_color = Color(0, 0, 0, 0.80)
@@ -1142,7 +1142,7 @@ func _build_ui() -> void:
 	envido_title_lbl = Label.new()
 	envido_title_lbl.text = "TANTO DEL ENVIDO"
 	envido_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	envido_title_lbl.add_theme_color_override("font_color", Color(0.56, 0.11, 0.12))
+	envido_title_lbl.add_theme_color_override("font_color", Color(0.53, 0.09, 0.13))
 	envido_title_lbl.add_theme_font_size_override("font_size", 18)
 	envido_title_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	evb.add_child(envido_title_lbl)
@@ -1156,7 +1156,7 @@ func _build_ui() -> void:
 	envido_left_lbl = Label.new()
 	envido_left_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	envido_left_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	envido_left_lbl.add_theme_color_override("font_color", Color(0.08, 0.04, 0.02))
+	envido_left_lbl.add_theme_color_override("font_color", Color(0.07, 0.06, 0.08))
 	envido_left_lbl.add_theme_font_size_override("font_size", 28)
 	envido_left_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	ehb.add_child(envido_left_lbl)
@@ -1164,14 +1164,14 @@ func _build_ui() -> void:
 	envido_right_lbl = Label.new()
 	envido_right_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	envido_right_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	envido_right_lbl.add_theme_color_override("font_color", Color(0.56, 0.11, 0.12))
+	envido_right_lbl.add_theme_color_override("font_color", Color(0.53, 0.09, 0.13))
 	envido_right_lbl.add_theme_font_size_override("font_size", 28)
 	envido_right_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	ehb.add_child(envido_right_lbl)
 
 	envido_res_lbl = Label.new()
 	envido_res_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	envido_res_lbl.add_theme_color_override("font_color", Color(0.24, 0.12, 0.04))
+	envido_res_lbl.add_theme_color_override("font_color", Color(0.16, 0.13, 0.10))
 	envido_res_lbl.add_theme_font_size_override("font_size", 19)
 	envido_res_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	evb.add_child(envido_res_lbl)
@@ -1182,7 +1182,7 @@ func _build_ui() -> void:
 	rival_reply_panel.visible = false
 	rival_reply_panel.mouse_filter = MOUSE_FILTER_IGNORE
 	var rrst: StyleBoxFlat = StyleBoxFlat.new()
-	rrst.bg_color = Color(0.11, 0.03, 0.03, 0.94)
+	rrst.bg_color = Color(0.08, 0.05, 0.09, 0.94)
 	rrst.border_color = Color(0.95, 0.62, 0.24, 0.95)
 	rrst.set_border_width_all(3)
 	rrst.set_corner_radius_all(8)
@@ -1200,7 +1200,7 @@ func _build_ui() -> void:
 
 	rival_reply_speaker = Label.new()
 	rival_reply_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rival_reply_speaker.add_theme_color_override("font_color", Color(0.98, 0.82, 0.54))
+	rival_reply_speaker.add_theme_color_override("font_color", Color(0.86, 0.69, 0.61))
 	rival_reply_speaker.add_theme_font_size_override("font_size", 15)
 	rival_reply_speaker.mouse_filter = MOUSE_FILTER_IGNORE
 	rvb.add_child(rival_reply_speaker)
@@ -1225,10 +1225,10 @@ func _build_ui() -> void:
 	online_exit_btn.size = Vector2(40, 34)
 	online_exit_btn.visible = false
 	online_exit_btn.add_theme_font_size_override("font_size", 18)
-	online_exit_btn.add_theme_color_override("font_color", Color(0.98, 0.86, 0.72))
+	online_exit_btn.add_theme_color_override("font_color", Color(0.92, 0.82, 0.76))
 	var eb_sb: StyleBoxFlat = StyleBoxFlat.new()
-	eb_sb.bg_color = Color(0.38, 0.11, 0.11, 0.85)
-	eb_sb.border_color = Color(0.86, 0.64, 0.36, 0.75)
+	eb_sb.bg_color = Color(0.24, 0.12, 0.20, 0.85)
+	eb_sb.border_color = Color(0.76, 0.54, 0.44, 0.75)
 	eb_sb.set_border_width_all(1)
 	eb_sb.set_corner_radius_all(8)
 	online_exit_btn.add_theme_stylebox_override("normal", eb_sb)
@@ -1245,14 +1245,14 @@ func _build_ui() -> void:
 
 	flash_rect = ColorRect.new()
 	flash_rect.set_anchors_preset(PRESET_FULL_RECT)
-	flash_rect.color = Color(0.75, 0.12, 0.14, 0.0)
+	flash_rect.color = Color(0.70, 0.10, 0.15, 0.0)
 	flash_rect.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(flash_rect)
 
 	shout_speaker = Label.new()
 	shout_speaker.size = Vector2(vw, 30)
 	shout_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	shout_speaker.add_theme_color_override("font_color", Color(0.98, 0.88, 0.65))
+	shout_speaker.add_theme_color_override("font_color", Color(0.92, 0.84, 0.68))
 	shout_speaker.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	shout_speaker.add_theme_constant_override("shadow_offset_y", 3)
 	shout_speaker.add_theme_font_size_override("font_size", 20)
@@ -1265,7 +1265,7 @@ func _build_ui() -> void:
 	shout_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	shout_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	shout_label.pivot_offset = Vector2(vw * 0.5, 52)
-	shout_label.add_theme_color_override("font_color", Color(0.99, 0.82, 0.42))
+	shout_label.add_theme_color_override("font_color", Color(0.87, 0.69, 0.50))
 	shout_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.95))
 	shout_label.add_theme_constant_override("shadow_offset_y", 5)
 	shout_label.add_theme_font_size_override("font_size", 54)
@@ -1757,7 +1757,7 @@ func _table_slam(strength: float = 1.0) -> void:
 		ring.pivot_offset = ring.size * 0.5
 		ring.position = Vector2(vw * 0.5 - 150.0, table_top + 10.0)
 		ring.scale = Vector2(0.28, 0.18)
-		ring.modulate = Color(1.0, 0.88, 0.65, 0.92)
+		ring.modulate = Color(0.94, 0.84, 0.68, 0.92)
 		ring.mouse_filter = MOUSE_FILTER_IGNORE
 		cards_layer.add_child(ring)
 		var rtw: Tween = create_tween().set_parallel(true)
@@ -1773,8 +1773,8 @@ func _reveal_rival_cards(header_text: String, duration: float = 2.4) -> void:
 	_reveal_overlay = PanelContainer.new()
 	_reveal_overlay.mouse_filter = MOUSE_FILTER_IGNORE
 	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = Color(0.08, 0.05, 0.04, 0.92)
-	st.border_color = Color(0.86, 0.64, 0.28, 0.95)
+	st.bg_color = Color(0.07, 0.07, 0.10, 0.92)
+	st.border_color = Color(0.76, 0.54, 0.37, 0.95)
 	st.set_border_width_all(2)
 	st.set_corner_radius_all(12)
 	st.content_margin_left = 14
@@ -1789,7 +1789,7 @@ func _reveal_rival_cards(header_text: String, duration: float = 2.4) -> void:
 	var lbl: Label = Label.new()
 	lbl.text = header_text
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.48))
+	lbl.add_theme_color_override("font_color", Color(0.86, 0.71, 0.56))
 	lbl.add_theme_font_size_override("font_size", 19)
 	lbl.mouse_filter = MOUSE_FILTER_IGNORE
 	vb.add_child(lbl)
@@ -1878,11 +1878,16 @@ func _apply_ornate_style(b: Button, bg: Color, radius: int = 13) -> void:
 		st.content_margin_right = 18
 		st.content_margin_top = 8
 		st.content_margin_bottom = 10
-		st.modulate_color = Color(1.0, 0.96, 0.88, 1.0)
+		st.modulate_color = Color(0.96, 0.94, 0.91, 1.0)
+		if is_primary:
+			var ink_col := Color(0.08, 0.10, 0.16, 1.0)
+			b.add_theme_color_override("font_color", ink_col)
+			b.add_theme_color_override("font_hover_color", Color(0.05, 0.04, 0.04, 1.0))
+			b.add_theme_color_override("font_pressed_color", Color(0.15, 0.09, 0.13, 1.0))
 		b.add_theme_stylebox_override("normal", st)
 
 		var hov: StyleBoxTexture = st.duplicate()
-		hov.modulate_color = Color(1.18, 1.12, 0.96, 1.0)
+		hov.modulate_color = Color(1.00, 1.00, 1.00, 1.0)
 		b.add_theme_stylebox_override("hover", hov)
 		b.add_theme_stylebox_override("focus", hov)
 
@@ -1893,19 +1898,19 @@ func _apply_ornate_style(b: Button, bg: Color, radius: int = 13) -> void:
 		b.add_theme_stylebox_override("pressed", prs)
 
 		var dis: StyleBoxTexture = st.duplicate()
-		dis.modulate_color = Color(0.50, 0.45, 0.40, 0.75)
+		dis.modulate_color = Color(0.37, 0.41, 0.59, 0.75)
 		b.add_theme_stylebox_override("disabled", dis)
 	else:
 		var fb: StyleBoxFlat = StyleBoxFlat.new()
 		fb.bg_color = bg
-		fb.border_color = Color(0.84, 0.66, 0.34, 0.94)
+		fb.border_color = Color(0.74, 0.55, 0.42, 0.94)
 		fb.set_border_width_all(2)
 		fb.set_corner_radius_all(radius)
 		b.add_theme_stylebox_override("normal", fb)
 
-	b.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
-	b.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.88))
-	b.add_theme_color_override("font_pressed_color", Color(0.92, 0.82, 0.62))
+	b.add_theme_color_override("font_color", Color(0.94, 0.89, 0.82))
+	b.add_theme_color_override("font_hover_color", Color(0.94, 0.93, 0.92))
+	b.add_theme_color_override("font_pressed_color", Color(0.86, 0.78, 0.65))
 	b.add_theme_color_override("font_disabled_color", Color(0.62, 0.56, 0.48, 0.75))
 	b.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.90))
 	b.add_theme_constant_override("shadow_offset_x", 0)
@@ -2073,10 +2078,10 @@ func _show_intro() -> void:
 	embers.scale_amount_min = 2.0
 	embers.scale_amount_max = 4.5
 	var grad: Gradient = Gradient.new()
-	grad.add_point(0.0, Color(1.0, 0.85, 0.42, 0.0))
-	grad.add_point(0.25, Color(1.0, 0.72, 0.25, 0.88))
+	grad.add_point(0.0, Color(0.88, 0.71, 0.50, 0.0))
+	grad.add_point(0.25, Color(0.88, 0.60, 0.34, 0.88))
 	grad.add_point(0.75, Color(0.95, 0.42, 0.12, 0.55))
-	grad.add_point(1.0, Color(0.65, 0.18, 0.05, 0.0))
+	grad.add_point(1.0, Color(0.61, 0.15, 0.06, 0.0))
 	embers.color_ramp = grad
 	overlay.add_child(embers)
 
@@ -2090,7 +2095,7 @@ func _show_intro() -> void:
 	var bot_shade: ColorRect = ColorRect.new()
 	bot_shade.position = Vector2(0, vh * 0.42)
 	bot_shade.size = Vector2(vw, vh * 0.58)
-	bot_shade.color = Color(0.03, 0.015, 0.01, 0.56)
+	bot_shade.color = Color(0.04, 0.04, 0.06, 0.56)
 	bot_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(bot_shade)
 
@@ -2103,7 +2108,7 @@ func _show_intro() -> void:
 	var title: Label = Label.new()
 	title.text = "TRUCO:\nSIN PATRÓN"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_color", Color(0.99, 0.84, 0.47))
+	title.add_theme_color_override("font_color", Color(0.87, 0.71, 0.55))
 	title.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.92))
 	title.add_theme_constant_override("shadow_offset_x", 0)
 	title.add_theme_constant_override("shadow_offset_y", 5)
@@ -2111,13 +2116,13 @@ func _show_intro() -> void:
 	vb.add_child(title)
 
 	var t_tw: Tween = title.create_tween().set_loops()
-	t_tw.tween_property(title, "modulate", Color(1.0, 0.97, 0.88, 1.0), 2.4).set_trans(Tween.TRANS_SINE)
-	t_tw.tween_property(title, "modulate", Color(0.96, 0.88, 0.72, 1.0), 2.4).set_trans(Tween.TRANS_SINE)
+	t_tw.tween_property(title, "modulate", Color(0.94, 0.92, 0.92, 1.0), 2.4).set_trans(Tween.TRANS_SINE)
+	t_tw.tween_property(title, "modulate", Color(0.90, 0.84, 0.76, 1.0), 2.4).set_trans(Tween.TRANS_SINE)
 
 	var ornament: Label = Label.new()
 	ornament.text = "───  ✦  ───"
 	ornament.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ornament.add_theme_color_override("font_color", Color(0.88, 0.68, 0.34, 0.90))
+	ornament.add_theme_color_override("font_color", Color(0.77, 0.57, 0.42, 0.90))
 	ornament.add_theme_font_size_override("font_size", 18)
 	vb.add_child(ornament)
 
@@ -2125,7 +2130,7 @@ func _show_intro() -> void:
 	desc.text = "El cielo es una estancia con cadenas de oro.\nRecorré las postas hasta quebrarlo al Tata."
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_color_override("font_color", Color(0.95, 0.88, 0.74))
+	desc.add_theme_color_override("font_color", Color(0.89, 0.84, 0.78))
 	desc.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
 	desc.add_theme_constant_override("shadow_offset_y", 2)
 	desc.add_theme_font_size_override("font_size", 20)
@@ -2133,7 +2138,7 @@ func _show_intro() -> void:
 
 	var has_saved_run: bool = _has_save()
 	var play_btn_label: String = "►  CONTINUAR CAMPAÑA" if has_saved_run else "►  JUGAR CAMPAÑA"
-	var play_btn: Button = _make_btn(play_btn_label, Color(0.56, 0.11, 0.13), func():
+	var play_btn: Button = _make_btn(play_btn_label, Color(0.53, 0.09, 0.14), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		mode = "campaign"
 		if _has_save():
@@ -2150,19 +2155,19 @@ func _show_intro() -> void:
 
 	var modes: HBoxContainer = HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 12)
-	modes.add_child(_make_btn("Clásico 15", Color(0.30, 0.18, 0.09), func():
+	modes.add_child(_make_btn("Clásico 15", Color(0.19, 0.17, 0.17), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		mode = "classic15"
 		_begin_run()
 	))
-	modes.add_child(_make_btn("Clásico 30", Color(0.30, 0.18, 0.09), func():
+	modes.add_child(_make_btn("Clásico 30", Color(0.19, 0.17, 0.17), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		mode = "classic30"
 		_begin_run()
 	))
 	vb.add_child(modes)
 
-	var prac_btn: Button = _make_btn("🎯  PRÁCTICA vs AMIGOS (15 / 30)", Color(0.20, 0.38, 0.22), func():
+	var prac_btn: Button = _make_btn("🎯  PRÁCTICA vs AMIGOS (15 / 30)", Color(0.15, 0.26, 0.28), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		_show_practice_picker()
 	)
@@ -2186,7 +2191,7 @@ func _show_intro() -> void:
 	online2v2_btn.add_theme_font_size_override("font_size", 19)
 	vb.add_child(online2v2_btn)
 
-	var tut_btn: Button = _make_btn("📖  TUTORIAL (A 12)", Color(0.38, 0.26, 0.10), func():
+	var tut_btn: Button = _make_btn("📖  TUTORIAL (A 12)", Color(0.29, 0.25, 0.20), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		_show_tutorial_rules()
 	)
@@ -2194,7 +2199,7 @@ func _show_intro() -> void:
 	tut_btn.add_theme_font_size_override("font_size", 18)
 	vb.add_child(tut_btn)
 
-	var lore_btn: Button = _make_btn("♪  Escuchar relato", Color(0.18, 0.14, 0.11), func():
+	var lore_btn: Button = _make_btn("♪  Escuchar relato", Color(0.12, 0.14, 0.20), func():
 		AudioManager.stop_voice()
 		AudioManager.play_voice("narra_intro", 1.0)
 	)
@@ -2203,7 +2208,7 @@ func _show_intro() -> void:
 	vb.add_child(lore_btn)
 
 	if _has_save():
-		var reset_btn: Button = _make_btn("↺  NUEVA PARTIDA (Reiniciar desde Mesa 1)", Color(0.28, 0.16, 0.14), func():
+		var reset_btn: Button = _make_btn("↺  NUEVA PARTIDA (Reiniciar desde Mesa 1)", Color(0.18, 0.16, 0.24), func():
 			AudioManager.fade_ambient(-20.0, 0.9)
 			mode = "campaign"
 			_begin_run()
@@ -2251,7 +2256,7 @@ func _show_map() -> void:
 	var top_bar: ColorRect = ColorRect.new()
 	top_bar.position = Vector2(0, 0)
 	top_bar.size = Vector2(vw, 96)
-	top_bar.color = Color(0.06, 0.03, 0.01, 0.62)
+	top_bar.color = Color(0.05, 0.05, 0.06, 0.62)
 	top_bar.mouse_filter = MOUSE_FILTER_IGNORE
 	overlay.add_child(top_bar)
 
@@ -2260,7 +2265,7 @@ func _show_map() -> void:
 	hdr.position = Vector2(0, 18)
 	hdr.size = Vector2(vw, 42)
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_color_override("font_color", Color(0.99, 0.85, 0.50))
+	hdr.add_theme_color_override("font_color", Color(0.87, 0.71, 0.57))
 	hdr.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	hdr.add_theme_constant_override("shadow_offset_y", 3)
 	hdr.add_theme_font_size_override("font_size", 32)
@@ -2271,7 +2276,7 @@ func _show_map() -> void:
 	back_menu_btn.position = Vector2(14, 22)
 	back_menu_btn.size = Vector2(108, 44)
 	back_menu_btn.add_theme_font_size_override("font_size", 15)
-	_apply_ornate_style(back_menu_btn, Color(0.26, 0.14, 0.08, 0.94), 10)
+	_apply_ornate_style(back_menu_btn, Color(0.17, 0.14, 0.16, 0.94), 10)
 	back_menu_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_click")
 		_show_intro()
@@ -2283,7 +2288,7 @@ func _show_map() -> void:
 	sub.position = Vector2(0, 60)
 	sub.size = Vector2(vw, 24)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
+	sub.add_theme_color_override("font_color", Color(0.90, 0.84, 0.71))
 	sub.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	sub.add_theme_constant_override("shadow_offset_y", 2)
 	sub.add_theme_font_size_override("font_size", 14)
@@ -2308,8 +2313,8 @@ func _show_map() -> void:
 	drawer.position = Vector2(20, vh - 266)
 	drawer.size = Vector2(vw - 40, 174)
 	var dst: StyleBoxFlat = StyleBoxFlat.new()
-	dst.bg_color = Color(0.11, 0.06, 0.03, 0.96)
-	dst.border_color = Color(0.95, 0.74, 0.32, 0.95)
+	dst.bg_color = Color(0.08, 0.08, 0.09, 0.96)
+	dst.border_color = Color(0.84, 0.62, 0.40, 0.95)
 	dst.set_border_width_all(3)
 	dst.set_corner_radius_all(14)
 	drawer.add_theme_stylebox_override("panel", dst)
@@ -2333,10 +2338,10 @@ func _show_map() -> void:
 		pin.size = Vector2(btn_sz, btn_sz)
 		pin.text = ("✓" if done else str(pt["rom"]))
 		pin.add_theme_font_size_override("font_size", 22 if curr else 18)
-		pin.add_theme_color_override("font_color", Color(1.0, 0.94, 0.76))
+		pin.add_theme_color_override("font_color", Color(0.94, 0.89, 0.80))
 		var pst: StyleBoxFlat = StyleBoxFlat.new()
-		pst.bg_color = Color(0.42, 0.19, 0.06, 0.96) if curr else (Color(0.14, 0.30, 0.12, 0.94) if done else Color(0.14, 0.10, 0.08, 0.90))
-		pst.border_color = Color(1.0, 0.82, 0.28, 1.0) if curr else (Color(0.46, 0.82, 0.38, 0.96) if done else Color(0.62, 0.50, 0.36, 0.80))
+		pst.bg_color = Color(0.32, 0.20, 0.15, 0.96) if curr else (Color(0.11, 0.20, 0.18, 0.94) if done else Color(0.10, 0.11, 0.16, 0.90))
+		pst.border_color = Color(0.88, 0.69, 0.37, 1.0) if curr else (Color(0.35, 0.56, 0.45, 0.96) if done else Color(0.45, 0.45, 0.54, 0.80))
 		pst.set_border_width_all(4 if curr else 3)
 		pst.set_corner_radius_all(int(btn_sz * 0.5))
 		pin.add_theme_stylebox_override("normal", pst)
@@ -2354,7 +2359,7 @@ func _show_map() -> void:
 		chap_lbl.size = Vector2(112, 22)
 		chap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		chap_lbl.add_theme_font_size_override("font_size", 13)
-		chap_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.60) if curr else (Color(0.76, 0.95, 0.66) if done else Color(0.92, 0.84, 0.70)))
+		chap_lbl.add_theme_color_override("font_color", Color(0.94, 0.85, 0.63) if curr else (Color(0.57, 0.65, 0.74) if done else Color(0.86, 0.80, 0.73)))
 		chap_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 		chap_lbl.add_theme_constant_override("shadow_offset_y", 2)
 		chap_lbl.mouse_filter = MOUSE_FILTER_IGNORE
@@ -2381,9 +2386,9 @@ func _show_map() -> void:
 			tl.text = "Capítulo %s — %s" % [cap_rom, cap_title]
 			tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tl.add_theme_font_size_override("font_size", 18)
-			tl.add_theme_color_override("font_color", Color(0.99, 0.85, 0.48))
+			tl.add_theme_color_override("font_color", Color(0.87, 0.71, 0.56))
 			thb.add_child(tl)
-			var xbtn: Button = _make_btn("✕", Color(0.32, 0.14, 0.10), func(): drawer.visible = false)
+			var xbtn: Button = _make_btn("✕", Color(0.21, 0.14, 0.18), func(): drawer.visible = false)
 			xbtn.custom_minimum_size = Vector2(36, 30)
 			thb.add_child(xbtn)
 			dvb.add_child(thb)
@@ -2398,7 +2403,7 @@ func _show_map() -> void:
 				var n_done: bool = ni < node_idx
 				var n_lock: bool = ni > node_idx
 				var badge: String = ("✓ " if n_done else ("🔒 " if n_lock else "► "))
-				var nb: Button = _make_btn("%s[%s] %s\nA %d pts · +%d oros" % [badge, role, str(info["name"]), int(info["target"]), int(info["reward"])], Color(0.20, 0.34, 0.16) if n_done else (Color(0.18, 0.13, 0.11) if n_lock else Color(0.52, 0.16, 0.12)), func():
+				var nb: Button = _make_btn("%s[%s] %s\nA %d pts · +%d oros" % [badge, role, str(info["name"]), int(info["target"]), int(info["reward"])], Color(0.15, 0.23, 0.22) if n_done else (Color(0.12, 0.13, 0.20) if n_lock else Color(0.49, 0.13, 0.13)), func():
 					_show_node_preview(ni)
 				)
 				nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2411,7 +2416,7 @@ func _show_map() -> void:
 	var bot_bg: ColorRect = ColorRect.new()
 	bot_bg.position = Vector2(0, vh - 82)
 	bot_bg.size = Vector2(vw, 82)
-	bot_bg.color = Color(0.06, 0.03, 0.01, 0.72)
+	bot_bg.color = Color(0.05, 0.05, 0.06, 0.72)
 	bot_bg.mouse_filter = MOUSE_FILTER_IGNORE
 	overlay.add_child(bot_bg)
 
@@ -2419,8 +2424,8 @@ func _show_map() -> void:
 	actions.position = Vector2(20, vh - 70)
 	actions.size = Vector2(vw - 40, 56)
 	actions.add_theme_constant_override("separation", 12)
-	actions.add_child(_make_btn("PULPERÍA", Color(0.46, 0.27, 0.11), _show_shop))
-	actions.add_child(_make_btn("IR A LA MESA ►", Color(0.58, 0.12, 0.14), _show_chapter))
+	actions.add_child(_make_btn("PULPERÍA", Color(0.34, 0.26, 0.21), _show_shop))
+	actions.add_child(_make_btn("IR A LA MESA ►", Color(0.55, 0.10, 0.15), _show_chapter))
 	overlay.add_child(actions)
 
 func _show_node_preview(idx: int) -> void:
@@ -2470,14 +2475,14 @@ func _show_node_preview(idx: int) -> void:
 	var ch_l: Label = Label.new()
 	ch_l.text = "%s · %s" % [str(info["chapter"]), str(info["title"])]
 	ch_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ch_l.add_theme_color_override("font_color", Color(0.95, 0.78, 0.38))
+	ch_l.add_theme_color_override("font_color", Color(0.84, 0.66, 0.46))
 	ch_l.add_theme_font_size_override("font_size", 18)
 	vb.add_child(ch_l)
 
 	var nm_l: Label = Label.new()
 	nm_l.text = str(info["name"])
 	nm_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm_l.add_theme_color_override("font_color", Color(0.99, 0.91, 0.72))
+	nm_l.add_theme_color_override("font_color", Color(0.93, 0.86, 0.76))
 	nm_l.add_theme_font_size_override("font_size", 36)
 	vb.add_child(nm_l)
 
@@ -2485,20 +2490,20 @@ func _show_node_preview(idx: int) -> void:
 	st_l.text = str(info["story"])
 	st_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	st_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	st_l.add_theme_color_override("font_color", Color(0.92, 0.85, 0.72))
+	st_l.add_theme_color_override("font_color", Color(0.86, 0.81, 0.76))
 	st_l.add_theme_font_size_override("font_size", 19)
 	vb.add_child(st_l)
 
 	var sk_l: Label = Label.new()
 	sk_l.text = "%s  ·  A %d puntos" % [str(info["stake"]), int(info["target"])]
 	sk_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sk_l.add_theme_color_override("font_color", Color(0.96, 0.74, 0.34))
+	sk_l.add_theme_color_override("font_color", Color(0.84, 0.62, 0.42))
 	sk_l.add_theme_font_size_override("font_size", 16)
 	vb.add_child(sk_l)
 
 	if is_boss:
 		var narr_key: String = "narra_" + str(info.get("id", "pulpero"))
-		var nbtn: Button = _make_btn("♪  Escuchar relato", Color(0.20, 0.14, 0.10), func():
+		var nbtn: Button = _make_btn("♪  Escuchar relato", Color(0.14, 0.14, 0.18), func():
 			AudioManager.stop_voice()
 			AudioManager.play_voice(narr_key, 1.0)
 		)
@@ -2508,15 +2513,15 @@ func _show_node_preview(idx: int) -> void:
 
 	var hb: HBoxContainer = HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
-	hb.add_child(_make_btn("← VOLVER AL MAPA", Color(0.30, 0.18, 0.09), _show_map))
+	hb.add_child(_make_btn("← VOLVER AL MAPA", Color(0.19, 0.17, 0.17), _show_map))
 	if idx == node_idx:
-		hb.add_child(_make_btn("SENTARSE A JUGAR ►", Color(0.58, 0.12, 0.14), _show_chapter))
+		hb.add_child(_make_btn("SENTARSE A JUGAR ►", Color(0.55, 0.10, 0.15), _show_chapter))
 	elif done:
-		var db: Button = _make_btn("YA VENCIDO", Color(0.20, 0.36, 0.18), func(): pass)
+		var db: Button = _make_btn("YA VENCIDO", Color(0.15, 0.24, 0.24), func(): pass)
 		db.disabled = true
 		hb.add_child(db)
 	else:
-		var lb: Button = _make_btn("🔒 BLOQUEADO", Color(0.24, 0.20, 0.18), func(): pass)
+		var lb: Button = _make_btn("🔒 BLOQUEADO", Color(0.16, 0.19, 0.29), func(): pass)
 		lb.disabled = true
 		hb.add_child(lb)
 	vb.add_child(hb)
@@ -2546,7 +2551,7 @@ func _show_chapter() -> void:
 	var ch: Label = Label.new()
 	ch.text = "%s — %s" % [str(rv["chapter"]), str(rv["name"])]
 	ch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ch.add_theme_color_override("font_color", Color(0.97, 0.81, 0.45))
+	ch.add_theme_color_override("font_color", Color(0.85, 0.68, 0.53))
 	ch.add_theme_font_size_override("font_size", 31)
 	vb.add_child(ch)
 
@@ -2554,7 +2559,7 @@ func _show_chapter() -> void:
 	st.text = "%s\n%s\nEstilo: %s" % [str(rv["story"]), str(rv["stake"]), str(rv["style"]).capitalize()]
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	st.add_theme_color_override("font_color", Color(0.95, 0.88, 0.74))
+	st.add_theme_color_override("font_color", Color(0.89, 0.84, 0.78))
 	st.add_theme_font_size_override("font_size", 20)
 	vb.add_child(st)
 
@@ -2790,13 +2795,13 @@ func _make_voice_picker() -> Button:
 	b.custom_minimum_size = Vector2(0, 60)
 	b.add_theme_font_size_override("font_size", 17)
 	b.text = "🎙  Voz: %s   ▾" % _campaign_voice_label(_campaign_voice())
-	_apply_ornate_style(b, Color(0.24, 0.14, 0.08, 0.96), 14)
+	_apply_ornate_style(b, Color(0.16, 0.14, 0.16, 0.96), 14)
 	b.pressed.connect(func(): _open_voice_picker_modal(b))
 	return b
 
 func _open_voice_picker_modal(trigger_btn: Button) -> void:
 	var bg_dim: ColorRect = ColorRect.new()
-	bg_dim.color = Color(0.03, 0.02, 0.01, 0.84)
+	bg_dim.color = Color(0.04, 0.05, 0.06, 0.84)
 	bg_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg_dim.z_index = 260
 	add_child(bg_dim)
@@ -2809,8 +2814,8 @@ func _open_voice_picker_modal(trigger_btn: Button) -> void:
 	card.offset_top = -380
 	card.offset_bottom = 380
 	var cst: StyleBoxFlat = StyleBoxFlat.new()
-	cst.bg_color = Color(0.11, 0.07, 0.05, 0.98)
-	cst.border_color = Color(0.86, 0.68, 0.34, 0.96)
+	cst.bg_color = Color(0.08, 0.09, 0.12, 0.98)
+	cst.border_color = Color(0.76, 0.57, 0.42, 0.96)
 	cst.set_border_width_all(3)
 	cst.set_corner_radius_all(20)
 	cst.shadow_color = Color(0, 0, 0, 0.88)
@@ -2844,7 +2849,7 @@ func _open_voice_picker_modal(trigger_btn: Button) -> void:
 	title.text = "ELEGÍ TU VOZ"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.46))
+	title.add_theme_color_override("font_color", Color(0.86, 0.71, 0.54))
 	vb.add_child(title)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
@@ -2867,8 +2872,8 @@ func _open_voice_picker_modal(trigger_btn: Button) -> void:
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tile.custom_minimum_size = Vector2(0, 126)
 		var tst: StyleBoxFlat = StyleBoxFlat.new()
-		tst.bg_color = Color(0.28, 0.16, 0.09, 0.98) if is_sel else Color(0.16, 0.10, 0.07, 0.96)
-		tst.border_color = Color(1.0, 0.84, 0.40, 1.0) if is_sel else Color(0.58, 0.44, 0.24, 0.78)
+		tst.bg_color = Color(0.18, 0.16, 0.17, 0.98) if is_sel else Color(0.11, 0.11, 0.14, 0.96)
+		tst.border_color = Color(0.88, 0.71, 0.48, 1.0) if is_sel else Color(0.42, 0.40, 0.38, 0.78)
 		tst.set_border_width_all(3 if is_sel else 2)
 		tst.set_corner_radius_all(14)
 		tst.content_margin_left = 10
@@ -2900,10 +2905,10 @@ func _open_voice_picker_modal(trigger_btn: Button) -> void:
 		var nm: Label = Label.new()
 		nm.text = ("✓ " if is_sel else "") + cname
 		nm.add_theme_font_size_override("font_size", 18)
-		nm.add_theme_color_override("font_color", Color(1.0, 0.90, 0.56) if is_sel else Color(0.95, 0.88, 0.74))
+		nm.add_theme_color_override("font_color", Color(0.88, 0.76, 0.63) if is_sel else Color(0.89, 0.84, 0.78))
 		info.add_child(nm)
 
-		var choose_btn: Button = _make_btn("Usar ▶", Color(0.46, 0.24, 0.12, 0.98) if is_sel else Color(0.26, 0.16, 0.10, 0.96), func():
+		var choose_btn: Button = _make_btn("Usar ▶", Color(0.34, 0.24, 0.23, 0.98) if is_sel else Color(0.17, 0.16, 0.18, 0.96), func():
 			var cfg: ConfigFile = ConfigFile.new()
 			cfg.set_value("voice", "id", cid)
 			cfg.save(VOICE_CFG)
@@ -2917,7 +2922,7 @@ func _open_voice_picker_modal(trigger_btn: Button) -> void:
 		choose_btn.add_theme_font_size_override("font_size", 15)
 		info.add_child(choose_btn)
 
-	var close_btn: Button = _make_btn("Cerrar", Color(0.22, 0.13, 0.09, 0.98), func(): bg_dim.queue_free())
+	var close_btn: Button = _make_btn("Cerrar", Color(0.15, 0.13, 0.17, 0.98), func(): bg_dim.queue_free())
 	close_btn.custom_minimum_size = Vector2(0, 54)
 	vb.add_child(close_btn)
 
@@ -2960,12 +2965,12 @@ func _drama(text: String, voice_key: String, speaker_is_rival: bool = false, pla
 		shout_speaker.text = str(_rival()["name"]).to_upper()
 		shout_speaker.add_theme_color_override("font_color", Color(1.0, 0.56, 0.42))
 		shout_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.30))
-		flash_rect.color = Color(0.78, 0.12, 0.14, 0.40)
+		flash_rect.color = Color(0.73, 0.10, 0.15, 0.40)
 	else:
 		shout_speaker.text = "VOS"
-		shout_speaker.add_theme_color_override("font_color", Color(0.98, 0.90, 0.66))
-		shout_label.add_theme_color_override("font_color", Color(0.99, 0.82, 0.42))
-		flash_rect.color = Color(0.85, 0.65, 0.22, 0.24)
+		shout_speaker.add_theme_color_override("font_color", Color(0.92, 0.85, 0.69))
+		shout_label.add_theme_color_override("font_color", Color(0.87, 0.69, 0.50))
+		flash_rect.color = Color(0.75, 0.55, 0.31, 0.24)
 	shout_speaker.modulate.a = 1.0
 	shout_label.text = text
 	shout_label.modulate.a = 1.0
@@ -3012,33 +3017,33 @@ func _render_dock() -> void:
 		return
 	if not pending.is_empty() and str(pending["by"]) == "rival":
 		if str(pending["type"]) == "contraflor":
-			dock.add_child(_make_wood_btn("¡CONTRAFLOR!", Color(0.70, 0.48, 0.10, 0.96), func():
+			dock.add_child(_make_wood_btn("¡CONTRAFLOR!", Color(0.50, 0.43, 0.20, 0.96), func():
 				_resolve_contraflor(true)
 			))
-			dock.add_child(_make_wood_btn("ACHICO (+3)", Color(0.26, 0.16, 0.13, 0.96), func():
+			dock.add_child(_make_wood_btn("ACHICO (+3)", Color(0.17, 0.16, 0.23, 0.96), func():
 				_resolve_contraflor(false)
 			))
 			return
 		if str(pending["type"]) == "envido":
 			var p_flor_ok: bool = not flor_done and p_played.is_empty() and r_played.is_empty() and TrucoRules.has_flor(p_hand)
 			if p_flor_ok:
-				dock.add_child(_make_wood_btn("¡FLOR!", Color(0.66, 0.45, 0.10, 0.96), _player_flor))
+				dock.add_child(_make_wood_btn("¡FLOR!", Color(0.48, 0.41, 0.20, 0.96), _player_flor))
 			if _can_raise_envido("FALTA"):
-				dock.add_child(_make_wood_btn("FALTA ENVIDO", Color(0.48, 0.24, 0.10, 0.96), func():
+				dock.add_child(_make_wood_btn("FALTA ENVIDO", Color(0.36, 0.24, 0.20, 0.96), func():
 					_player_envido("FALTA")
 				))
 			if _can_raise_envido("REAL"):
-				dock.add_child(_make_wood_btn("REAL ENVIDO", Color(0.38, 0.20, 0.09, 0.96), func():
+				dock.add_child(_make_wood_btn("REAL ENVIDO", Color(0.29, 0.20, 0.19, 0.96), func():
 					_player_envido("REAL")
 				))
 			if _can_raise_envido("ENVIDO"):
-				dock.add_child(_make_wood_btn("ENVIDO", Color(0.32, 0.18, 0.09, 0.96), func():
+				dock.add_child(_make_wood_btn("ENVIDO", Color(0.21, 0.17, 0.17, 0.96), func():
 					_player_envido("ENVIDO")
 				))
-			dock.add_child(_make_wood_btn("QUIERO", Color(0.20, 0.42, 0.17, 0.96), func():
+			dock.add_child(_make_wood_btn("QUIERO", Color(0.15, 0.29, 0.23, 0.96), func():
 				_resolve_envido(true)
 			))
-			dock.add_child(_make_wood_btn("NO QUIERO", Color(0.26, 0.16, 0.13, 0.96), func():
+			dock.add_child(_make_wood_btn("NO QUIERO", Color(0.17, 0.16, 0.23, 0.96), func():
 				_resolve_envido(false)
 			))
 			return
@@ -3047,27 +3052,27 @@ func _render_dock() -> void:
 		var can_env_over_truco: bool = (tr_lvl == 1 and not envido_done and not flor_done and p_played.is_empty() and r_played.size() <= 1)
 		if can_env_over_truco:
 			if TrucoRules.has_flor(p_hand):
-				dock.add_child(_make_wood_btn("¡FLOR!", Color(0.66, 0.45, 0.10, 0.96), _player_flor))
+				dock.add_child(_make_wood_btn("¡FLOR!", Color(0.48, 0.41, 0.20, 0.96), _player_flor))
 			else:
-				dock.add_child(_make_wood_btn("FALTA ENVIDO", Color(0.48, 0.24, 0.10, 0.96), func():
+				dock.add_child(_make_wood_btn("FALTA ENVIDO", Color(0.36, 0.24, 0.20, 0.96), func():
 					_player_envido_over_truco("FALTA")
 				))
-				dock.add_child(_make_wood_btn("REAL ENVIDO", Color(0.38, 0.20, 0.09, 0.96), func():
+				dock.add_child(_make_wood_btn("REAL ENVIDO", Color(0.29, 0.20, 0.19, 0.96), func():
 					_player_envido_over_truco("REAL")
 				))
-				dock.add_child(_make_wood_btn("ENVIDO", Color(0.32, 0.18, 0.09, 0.96), func():
+				dock.add_child(_make_wood_btn("ENVIDO", Color(0.21, 0.17, 0.17, 0.96), func():
 					_player_envido_over_truco("ENVIDO")
 				))
 		var nxt: int = tr_lvl + 1
-		dock.add_child(_make_wood_btn("QUIERO", Color(0.20, 0.42, 0.17, 0.96), func():
+		dock.add_child(_make_wood_btn("QUIERO", Color(0.15, 0.29, 0.23, 0.96), func():
 			_resolve_truco(true)
 		))
 		if nxt <= 3:
 			var nm: String = "RETRUCO" if nxt == 2 else "VALE 4"
-			dock.add_child(_make_wood_btn(nm, Color(0.58, 0.12, 0.13, 0.96), func():
+			dock.add_child(_make_wood_btn(nm, Color(0.55, 0.10, 0.14, 0.96), func():
 				_player_truco(nxt)
 			))
-		dock.add_child(_make_wood_btn("NO QUIERO", Color(0.26, 0.16, 0.13, 0.96), func():
+		dock.add_child(_make_wood_btn("NO QUIERO", Color(0.17, 0.16, 0.23, 0.96), func():
 			_resolve_truco(false)
 		))
 		return
@@ -3080,23 +3085,23 @@ func _render_dock() -> void:
 	var can_env: bool = not envido_done and (not flor_allowed or (not flor_done and not TrucoRules.has_flor(p_hand))) and truco_level == 0 and p_played.is_empty()
 	var can_tru: bool = truco_level < 3 and (truco_owner == "" or truco_owner == "player")
 	if p_flor:
-		dock.add_child(_make_wood_btn("¡FLOR!", Color(0.66, 0.45, 0.10, 0.96), _player_flor))
+		dock.add_child(_make_wood_btn("¡FLOR!", Color(0.48, 0.41, 0.20, 0.96), _player_flor))
 	if can_env:
-		dock.add_child(_make_wood_btn("FALTA ENVIDO", Color(0.32, 0.18, 0.09, 0.96), func():
+		dock.add_child(_make_wood_btn("FALTA ENVIDO", Color(0.21, 0.17, 0.17, 0.96), func():
 			_player_envido("FALTA")
 		))
-		dock.add_child(_make_wood_btn("REAL ENVIDO", Color(0.32, 0.18, 0.09, 0.96), func():
+		dock.add_child(_make_wood_btn("REAL ENVIDO", Color(0.21, 0.17, 0.17, 0.96), func():
 			_player_envido("REAL")
 		))
-		dock.add_child(_make_wood_btn("ENVIDO", Color(0.32, 0.18, 0.09, 0.96), func():
+		dock.add_child(_make_wood_btn("ENVIDO", Color(0.21, 0.17, 0.17, 0.96), func():
 			_player_envido("ENVIDO")
 		))
 	if can_tru:
 		var lbl: String = "TRUCO" if truco_level == 0 else ("RETRUCO" if truco_level == 1 else "VALE 4")
-		dock.add_child(_make_wood_btn(lbl, Color(0.58, 0.12, 0.13, 0.96), func():
+		dock.add_child(_make_wood_btn(lbl, Color(0.55, 0.10, 0.14, 0.96), func():
 			_player_truco(truco_level + 1)
 		))
-	dock.add_child(_make_wood_btn("AL MAZO", Color(0.22, 0.15, 0.12, 0.96), func():
+	dock.add_child(_make_wood_btn("AL MAZO", Color(0.15, 0.15, 0.21, 0.96), func():
 		var mz_cid: String = _player_voice_char_id()
 		if not (not mz_cid.is_empty() and AudioManager.play_char_voice(mz_cid, "voz_mazo", true)):
 			AudioManager.play_voice("voz_mazo", 1.0, true)
@@ -3939,7 +3944,7 @@ func _end_battle(won: bool) -> void:
 	var t: Label = Label.new()
 	t.text = "LIBERTAD" if (won and last_node and mode == "campaign") else ("VICTORIA" if won else "DERROTADO")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_color_override("font_color", Color(0.97, 0.81, 0.45))
+	t.add_theme_color_override("font_color", Color(0.85, 0.68, 0.53))
 	t.add_theme_font_size_override("font_size", 46)
 	vb.add_child(t)
 
@@ -3947,7 +3952,7 @@ func _end_battle(won: bool) -> void:
 	quote.text = str(rv["win_line"]) if won else str(rv["lose_line"])
 	quote.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	quote.add_theme_color_override("font_color", Color(0.95, 0.88, 0.74))
+	quote.add_theme_color_override("font_color", Color(0.89, 0.84, 0.78))
 	quote.add_theme_font_size_override("font_size", 20)
 	vb.add_child(quote)
 
@@ -3955,24 +3960,24 @@ func _end_battle(won: bool) -> void:
 		var rew: Label = Label.new()
 		rew.text = "+%d oros (Total: %d)" % [int(rv["reward"]), gold]
 		rew.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rew.add_theme_color_override("font_color", Color(0.95, 0.78, 0.30))
+		rew.add_theme_color_override("font_color", Color(0.84, 0.66, 0.39))
 		rew.add_theme_font_size_override("font_size", 18)
 		vb.add_child(rew)
-		vb.add_child(_make_btn("VER CAMINO DE POSTAS →", Color(0.46, 0.27, 0.11), func():
+		vb.add_child(_make_btn("VER CAMINO DE POSTAS →", Color(0.34, 0.26, 0.21), func():
 			_show_map()
 		))
 		vb.add_child(_make_btn("PULPERÍA DE MACUMBAS", Color(0.28, 0.38, 0.16), func():
 			_show_shop()
 		))
 	elif not won and mode == "campaign":
-		vb.add_child(_make_btn("REINTENTAR ESTA MESA", Color(0.55, 0.12, 0.14), func():
+		vb.add_child(_make_btn("REINTENTAR ESTA MESA", Color(0.52, 0.10, 0.15), func():
 			_show_chapter()
 		))
-		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.30, 0.18, 0.09), _show_intro))
+		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.19, 0.17, 0.17), _show_intro))
 	elif mode == "practice":
 		if not _rival_voice_char_id().is_empty():
 			AudioManager.play_char_voice(_rival_voice_char_id(), "derrota" if won else "victoria")
-		vb.add_child(_make_btn("▶  REVANCHA (A %d)" % practice_target, Color(0.20, 0.42, 0.18), func():
+		vb.add_child(_make_btn("▶  REVANCHA (A %d)" % practice_target, Color(0.15, 0.29, 0.24), func():
 			p_score = 0
 			r_score = 0
 			mano_is_player = true
@@ -3982,9 +3987,9 @@ func _end_battle(won: bool) -> void:
 			_start_hand()
 		))
 		vb.add_child(_make_btn("⇄  ELEGIR OTRO AMIGO", Color(0.26, 0.34, 0.44), _show_practice_picker))
-		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.55, 0.12, 0.14), _show_intro))
+		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.52, 0.10, 0.15), _show_intro))
 	elif mode == "tutorial":
-		vb.add_child(_make_btn("▶  OTRA PRÁCTICA (A 12)", Color(0.20, 0.42, 0.18), func():
+		vb.add_child(_make_btn("▶  OTRA PRÁCTICA (A 12)", Color(0.15, 0.29, 0.24), func():
 			p_score = 0
 			r_score = 0
 			mano_is_player = true
@@ -3993,12 +3998,12 @@ func _end_battle(won: bool) -> void:
 			_load_rival_art()
 			_start_hand()
 		))
-		vb.add_child(_make_btn("VER REGLAS", Color(0.38, 0.26, 0.10), _show_tutorial_rules))
-		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.55, 0.12, 0.14), _show_intro))
+		vb.add_child(_make_btn("VER REGLAS", Color(0.29, 0.25, 0.20), _show_tutorial_rules))
+		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.52, 0.10, 0.15), _show_intro))
 	elif mode == "online":
 		if not _rival_voice_char_id().is_empty():
 			AudioManager.play_char_voice(_rival_voice_char_id(), "derrota" if won else "victoria")
-		vb.add_child(_make_btn("⚔  REVANCHA", Color(0.20, 0.42, 0.18), func():
+		vb.add_child(_make_btn("⚔  REVANCHA", Color(0.15, 0.29, 0.24), func():
 			OnlineClient.send_game({"type": "rematch"})
 			p_score = 0
 			r_score = 0
@@ -4008,9 +4013,9 @@ func _end_battle(won: bool) -> void:
 			_load_rival_art()
 			_start_hand()
 		))
-		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.55, 0.12, 0.14), _show_intro))
+		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.52, 0.10, 0.15), _show_intro))
 	else:
-		vb.add_child(_make_btn("VOLVER A LA NOCHE", Color(0.55, 0.12, 0.14), _show_intro))
+		vb.add_child(_make_btn("VOLVER A LA NOCHE", Color(0.52, 0.10, 0.15), _show_intro))
 
 func _show_shop() -> void:
 	overlay.visible = true
@@ -4019,7 +4024,7 @@ func _show_shop() -> void:
 	_clear_overlay()
 	var shade: ColorRect = ColorRect.new()
 	shade.set_anchors_preset(PRESET_FULL_RECT)
-	shade.color = Color(0.03, 0.01, 0.01, 0.84)
+	shade.color = Color(0.04, 0.04, 0.06, 0.84)
 	overlay.add_child(shade)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -4031,7 +4036,7 @@ func _show_shop() -> void:
 	var hdr: Label = Label.new()
 	hdr.text = "PULPERÍA FOLKLÓRICA"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_color_override("font_color", Color(0.97, 0.81, 0.45))
+	hdr.add_theme_color_override("font_color", Color(0.85, 0.68, 0.53))
 	hdr.add_theme_font_size_override("font_size", 32)
 	vb.add_child(hdr)
 
@@ -4041,7 +4046,7 @@ func _show_shop() -> void:
 	g_lbl.text = "Oros: %d  ·  “%s”" % [gold, shop_rumor]
 	g_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	g_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	g_lbl.add_theme_color_override("font_color", Color(0.95, 0.78, 0.30))
+	g_lbl.add_theme_color_override("font_color", Color(0.84, 0.66, 0.39))
 	g_lbl.add_theme_font_size_override("font_size", 17)
 	vb.add_child(g_lbl)
 
@@ -4051,8 +4056,8 @@ func _show_shop() -> void:
 		var owned: bool = (iid == "vela" and bool(relics["vela"])) or (iid == "cinta" and bool(relics["cinta"]))
 		var row: PanelContainer = PanelContainer.new()
 		var st: StyleBoxFlat = StyleBoxFlat.new()
-		st.bg_color = Color(0.12, 0.06, 0.04, 0.94)
-		st.border_color = Color(0.66, 0.48, 0.22, 0.85)
+		st.bg_color = Color(0.09, 0.08, 0.10, 0.94)
+		st.border_color = Color(0.48, 0.43, 0.36, 0.85)
 		st.set_border_width_all(2)
 		st.set_corner_radius_all(8)
 		st.content_margin_left = 14
@@ -4067,7 +4072,7 @@ func _show_shop() -> void:
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var nm: Label = Label.new()
 		nm.text = "%s (%d oros)" % [str(item["name"]), cost]
-		nm.add_theme_color_override("font_color", Color(0.98, 0.89, 0.66))
+		nm.add_theme_color_override("font_color", Color(0.92, 0.85, 0.69))
 		nm.add_theme_font_size_override("font_size", 18)
 		info.add_child(nm)
 		var ds: Label = Label.new()
@@ -4086,7 +4091,7 @@ func _show_shop() -> void:
 		hbox.add_child(info)
 
 		var btn_txt: String = "YA TENÉS" if owned else ("COMPRAR" if gold >= cost else "FALTA ORO")
-		var btn_col: Color = Color(0.24, 0.20, 0.16) if (owned or gold < cost) else Color(0.22, 0.44, 0.18)
+		var btn_col: Color = Color(0.16, 0.19, 0.27) if (owned or gold < cost) else Color(0.17, 0.30, 0.24)
 		var b: Button = _make_btn(btn_txt, btn_col, func():
 			if owned or gold < cost:
 				return
@@ -4107,7 +4112,7 @@ func _show_shop() -> void:
 		row.add_child(hbox)
 		vb.add_child(row)
 
-	vb.add_child(_make_btn("VOLVER AL CAMINO →", Color(0.58, 0.12, 0.14), _show_map))
+	vb.add_child(_make_btn("VOLVER AL CAMINO →", Color(0.55, 0.10, 0.15), _show_map))
 
 func _on_rival_sena_tick() -> void:
 	if mode == "online" or hand_over or overlay.visible or r_hand.is_empty():
@@ -4174,7 +4179,7 @@ func _show_online_lobby() -> void:
 
 	var shade: ColorRect = ColorRect.new()
 	shade.set_anchors_preset(PRESET_FULL_RECT)
-	shade.color = Color(0.03, 0.015, 0.01, 0.78)
+	shade.color = Color(0.04, 0.04, 0.06, 0.78)
 	overlay.add_child(shade)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -4186,13 +4191,13 @@ func _show_online_lobby() -> void:
 	var ttl: Label = Label.new()
 	ttl.text = "DUELO 1v1 ONLINE"
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ttl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.47))
+	ttl.add_theme_color_override("font_color", Color(0.87, 0.71, 0.55))
 	ttl.add_theme_font_size_override("font_size", 36)
 	vb.add_child(ttl)
 
 	var saved_snap: Dictionary = OnlineClient.load_match_snapshot()
 	if not saved_snap.is_empty() and str(saved_snap.get("room_code", "")).length() >= 3:
-		var res_btn: Button = _make_btn("▶ VOLVER A SALA %s (%d - %d)" % [str(saved_snap.get("room_code", "")), int(saved_snap.get("p_score", 0)), int(saved_snap.get("r_score", 0))], Color(0.24, 0.56, 0.30), func():
+		var res_btn: Button = _make_btn("▶ VOLVER A SALA %s (%d - %d)" % [str(saved_snap.get("room_code", "")), int(saved_snap.get("p_score", 0)), int(saved_snap.get("r_score", 0))], Color(0.18, 0.38, 0.36), func():
 			_resume_online_from_snapshot(saved_snap)
 		)
 		vb.add_child(res_btn)
@@ -4201,17 +4206,17 @@ func _show_online_lobby() -> void:
 	var my_ch: Dictionary = OnlineRoster.get_by_id(OnlineClient.selected_char_id)
 	who_lbl.text = "Jugás como: %s · %s" % [_my_display_name(), str(my_ch["name"])]
 	who_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	who_lbl.add_theme_color_override("font_color", Color(0.92, 0.85, 0.70))
+	who_lbl.add_theme_color_override("font_color", Color(0.86, 0.81, 0.73))
 	who_lbl.add_theme_font_size_override("font_size", 18)
 	vb.add_child(who_lbl)
 
 	var pts_row: HBoxContainer = HBoxContainer.new()
 	pts_row.add_theme_constant_override("separation", 10)
-	var b15: Button = _make_btn("A 15 pts" + (" ✓" if online_target == 15 else ""), Color(0.54, 0.34, 0.12) if online_target == 15 else Color(0.24, 0.16, 0.10), func():
+	var b15: Button = _make_btn("A 15 pts" + (" ✓" if online_target == 15 else ""), Color(0.40, 0.32, 0.23) if online_target == 15 else Color(0.16, 0.16, 0.18), func():
 		online_target = 15
 		_show_online_lobby()
 	)
-	var b30: Button = _make_btn("A 30 pts" + (" ✓" if online_target == 30 else ""), Color(0.54, 0.34, 0.12) if online_target == 30 else Color(0.24, 0.16, 0.10), func():
+	var b30: Button = _make_btn("A 30 pts" + (" ✓" if online_target == 30 else ""), Color(0.40, 0.32, 0.23) if online_target == 30 else Color(0.16, 0.16, 0.18), func():
 		online_target = 30
 		_show_online_lobby()
 	)
@@ -4223,11 +4228,11 @@ func _show_online_lobby() -> void:
 
 	var flor_row: HBoxContainer = HBoxContainer.new()
 	flor_row.add_theme_constant_override("separation", 10)
-	var bf_on: Button = _make_btn("CON CANTORA" + (" ✓" if online_flor else ""), Color(0.22, 0.42, 0.20) if online_flor else Color(0.24, 0.16, 0.10), func():
+	var bf_on: Button = _make_btn("CON CANTORA" + (" ✓" if online_flor else ""), Color(0.17, 0.29, 0.26) if online_flor else Color(0.16, 0.16, 0.18), func():
 		online_flor = true
 		_show_online_lobby()
 	)
-	var bf_off: Button = _make_btn("SIN CANTORA" + (" ✓" if not online_flor else ""), Color(0.52, 0.19, 0.16) if not online_flor else Color(0.24, 0.16, 0.10), func():
+	var bf_off: Button = _make_btn("SIN CANTORA" + (" ✓" if not online_flor else ""), Color(0.52, 0.19, 0.16) if not online_flor else Color(0.16, 0.16, 0.18), func():
 		online_flor = false
 		_show_online_lobby()
 	)
@@ -4241,7 +4246,7 @@ func _show_online_lobby() -> void:
 	char_btn.custom_minimum_size = Vector2(0, 50)
 	vb.add_child(char_btn)
 
-	var create_btn: Button = _make_btn("CREAR SALA NUEVA", Color(0.56, 0.11, 0.13), func():
+	var create_btn: Button = _make_btn("CREAR SALA NUEVA", Color(0.53, 0.09, 0.14), func():
 		if not OnlineClient.is_configured():
 			_show_online_server_config()
 			return
@@ -4257,7 +4262,7 @@ func _show_online_lobby() -> void:
 	online_room_lbl = Label.new()
 	online_room_lbl.text = ""
 	online_room_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	online_room_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
+	online_room_lbl.add_theme_color_override("font_color", Color(0.88, 0.72, 0.44))
 	online_room_lbl.add_theme_font_size_override("font_size", 34)
 	vb.add_child(online_room_lbl)
 
@@ -4276,7 +4281,7 @@ func _show_online_lobby() -> void:
 	code_in.add_theme_font_size_override("font_size", 26)
 	vb.add_child(code_in)
 
-	var join_btn: Button = _make_btn("UNIRSE A SALA", Color(0.19, 0.40, 0.17), func():
+	var join_btn: Button = _make_btn("UNIRSE A SALA", Color(0.14, 0.27, 0.23), func():
 		if not OnlineClient.is_configured():
 			_show_online_server_config()
 			return
@@ -4297,7 +4302,7 @@ func _show_online_lobby() -> void:
 	online_status_lbl.text = "Servidor listo ✓" if OnlineClient.is_configured() else "⚠ Primero configurá la URL gratis (Supabase o Worker)."
 	online_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	online_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	online_status_lbl.add_theme_color_override("font_color", Color(0.68, 0.94, 0.64) if OnlineClient.is_configured() else Color(0.98, 0.72, 0.36))
+	online_status_lbl.add_theme_color_override("font_color", Color(0.51, 0.64, 0.72) if OnlineClient.is_configured() else Color(0.86, 0.60, 0.44))
 	online_status_lbl.add_theme_font_size_override("font_size", 16)
 	vb.add_child(online_status_lbl)
 
@@ -4305,7 +4310,7 @@ func _show_online_lobby() -> void:
 	cfg_btn.custom_minimum_size = Vector2(0, 50)
 	vb.add_child(cfg_btn)
 
-	var back_btn: Button = _make_btn("← VOLVER", Color(0.24, 0.15, 0.11), _show_intro)
+	var back_btn: Button = _make_btn("← VOLVER", Color(0.16, 0.15, 0.20), _show_intro)
 	back_btn.custom_minimum_size = Vector2(0, 50)
 	vb.add_child(back_btn)
 
@@ -4314,7 +4319,7 @@ func _show_online_server_config() -> void:
 	_clear_overlay()
 	var shade: ColorRect = ColorRect.new()
 	shade.set_anchors_preset(PRESET_FULL_RECT)
-	shade.color = Color(0.04, 0.02, 0.015, 0.94)
+	shade.color = Color(0.04, 0.05, 0.07, 0.94)
 	overlay.add_child(shade)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -4326,7 +4331,7 @@ func _show_online_server_config() -> void:
 	var ttl: Label = Label.new()
 	ttl.text = "SERVIDOR GRATIS (1v1)"
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ttl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.47))
+	ttl.add_theme_color_override("font_color", Color(0.87, 0.71, 0.55))
 	ttl.add_theme_font_size_override("font_size", 30)
 	vb.add_child(ttl)
 
@@ -4336,7 +4341,7 @@ Pegá tu Project URL y tu anon public key.
 (Si usás Cloudflare Worker, pegá wss://... y dejá la clave vacía)."
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	help.add_theme_color_override("font_color", Color(0.90, 0.84, 0.72))
+	help.add_theme_color_override("font_color", Color(0.85, 0.80, 0.76))
 	help.add_theme_font_size_override("font_size", 16)
 	vb.add_child(help)
 
@@ -4352,11 +4357,11 @@ Pegá tu Project URL y tu anon public key.
 	key_in.custom_minimum_size = Vector2(0, 54)
 	vb.add_child(key_in)
 
-	vb.add_child(_make_btn("GUARDAR", Color(0.19, 0.40, 0.17), func():
+	vb.add_child(_make_btn("GUARDAR", Color(0.14, 0.27, 0.23), func():
 		OnlineClient.save_config(url_in.text, key_in.text)
 		_show_online_lobby()
 	))
-	vb.add_child(_make_btn("← VOLVER AL LOBBY", Color(0.28, 0.18, 0.12), _show_online_lobby))
+	vb.add_child(_make_btn("← VOLVER AL LOBBY", Color(0.18, 0.17, 0.21), _show_online_lobby))
 
 func _on_online_status(txt: String) -> void:
 	if is_instance_valid(online_status_lbl):
@@ -5074,7 +5079,7 @@ func _show_tutorial_rules() -> void:
 
 	var shade: ColorRect = ColorRect.new()
 	shade.set_anchors_preset(PRESET_FULL_RECT)
-	shade.color = Color(0.03, 0.015, 0.01, 0.86)
+	shade.color = Color(0.04, 0.04, 0.06, 0.86)
 	overlay.add_child(shade)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
@@ -5086,7 +5091,7 @@ func _show_tutorial_rules() -> void:
 	var ttl: Label = Label.new()
 	ttl.text = "CÓMO JUGAR AL TRUCO"
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ttl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.47))
+	ttl.add_theme_color_override("font_color", Color(0.87, 0.71, 0.55))
 	ttl.add_theme_font_size_override("font_size", 32)
 	root_vb.add_child(ttl)
 
@@ -5094,7 +5099,7 @@ func _show_tutorial_rules() -> void:
 	sub.text = "Repaso rápido y después práctica a 12 contra El Gato Gaucho"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.add_theme_color_override("font_color", Color(0.90, 0.82, 0.66))
+	sub.add_theme_color_override("font_color", Color(0.85, 0.78, 0.69))
 	sub.add_theme_font_size_override("font_size", 16)
 	root_vb.add_child(sub)
 
@@ -5127,7 +5132,7 @@ Solo puede volver a subir quien dijo «Quiero»."],
 	for sec in sections:
 		var card: PanelContainer = PanelContainer.new()
 		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.bg_color = Color(0.11, 0.07, 0.05, 0.88)
+		sb.bg_color = Color(0.08, 0.09, 0.12, 0.88)
 		sb.border_color = Color(0.76, 0.56, 0.28, 0.65)
 		sb.set_border_width_all(1)
 		sb.set_corner_radius_all(10)
@@ -5140,19 +5145,19 @@ Solo puede volver a subir quien dijo «Quiero»."],
 		cvb.add_theme_constant_override("separation", 4)
 		var st_lbl: Label = Label.new()
 		st_lbl.text = str(sec[0])
-		st_lbl.add_theme_color_override("font_color", Color(0.99, 0.82, 0.44))
+		st_lbl.add_theme_color_override("font_color", Color(0.87, 0.69, 0.52))
 		st_lbl.add_theme_font_size_override("font_size", 18)
 		cvb.add_child(st_lbl)
 		var bd_lbl: Label = Label.new()
 		bd_lbl.text = str(sec[1])
 		bd_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bd_lbl.add_theme_color_override("font_color", Color(0.94, 0.88, 0.78))
+		bd_lbl.add_theme_color_override("font_color", Color(0.88, 0.84, 0.82))
 		bd_lbl.add_theme_font_size_override("font_size", 16)
 		cvb.add_child(bd_lbl)
 		card.add_child(cvb)
 		rules_vb.add_child(card)
 
-	var play_tut: Button = _make_btn("▶  EMPEZAR PRÁCTICA A 12 (vs Gato Gaucho)", Color(0.19, 0.40, 0.17), func():
+	var play_tut: Button = _make_btn("▶  EMPEZAR PRÁCTICA A 12 (vs Gato Gaucho)", Color(0.14, 0.27, 0.23), func():
 		mode = "tutorial"
 		p_score = 0
 		r_score = 0
@@ -5167,7 +5172,7 @@ Solo puede volver a subir quien dijo «Quiero»."],
 	play_tut.add_theme_font_size_override("font_size", 19)
 	root_vb.add_child(play_tut)
 
-	var back_btn: Button = _make_btn("← VOLVER AL INICIO", Color(0.28, 0.17, 0.12), _show_intro)
+	var back_btn: Button = _make_btn("← VOLVER AL INICIO", Color(0.18, 0.17, 0.21), _show_intro)
 	back_btn.custom_minimum_size = Vector2(0, 50)
 	root_vb.add_child(back_btn)
 
@@ -5176,7 +5181,7 @@ func _show_practice_picker() -> void:
 	_clear_overlay()
 	var shade: ColorRect = ColorRect.new()
 	shade.set_anchors_preset(PRESET_FULL_RECT)
-	shade.color = Color(0.04, 0.02, 0.015, 0.94)
+	shade.color = Color(0.04, 0.05, 0.07, 0.94)
 	overlay.add_child(shade)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -5188,7 +5193,7 @@ func _show_practice_picker() -> void:
 	var ttl: Label = Label.new()
 	ttl.text = "PRÁCTICA vs AMIGOS"
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ttl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.47))
+	ttl.add_theme_color_override("font_color", Color(0.87, 0.71, 0.55))
 	ttl.add_theme_font_size_override("font_size", 28)
 	vb.add_child(ttl)
 
@@ -5204,7 +5209,7 @@ func _show_practice_picker() -> void:
 	pts_row.add_theme_constant_override("separation", 12)
 	var b15: Button = _make_btn(
 		("✓ A 15 PUNTOS" if practice_target == 15 else "A 15 PUNTOS"),
-		Color(0.22, 0.48, 0.24) if practice_target == 15 else Color(0.22, 0.18, 0.15),
+		Color(0.17, 0.33, 0.30) if practice_target == 15 else Color(0.15, 0.17, 0.25),
 		func():
 			practice_target = 15
 			_show_practice_picker()
@@ -5213,7 +5218,7 @@ func _show_practice_picker() -> void:
 	b15.custom_minimum_size = Vector2(0, 50)
 	var b30: Button = _make_btn(
 		("✓ A 30 PUNTOS" if practice_target == 30 else "A 30 PUNTOS"),
-		Color(0.22, 0.48, 0.24) if practice_target == 30 else Color(0.22, 0.18, 0.15),
+		Color(0.17, 0.33, 0.30) if practice_target == 30 else Color(0.15, 0.17, 0.25),
 		func():
 			practice_target = 30
 			_show_practice_picker()
@@ -5260,7 +5265,7 @@ func _show_practice_picker() -> void:
 		b.add_theme_font_size_override("font_size", 16)
 		list_vb.add_child(b)
 
-	var back_btn: Button = _make_btn("← VOLVER AL INICIO", Color(0.28, 0.17, 0.12), _show_intro)
+	var back_btn: Button = _make_btn("← VOLVER AL INICIO", Color(0.18, 0.17, 0.21), _show_intro)
 	back_btn.custom_minimum_size = Vector2(0, 52)
 	vb.add_child(back_btn)
 
@@ -5269,7 +5274,7 @@ func _show_online_char_picker() -> void:
 	_clear_overlay()
 	var shade: ColorRect = ColorRect.new()
 	shade.set_anchors_preset(PRESET_FULL_RECT)
-	shade.color = Color(0.04, 0.02, 0.015, 0.94)
+	shade.color = Color(0.04, 0.05, 0.07, 0.94)
 	overlay.add_child(shade)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -5281,7 +5286,7 @@ func _show_online_char_picker() -> void:
 	var ttl: Label = Label.new()
 	ttl.text = "ELEGÍ TU PERSONAJE (1v1)"
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ttl.add_theme_color_override("font_color", Color(0.99, 0.84, 0.47))
+	ttl.add_theme_color_override("font_color", Color(0.87, 0.71, 0.55))
 	ttl.add_theme_font_size_override("font_size", 28)
 	vb.add_child(ttl)
 
@@ -5323,7 +5328,7 @@ func _show_online_char_picker() -> void:
 		b.custom_minimum_size = Vector2(0, 74)
 		list_vb.add_child(b)
 
-	var back_b: Button = _make_btn("← VOLVER AL LOBBY", Color(0.28, 0.18, 0.12), _show_online_lobby)
+	var back_b: Button = _make_btn("← VOLVER AL LOBBY", Color(0.18, 0.17, 0.21), _show_online_lobby)
 	back_b.custom_minimum_size = Vector2(0, 50)
 	vb.add_child(back_b)
 
@@ -5381,7 +5386,7 @@ func _show_update_popup(remote_name: String, apk_url: String) -> void:
 	if _update_modal != null and is_instance_valid(_update_modal):
 		return
 	var bg: ColorRect = ColorRect.new()
-	bg.color = Color(0.03, 0.015, 0.01, 0.82)
+	bg.color = Color(0.04, 0.04, 0.06, 0.82)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	bg.z_index = 200
@@ -5391,8 +5396,8 @@ func _show_update_popup(remote_name: String, apk_url: String) -> void:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(minf(vw - 64.0, 520.0), 0.0)
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.13, 0.08, 0.05, 0.98)
-	sb.border_color = Color(0.84, 0.64, 0.30, 0.95)
+	sb.bg_color = Color(0.10, 0.09, 0.12, 0.98)
+	sb.border_color = Color(0.74, 0.54, 0.39, 0.95)
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(18)
 	sb.content_margin_left = 26
@@ -5411,7 +5416,7 @@ func _show_update_popup(remote_name: String, apk_url: String) -> void:
 	ttl.text = "ACTUALICEN PUTOS"
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ttl.add_theme_font_size_override("font_size", 28)
-	ttl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.44))
+	ttl.add_theme_color_override("font_color", Color(0.86, 0.71, 0.52))
 	vb.add_child(ttl)
 
 	var msg: Label = Label.new()
@@ -5419,15 +5424,15 @@ func _show_update_popup(remote_name: String, apk_url: String) -> void:
 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	msg.add_theme_font_size_override("font_size", 20)
-	msg.add_theme_color_override("font_color", Color(0.94, 0.88, 0.78))
+	msg.add_theme_color_override("font_color", Color(0.88, 0.84, 0.82))
 	vb.add_child(msg)
 
-	var btn_up: Button = _make_btn("ACTUALIZAR AHORA", Color(0.22, 0.58, 0.30), func():
+	var btn_up: Button = _make_btn("ACTUALIZAR AHORA", Color(0.17, 0.39, 0.36), func():
 		OS.shell_open(apk_url)
 	)
 	vb.add_child(btn_up)
 
-	var btn_later: Button = _make_btn("AHORA NO", Color(0.30, 0.20, 0.14), func():
+	var btn_later: Button = _make_btn("AHORA NO", Color(0.24, 0.20, 0.25), func():
 		if _update_modal != null and is_instance_valid(_update_modal):
 			_update_modal.queue_free()
 			_update_modal = null
