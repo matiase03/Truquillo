@@ -374,6 +374,9 @@ func play_sabri(key: String, interrupt: bool = false) -> bool:
 
 
 func _normalize_voice_char_id(char_id: String) -> String:
+	var _raw_c: String = char_id.strip_edges().to_lower()
+	if _raw_c == "" or _raw_c == "protagonista" or _raw_c == "online_matias" or _raw_c == "matias":
+		return "matias"
 	var cid: String = char_id.strip_edges().to_lower()
 	if cid.begins_with("online_"):
 		cid = cid.substr(7)
@@ -393,7 +396,7 @@ func _ensure_char_voice_loaded(char_id: String) -> Dictionary:
 		"intro", cid + "_intro", "intro_2", cid + "_intro_2",
 		"p_truco", "p_truco_2", "p_envido", "p_envido_2",
 		"p_quiero", "p_quiero_2", "p_noquiero",
-		"voz_retruco", "voz_retruco_2", "voz_vale4", "voz_vale4_2", "voz_real", "voz_real_2", "voz_falta", "voz_falta_2", "voz_flor", "voz_flor_2", "voz_mazo", "voz_mazo_2", "p_noquiero_2", "carta_alta_2",
+		"voz_retruco", "voz_retruco_2", "voz_vale4", "voz_vale4_2", "voz_real", "voz_real_2", "voz_falta", "voz_falta_2", "voz_flor", "voz_flor_2", "voz_mazo", "voz_mazo_2", "p_noquiero_2", "voz_no_quiero_envido", "carta_alta_2",
 		"gana_baza", "gana_baza_1", "gana_baza_2",
 		"pierde_baza", "pierde_baza_1", "pierde_baza_2",
 		"carta_alta", "apura", "apura_1", "apura_2", "apura_3",

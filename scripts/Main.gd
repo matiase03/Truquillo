@@ -1851,68 +1851,63 @@ func _hand_kick(is_bomb: bool = false) -> void:
 	tw.tween_property(player_hand_fg, "rotation_degrees", 0.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(player_hand_fg, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+var _ui_tex_gold: Texture2D = null
+var _ui_tex_dark: Texture2D = null
+var _ui_tex_panel: Texture2D = null
+
+func _ensure_ui_textures() -> void:
+	if _ui_tex_gold == null and ResourceLoader.exists("res://assets/ui/ui_btn_gold.webp"):
+		_ui_tex_gold = load("res://assets/ui/ui_btn_gold.webp")
+	if _ui_tex_dark == null and ResourceLoader.exists("res://assets/ui/ui_btn_dark.webp"):
+		_ui_tex_dark = load("res://assets/ui/ui_btn_dark.webp")
+	if _ui_tex_panel == null and ResourceLoader.exists("res://assets/ui/ui_panel_wood.webp"):
+		_ui_tex_panel = load("res://assets/ui/ui_panel_wood.webp")
+
 func _apply_ornate_style(b: Button, bg: Color, radius: int = 13) -> void:
-	var st: StyleBoxFlat = StyleBoxFlat.new()
-	st.bg_color = bg
-	st.border_color = Color(0.84, 0.66, 0.34, 0.94)
-	st.border_width_left = 2
-	st.border_width_top = 2
-	st.border_width_right = 3
-	st.border_width_bottom = 5
-	st.border_blend = true
-	st.corner_radius_top_left = radius
-	st.corner_radius_top_right = radius
-	st.corner_radius_bottom_left = radius
-	st.corner_radius_bottom_right = radius
-	st.shadow_color = Color(0.0, 0.0, 0.0, 0.78)
-	st.shadow_size = 8
-	st.shadow_offset = Vector2(0, 4)
-	st.content_margin_left = 14
-	st.content_margin_right = 14
-	st.content_margin_top = 8
-	st.content_margin_bottom = 10
-	b.add_theme_stylebox_override("normal", st)
+	_ensure_ui_textures()
+	var is_primary: bool = (bg.r >= 0.30 or bg.g >= 0.22)
+	var tex: Texture2D = _ui_tex_gold if is_primary else _ui_tex_dark
+	if tex != null:
+		var st: StyleBoxTexture = StyleBoxTexture.new()
+		st.texture = tex
+		st.texture_margin_left = 26
+		st.texture_margin_right = 26
+		st.texture_margin_top = 18
+		st.texture_margin_bottom = 18
+		st.content_margin_left = 18
+		st.content_margin_right = 18
+		st.content_margin_top = 8
+		st.content_margin_bottom = 10
+		st.modulate_color = Color(1.0, 0.96, 0.88, 1.0)
+		b.add_theme_stylebox_override("normal", st)
 
-	var hov: StyleBoxFlat = st.duplicate()
-	hov.bg_color = bg.lightened(0.14)
-	hov.border_color = Color(0.98, 0.84, 0.48, 1.0)
-	hov.shadow_size = 10
-	b.add_theme_stylebox_override("hover", hov)
+		var hov: StyleBoxTexture = st.duplicate()
+		hov.modulate_color = Color(1.18, 1.12, 0.96, 1.0)
+		b.add_theme_stylebox_override("hover", hov)
+		b.add_theme_stylebox_override("focus", hov)
 
-	var prs: StyleBoxFlat = st.duplicate()
-	prs.bg_color = bg.darkened(0.12)
-	prs.border_color = Color(0.90, 0.72, 0.36, 0.95)
-	prs.border_width_top = 4
-	prs.border_width_bottom = 2
-	prs.shadow_size = 3
-	prs.shadow_offset = Vector2(0, 2)
-	prs.content_margin_top = 10
-	prs.content_margin_bottom = 8
-	b.add_theme_stylebox_override("pressed", prs)
+		var prs: StyleBoxTexture = st.duplicate()
+		prs.modulate_color = Color(0.80, 0.72, 0.62, 1.0)
+		prs.content_margin_top = 10
+		prs.content_margin_bottom = 8
+		b.add_theme_stylebox_override("pressed", prs)
 
-	var dis: StyleBoxFlat = st.duplicate()
-	dis.bg_color = Color(0.14, 0.11, 0.09, 0.85)
-	dis.border_color = Color(0.42, 0.34, 0.24, 0.55)
-	dis.shadow_size = 2
-	var foc: StyleBoxFlat = hov.duplicate()
-	foc.border_color = Color(1.0, 0.88, 0.50, 1.0)
-	foc.border_width_left = 3
-	foc.border_width_top = 3
-	foc.border_width_right = 3
-	foc.border_width_bottom = 5
-	st.anti_aliasing = true
-	st.anti_aliasing_size = 1.4
-	hov.anti_aliasing = true
-	prs.anti_aliasing = true
-	foc.anti_aliasing = true
-	b.add_theme_stylebox_override("focus", foc)
-	b.add_theme_stylebox_override("disabled", dis)
+		var dis: StyleBoxTexture = st.duplicate()
+		dis.modulate_color = Color(0.50, 0.45, 0.40, 0.75)
+		b.add_theme_stylebox_override("disabled", dis)
+	else:
+		var fb: StyleBoxFlat = StyleBoxFlat.new()
+		fb.bg_color = bg
+		fb.border_color = Color(0.84, 0.66, 0.34, 0.94)
+		fb.set_border_width_all(2)
+		fb.set_corner_radius_all(radius)
+		b.add_theme_stylebox_override("normal", fb)
 
-	b.add_theme_color_override("font_color", Color(0.99, 0.92, 0.75))
-	b.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.84))
-	b.add_theme_color_override("font_pressed_color", Color(0.95, 0.84, 0.62))
-	b.add_theme_color_override("font_disabled_color", Color(0.60, 0.54, 0.46, 0.75))
-	b.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.82))
+	b.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.88))
+	b.add_theme_color_override("font_pressed_color", Color(0.92, 0.82, 0.62))
+	b.add_theme_color_override("font_disabled_color", Color(0.62, 0.56, 0.48, 0.75))
+	b.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.90))
 	b.add_theme_constant_override("shadow_offset_x", 0)
 	b.add_theme_constant_override("shadow_offset_y", 2)
 
@@ -2766,12 +2761,13 @@ func _refresh_player_hand() -> void:
 
 # Voz elegida para campaña y clásico ("" = Matías original)
 const VOICE_CFG := "user://campaign_voice.cfg"
-const CAMPAIGN_VOICES := [["", "Matías"], ["emi", "Emi"], ["emanuel", "El Amuleto"], ["pedro", "Pedro"], ["hernan", "Hernán"], ["maxi", "Maxi"], ["sabri", "Sabri"], ["leo", "Leo"]]
+const CAMPAIGN_VOICES := [["matias", "Matías"], ["emi", "Emi"], ["emanuel", "El Amuleto"], ["pedro", "Pedro"], ["hernan", "Hernán"], ["maxi", "Maxi"], ["sabri", "Sabri"], ["leo", "Leo"]]
 
 func _campaign_voice() -> String:
 	var cfg := ConfigFile.new()
 	cfg.load(VOICE_CFG)
-	return str(cfg.get_value("voice", "id", ""))
+	var _vid: String = str(cfg.get_value("voice", "id", "matias"))
+	return "matias" if _vid.is_empty() else _vid
 
 func _campaign_voice_label(cid: String) -> String:
 	for entry in CAMPAIGN_VOICES:
@@ -2823,7 +2819,21 @@ func _open_voice_picker_modal(trigger_btn: Button) -> void:
 	cst.content_margin_right = 20
 	cst.content_margin_top = 18
 	cst.content_margin_bottom = 18
-	card.add_theme_stylebox_override("panel", cst)
+	_ensure_ui_textures()
+	if _ui_tex_panel != null:
+		var pst: StyleBoxTexture = StyleBoxTexture.new()
+		pst.texture = _ui_tex_panel
+		pst.texture_margin_left = 48
+		pst.texture_margin_right = 48
+		pst.texture_margin_top = 48
+		pst.texture_margin_bottom = 48
+		pst.content_margin_left = 34
+		pst.content_margin_right = 34
+		pst.content_margin_top = 34
+		pst.content_margin_bottom = 32
+		card.add_theme_stylebox_override("panel", pst)
+	else:
+		card.add_theme_stylebox_override("panel", cst)
 	bg_dim.add_child(card)
 
 	var vb: VBoxContainer = VBoxContainer.new()
@@ -2900,8 +2910,7 @@ func _open_voice_picker_modal(trigger_btn: Button) -> void:
 			_refresh_player_hand()
 			if is_instance_valid(trigger_btn):
 				trigger_btn.text = "🎙  Voz: %s   ▾" % cname
-			if not cid.is_empty():
-				AudioManager.play_char_voice(cid, "p_truco", true)
+			AudioManager.play_char_voice(cid if not cid.is_empty() else "matias", "p_truco", true)
 			bg_dim.queue_free()
 		)
 		choose_btn.custom_minimum_size = Vector2(0, 42)
