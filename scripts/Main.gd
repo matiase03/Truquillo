@@ -781,11 +781,48 @@ func _process(delta: float) -> void:
 				if pose_textures.has("idle"):
 					_xfade_rival_to(pose_textures["idle"], 0.09)
 			# Parpadeo periódico automático en idle
-			if not _rival_was_talking and not _rival_blinking:
+			if not _rival_blinking:
 				_rival_blink_timer -= delta
 				if _rival_blink_timer <= 0.0:
-					_rival_blink_timer = randf_range(2.6, 4.9)
-					if pose_textures.has("blink") and pose_textures.has("idle"):
+					_rival_blink_timer = randf_range(2.4, 4.6)
+					var _mood_bk: String = ""
+					var _mood_rest: String = "idle"
+					if _rival_was_talking and rival_sprite != null:
+						if pose_textures.has("angry_mid") and rival_sprite.texture == pose_textures["angry_mid"] and pose_textures.has("angry_mid_blink"):
+							_mood_bk = "angry_mid_blink"
+							_mood_rest = "angry_mid"
+						elif pose_textures.has("angry") and rival_sprite.texture == pose_textures["angry"] and pose_textures.has("angry_blink"):
+							_mood_bk = "angry_blink"
+							_mood_rest = "angry"
+					elif pose_textures.has("blink") and pose_textures.has("idle"):
+						_mood_bk = "blink"
+						_mood_rest = "idle"
+					if not _mood_bk.is_empty():
+						_rival_blinking = true
+						var _m_dbl: bool = randf() < 0.22
+						if rival_sprite_xfade != null:
+							rival_sprite_xfade.visible = false
+							rival_sprite_xfade.modulate.a = 0.0
+						rival_sprite.texture = pose_textures[_mood_bk]
+						get_tree().create_timer(0.18).timeout.connect(func():
+							if rival_sprite != null and pose_textures.has(_mood_rest):
+								rival_sprite.texture = pose_textures[_mood_rest]
+							if _m_dbl and _mood_rest == "idle":
+								get_tree().create_timer(0.11).timeout.connect(func():
+									if rival_sprite != null and not _rival_was_talking and pose_textures.has("blink"):
+										rival_sprite.texture = pose_textures["blink"]
+										get_tree().create_timer(0.15).timeout.connect(func():
+											if rival_sprite != null and not _rival_was_talking and pose_textures.has("idle"):
+												rival_sprite.texture = pose_textures["idle"]
+											_rival_blinking = false
+										)
+									else:
+										_rival_blinking = false
+								)
+							else:
+								_rival_blinking = false
+						)
+					elif not _rival_was_talking and pose_textures.has("blink") and pose_textures.has("idle"):
 						_rival_blinking = true
 						var dbl: bool = randf() < 0.22
 						if rival_sprite_xfade != null:
@@ -1308,6 +1345,12 @@ func _load_rival_art() -> void:
 		var p_bl: String = str(poses["idle"]).replace(".webp", "_blink.webp")
 		if p_bl != str(poses["idle"]) and ResourceLoader.exists(p_bl):
 			pose_textures["blink"] = load(p_bl)
+	if poses.has("idle"):
+		for _eb in ["angry_mid_blink", "angry_blink"]:
+			if not pose_textures.has(_eb):
+				var _p_eb: String = str(poses["idle"]).replace(".webp", "_" + _eb + ".webp")
+				if _p_eb != str(poses["idle"]) and ResourceLoader.exists(_p_eb):
+					pose_textures[_eb] = load(_p_eb)
 	if poses.has("idle"):
 		var p_sm2: String = str(poses["idle"]).replace(".webp", "_shout_mid.webp")
 		if p_sm2 != str(poses["idle"]) and ResourceLoader.exists(p_sm2):
@@ -1851,6 +1894,18 @@ func _apply_ornate_style(b: Button, bg: Color, radius: int = 13) -> void:
 	dis.bg_color = Color(0.14, 0.11, 0.09, 0.85)
 	dis.border_color = Color(0.42, 0.34, 0.24, 0.55)
 	dis.shadow_size = 2
+	var foc: StyleBoxFlat = hov.duplicate()
+	foc.border_color = Color(1.0, 0.88, 0.50, 1.0)
+	foc.border_width_left = 3
+	foc.border_width_top = 3
+	foc.border_width_right = 3
+	foc.border_width_bottom = 5
+	st.anti_aliasing = true
+	st.anti_aliasing_size = 1.4
+	hov.anti_aliasing = true
+	prs.anti_aliasing = true
+	foc.anti_aliasing = true
+	b.add_theme_stylebox_override("focus", foc)
 	b.add_theme_stylebox_override("disabled", dis)
 
 	b.add_theme_color_override("font_color", Color(0.99, 0.92, 0.75))
@@ -2718,26 +2773,144 @@ func _campaign_voice() -> String:
 	cfg.load(VOICE_CFG)
 	return str(cfg.get_value("voice", "id", ""))
 
-func _make_voice_picker() -> OptionButton:
-	var pick: OptionButton = OptionButton.new()
-	pick.custom_minimum_size = Vector2(0, 54)
-	pick.add_theme_font_size_override("font_size", 17)
-	_apply_ornate_style(pick, Color(0.20, 0.12, 0.08, 0.94), 12)
-	var cur: String = _campaign_voice()
-	for i in range(CAMPAIGN_VOICES.size()):
-		pick.add_item("🎙  Voz en campaña: %s" % CAMPAIGN_VOICES[i][1])
-		if CAMPAIGN_VOICES[i][0] == cur:
-			pick.select(i)
-	pick.item_selected.connect(func(i: int):
-		var cid: String = CAMPAIGN_VOICES[i][0]
-		var cfg: ConfigFile = ConfigFile.new()
-		cfg.set_value("voice", "id", cid)
-		cfg.save(VOICE_CFG)
-		_refresh_player_hand()
-		if not cid.is_empty():
-			AudioManager.play_char_voice(cid, "p_truco", true)
-	)
-	return pick
+func _campaign_voice_label(cid: String) -> String:
+	for entry in CAMPAIGN_VOICES:
+		if str(entry[0]) == cid:
+			return str(entry[1])
+	return "Matías"
+
+func _campaign_voice_portrait(cid: String) -> String:
+	if cid.is_empty() or cid == "matias":
+		return "res://assets/layers/protagonista.webp"
+	if cid == "sabri":
+		return "res://assets/layers/protagonista_web.webp"
+	var p: String = "res://assets/layers/" + cid + ".webp"
+	if ResourceLoader.exists(p):
+		return p
+	return "res://assets/layers/protagonista.webp"
+
+func _make_voice_picker() -> Button:
+	var b: Button = Button.new()
+	b.custom_minimum_size = Vector2(0, 60)
+	b.add_theme_font_size_override("font_size", 17)
+	b.text = "🎙  Voz: %s   ▾" % _campaign_voice_label(_campaign_voice())
+	_apply_ornate_style(b, Color(0.24, 0.14, 0.08, 0.96), 14)
+	b.pressed.connect(func(): _open_voice_picker_modal(b))
+	return b
+
+func _open_voice_picker_modal(trigger_btn: Button) -> void:
+	var bg_dim: ColorRect = ColorRect.new()
+	bg_dim.color = Color(0.03, 0.02, 0.01, 0.84)
+	bg_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg_dim.z_index = 260
+	add_child(bg_dim)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.custom_minimum_size = Vector2(620, 760)
+	card.offset_left = -310
+	card.offset_right = 310
+	card.offset_top = -380
+	card.offset_bottom = 380
+	var cst: StyleBoxFlat = StyleBoxFlat.new()
+	cst.bg_color = Color(0.11, 0.07, 0.05, 0.98)
+	cst.border_color = Color(0.86, 0.68, 0.34, 0.96)
+	cst.set_border_width_all(3)
+	cst.set_corner_radius_all(20)
+	cst.shadow_color = Color(0, 0, 0, 0.88)
+	cst.shadow_size = 18
+	cst.content_margin_left = 20
+	cst.content_margin_right = 20
+	cst.content_margin_top = 18
+	cst.content_margin_bottom = 18
+	card.add_theme_stylebox_override("panel", cst)
+	bg_dim.add_child(card)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	card.add_child(vb)
+
+	var title: Label = Label.new()
+	title.text = "ELEGÍ TU VOZ"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.46))
+	vb.add_child(title)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(scroll)
+
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	scroll.add_child(grid)
+
+	var cur_id: String = _campaign_voice()
+	for entry in CAMPAIGN_VOICES:
+		var cid: String = str(entry[0])
+		var cname: String = str(entry[1])
+		var is_sel: bool = (cid == cur_id)
+		var tile: PanelContainer = PanelContainer.new()
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.custom_minimum_size = Vector2(0, 126)
+		var tst: StyleBoxFlat = StyleBoxFlat.new()
+		tst.bg_color = Color(0.28, 0.16, 0.09, 0.98) if is_sel else Color(0.16, 0.10, 0.07, 0.96)
+		tst.border_color = Color(1.0, 0.84, 0.40, 1.0) if is_sel else Color(0.58, 0.44, 0.24, 0.78)
+		tst.set_border_width_all(3 if is_sel else 2)
+		tst.set_corner_radius_all(14)
+		tst.content_margin_left = 10
+		tst.content_margin_right = 10
+		tst.content_margin_top = 8
+		tst.content_margin_bottom = 8
+		tile.add_theme_stylebox_override("panel", tst)
+		grid.add_child(tile)
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		tile.add_child(row)
+
+		var pic: TextureRect = TextureRect.new()
+		pic.custom_minimum_size = Vector2(74, 96)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var pp: String = _campaign_voice_portrait(cid)
+		if ResourceLoader.exists(pp):
+			pic.texture = load(pp)
+		row.add_child(pic)
+
+		var info: VBoxContainer = VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.alignment = BoxContainer.ALIGNMENT_CENTER
+		info.add_theme_constant_override("separation", 6)
+		row.add_child(info)
+
+		var nm: Label = Label.new()
+		nm.text = ("✓ " if is_sel else "") + cname
+		nm.add_theme_font_size_override("font_size", 18)
+		nm.add_theme_color_override("font_color", Color(1.0, 0.90, 0.56) if is_sel else Color(0.95, 0.88, 0.74))
+		info.add_child(nm)
+
+		var choose_btn: Button = _make_btn("Usar ▶", Color(0.46, 0.24, 0.12, 0.98) if is_sel else Color(0.26, 0.16, 0.10, 0.96), func():
+			var cfg: ConfigFile = ConfigFile.new()
+			cfg.set_value("voice", "id", cid)
+			cfg.save(VOICE_CFG)
+			_refresh_player_hand()
+			if is_instance_valid(trigger_btn):
+				trigger_btn.text = "🎙  Voz: %s   ▾" % cname
+			if not cid.is_empty():
+				AudioManager.play_char_voice(cid, "p_truco", true)
+			bg_dim.queue_free()
+		)
+		choose_btn.custom_minimum_size = Vector2(0, 42)
+		choose_btn.add_theme_font_size_override("font_size", 15)
+		info.add_child(choose_btn)
+
+	var close_btn: Button = _make_btn("Cerrar", Color(0.22, 0.13, 0.09, 0.98), func(): bg_dim.queue_free())
+	close_btn.custom_minimum_size = Vector2(0, 54)
+	vb.add_child(close_btn)
 
 func _rival_voice_char_id() -> String:
 	if mode == "practice":
