@@ -657,6 +657,7 @@ var rival_sprite_xfade: TextureRect
 var _rival_xfade_tw: Tween
 var _rival_blink_timer: float = 3.2
 var _rival_blinking: bool = false
+var _rival_voice_sad_until: float = 0.0
 var _rival_mat: ShaderMaterial = null
 var _deal_stuck_timer: float = 0.0
 var _rival_talk_timer: float = 0.0
@@ -770,6 +771,8 @@ func _process(delta: float) -> void:
 						tk = "shout"
 					elif _rival_talk_phase == 3 and pose_textures.has("shout_mid"):
 						tk = "shout_mid"
+					if anim_t < _rival_voice_sad_until:
+						tk = "angry_mid" if (pose_textures.has("angry_mid") and _rival_talk_phase % 2 == 0) else ("angry" if pose_textures.has("angry") else tk)
 					if pose_textures.has(tk):
 						_xfade_rival_to(pose_textures[tk], 0.07)
 				rival_sprite.position.y -= 3.0 if (_rival_talk_phase == 2) else 1.2
@@ -873,8 +876,18 @@ void fragment() {
 	// Subtle warm upward bounce from the table candle onto lower torso/face
 	float bounce = smoothstep(0.32, 0.92, uv.y) * (0.04 + 0.05 * u_candle);
 	lit += vec3(0.95, 0.58, 0.24) * bounce * col.a;
-	// Gentle edge darkening so cutout outline melts into the dark pulperia
-	COLOR = vec4(clamp(lit, 0.0, 1.0), col.a);
+	// True alpha-edge rim light from the warm candle (kills the 'paper sticker' cutout feel)
+	vec2 px = TEXTURE_PIXEL_SIZE * 2.5;
+	float a_l = texture(TEXTURE, clamp(uv + vec2(-px.x, 0.0), vec2(0.002), vec2(0.998))).a;
+	float a_r = texture(TEXTURE, clamp(uv + vec2(px.x, 0.0), vec2(0.002), vec2(0.998))).a;
+	float a_d = texture(TEXTURE, clamp(uv + vec2(0.0, px.y), vec2(0.002), vec2(0.998))).a;
+	float edge_mask = clamp((3.0 - (a_l + a_r + a_d)), 0.0, 1.0) * col.a;
+	float rim_strength = edge_mask * smoothstep(0.10, 0.90, uv.y) * (0.18 + 0.22 * u_candle);
+	lit += vec3(0.96, 0.56, 0.22) * rim_strength;
+	// Subtle ambient vignette around silhouette & smoother bottom fade into the dark tabletop
+	float bottom_fade = 1.0 - 0.58 * smoothstep(0.76, 1.0, uv.y);
+	lit *= mix(1.0, bottom_fade, 0.85);
+	COLOR = vec4(clamp(lit, 0.0, 1.0), col.a * (1.0 - 0.18 * smoothstep(0.92, 1.0, uv.y)));
 }
 """
 
@@ -3077,6 +3090,7 @@ func _after_play(who: String) -> void:
 		if res == "player":
 			_rival_recoil()
 			if (mode == "online" or mode == "practice") and not _rival_voice_char_id().is_empty() and randf() < 0.72:
+				_rival_voice_sad_until = anim_t + 3.8
 				AudioManager.play_char_voice(_rival_voice_char_id(), "pierde_baza")
 			elif mode != "online" and mode != "practice":
 				if pp <= 4 and randf() < 0.85:
@@ -4444,6 +4458,7 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 				)
 				return
 			if not _rival_voice_char_id().is_empty():
+				if w != "rival": _rival_voice_sad_until = anim_t + 3.6
 				AudioManager.play_char_voice(_rival_voice_char_id(), "envido_gana" if w == "rival" else "envido_pierde")
 			_pending_end_reveal_txt = "ENVIDO DEL RIVAL: %d" % re
 			_add_points(w, a_pts)
