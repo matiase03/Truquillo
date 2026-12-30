@@ -648,6 +648,7 @@ const SHEET_TIMINGS := {
 	"festejo": [0.065,0.062,0.062,0.062,0.065,0.065,0.065,0.065,0.065,0.065,0.065,0.065,0.070,0.070,0.075,0.075],
 }
 var _rival_sheets: Dictionary = {}
+var _using_unified_sheet: bool = false
 var _sheet_active: String = ""
 var _sheet_frame: int = 0
 var _sheet_dir: int = 1
@@ -1320,13 +1321,29 @@ func _build_ui() -> void:
 
 func _apply_layout() -> void:
 	var rv: Dictionary = _rival()
-	var rv_h: float = clampf(table_top * 0.85, 430.0, 580.0)
-	var aspect: float = float(rv.get("aspect", 0.90))
-	var rv_w: float = rv_h * aspect
-	rival_sprite.size = Vector2(rv_w, rv_h)
-	rival_sprite.pivot_offset = Vector2(rv_w * 0.5, rv_h * 0.88)
-	rival_base_pos = Vector2((vw - rv_w) * 0.5, table_top - rv_h + 70.0)
-	rival_sprite.position = rival_base_pos
+	if _using_unified_sheet:
+		var top_y: float = 176.0
+		var full_h: float = maxf(table_top - top_y + 18.0, 380.0)
+		rival_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		rival_sprite.size = Vector2(vw, full_h)
+		rival_sprite.pivot_offset = Vector2(vw * 0.5, full_h * 0.88)
+		rival_base_pos = Vector2(0.0, top_y)
+		rival_sprite.position = rival_base_pos
+		if rival_sprite_xfade != null:
+			rival_sprite_xfade.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			rival_sprite_xfade.size = rival_sprite.size
+			rival_sprite_xfade.position = rival_base_pos
+	else:
+		var rv_h: float = clampf(table_top * 0.85, 430.0, 580.0)
+		var aspect: float = float(rv.get("aspect", 0.90))
+		var rv_w: float = rv_h * aspect
+		rival_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		rival_sprite.size = Vector2(rv_w, rv_h)
+		rival_sprite.pivot_offset = Vector2(rv_w * 0.5, rv_h * 0.88)
+		rival_base_pos = Vector2((vw - rv_w) * 0.5, table_top - rv_h + 70.0)
+		rival_sprite.position = rival_base_pos
+		if rival_sprite_xfade != null:
+			rival_sprite_xfade.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 
 	table_sprite.position = Vector2(-10, table_top)
 	table_sprite.size = Vector2(vw + 20, vh - table_top + 16)
@@ -1360,6 +1377,7 @@ func _apply_layout() -> void:
 func _load_rival_art() -> void:
 	var rv: Dictionary = _rival()
 	pose_textures.clear()
+	_using_unified_sheet = false
 	var poses: Dictionary = rv.get("poses", {})
 	for k in poses.keys():
 		var path: String = str(poses[k])
@@ -1426,6 +1444,9 @@ func _load_rival_art() -> void:
 						_at.region = Rect2((_fi % 4) * _fw, int(_fi / 4) * _fh, _fw, _fh)
 						pose_textures[_ss_keys[_fi]] = _at
 					pose_textures["angry_mid"] = pose_textures["brows"]
+					_using_unified_sheet = true
+					_rival_sheets.clear()
+					_sheet_active = ""
 					break
 		var p_tm2: String = str(poses["idle"]).replace(".webp", "_talk_mid.webp")
 		if p_tm2 != str(poses["idle"]) and ResourceLoader.exists(p_tm2):
@@ -1475,7 +1496,16 @@ func _load_rival_art() -> void:
 		if pose_textures.has("idle"):
 			rival_sprite.texture = pose_textures["idle"]
 			rival_sprite.visible = true
-	_load_rival_sheets(str(rv.get("id", "")))
+	if _using_unified_sheet:
+		_rival_sheets.clear()
+		_sheet_active = ""
+		if rival_sprite != null:
+			rival_sprite.material = null
+		if rival_sprite_xfade != null:
+			rival_sprite_xfade.material = null
+	else:
+		_ensure_rival_live_shader()
+		_load_rival_sheets(str(rv.get("id", "")))
 	_refresh_player_hand()
 	_apply_layout()
 	_sync_hud()
