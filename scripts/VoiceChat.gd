@@ -31,7 +31,8 @@ func _get_bridge_js() -> String:
   if (window.__trucoVoice) return;
   const ICE = { iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' }
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' }
   ]};
   const V = {
     pid: '',
@@ -40,6 +41,11 @@ func _get_bridge_js() -> String:
     audios: {},
     outbox: [],
     enabled: false,
+    _status(t) {
+      if (window.GodotVoice && window.GodotVoice.onStatus) {
+        window.GodotVoice.onStatus(t);
+      }
+    },
     _push(obj) {
       obj.sender = V.pid;
       if (window.GodotVoice && window.GodotVoice.emitSignal) {
@@ -54,8 +60,20 @@ func _get_bridge_js() -> String:
       V.outbox = [];
       return s;
     },
+    setPid(myPid) {
+      if (myPid) V.pid = myPid;
+    },
+    async _sendOffer(peerId, pc) {
+      try {
+        const offer = await pc.createOffer({ offerToReceiveAudio: true });
+        await pc.setLocalDescription(offer);
+        V._push({ type: 'rtc_offer', to: peerId, sdp: pc.localDescription });
+      } catch (e) {
+        console.warn('TrucoVoice offer error:', e);
+      }
+    },
     async enable(myPid) {
-      V.pid = myPid;
+      if (myPid) V.pid = myPid;
       try {
         if (!V.stream) {
           V.stream = await navigator.mediaDevices.getUserMedia({
@@ -65,19 +83,29 @@ func _get_bridge_js() -> String:
         }
         V.stream.getAudioTracks().forEach(t => t.enabled = true);
         V.enabled = true;
+        // Agregar pista y renegociar con todos los peers existentes
         for (const peerId in V.peers) {
           const pc = V.peers[peerId];
+          let added = false;
           const senders = pc.getSenders();
           for (const track of V.stream.getAudioTracks()) {
-            if (!senders.find(s => s.track && s.track.id === track.id)) {
+            const existing = senders.find(s => s.track && s.track.kind === 'audio');
+            if (existing) {
+              await existing.replaceTrack(track);
+            } else {
               pc.addTrack(track, V.stream);
+              added = true;
             }
+          }
+          if (added && pc.signalingState === 'stable') {
+            await V._sendOffer(peerId, pc);
           }
         }
         V._push({ type: 'rtc_join' });
         if (window.GodotVoice && window.GodotVoice.onMicState) {
           window.GodotVoice.onMicState(true);
         }
+        V._status('Micrófono activo');
         return true;
       } catch (e) {
         console.warn('TrucoVoice mic error:', e);
@@ -85,9 +113,7 @@ func _get_bridge_js() -> String:
         if (window.GodotVoice && window.GodotVoice.onMicState) {
           window.GodotVoice.onMicState(false);
         }
-        if (window.GodotVoice && window.GodotVoice.onStatus) {
-          window.GodotVoice.onStatus('Sin permiso de micro');
-        }
+        V._status('Sin permiso de micro');
         return false;
       }
     },
@@ -97,11 +123,12 @@ func _get_bridge_js() -> String:
       if (window.GodotVoice && window.GodotVoice.onMicState) {
         window.GodotVoice.onMicState(false);
       }
+      V._status('Micrófono silenciado');
     },
     stop() {
       V.mute();
       for (const id in V.peers) { try { V.peers[id].close(); } catch (e) {} }
-      for (const id in V.audios) { try { V.audios[id].remove(); } catch (e) {} }
+      for (const id in V.audios) { try { V.audios[id].pause(); V.audios[id].srcObject = null; V.audios[id].remove(); } catch (e) {} }
       V.peers = {};
       V.audios = {};
       if (V.stream) { V.stream.getTracks().forEach(t => t.stop()); V.stream = null; }
@@ -113,9 +140,15 @@ func _get_bridge_js() -> String:
       V.peers[peerId] = pc;
       if (V.stream) {
         V.stream.getAudioTracks().forEach(t => pc.addTrack(t, V.stream));
+      } else {
+        try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
       }
       pc.onicecandidate = (ev) => {
         if (ev.candidate) V._push({ type: 'rtc_ice', to: peerId, candidate: ev.candidate });
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'connected') V._status('Voz conectada');
+        else if (pc.connectionState === 'failed') V._status('Error de conexión de voz');
       };
       pc.ontrack = (ev) => {
         let a = V.audios[peerId];
@@ -123,12 +156,18 @@ func _get_bridge_js() -> String:
           a = document.createElement('audio');
           a.autoplay = true;
           a.playsInline = true;
+          a.muted = false;
+          a.volume = 1.0;
+          a.setAttribute('playsinline', '');
+          a.setAttribute('autoplay', '');
           a.style.display = 'none';
           document.body.appendChild(a);
           V.audios[peerId] = a;
         }
-        a.srcObject = ev.streams[0];
+        const stream = (ev.streams && ev.streams[0]) ? ev.streams[0] : new MediaStream([ev.track]);
+        a.srcObject = stream;
         a.play().catch(() => {});
+        V._status('Audio recibido');
       };
       return pc;
     },
@@ -137,20 +176,28 @@ func _get_bridge_js() -> String:
       if (!from || from === V.pid) return;
       if (msg.type === 'rtc_join') {
         const pc = V._ensurePeer(from);
-        if (V.pid < from) {
-          const offer = await pc.createOffer();
-          await pc.setLocalDescription(offer);
-          V._push({ type: 'rtc_offer', to: from, sdp: offer });
+        // Si yo ya tengo el mic encendido o tengo pid menor, inicio oferta para evitar empate mudo
+        if ((V.pid < from || V.enabled) && pc.signalingState === 'stable') {
+          await V._sendOffer(from, pc);
         }
       } else if (msg.type === 'rtc_offer') {
         const pc = V._ensurePeer(from);
-        await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
-        const ans = await pc.createAnswer();
-        await pc.setLocalDescription(ans);
-        V._push({ type: 'rtc_answer', to: from, sdp: ans });
+        try {
+          if (pc.signalingState !== 'stable') {
+            await pc.setLocalDescription({ type: 'rollback' });
+          }
+          await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+          const ans = await pc.createAnswer();
+          await pc.setLocalDescription(ans);
+          V._push({ type: 'rtc_answer', to: from, sdp: pc.localDescription });
+        } catch (e) {
+          console.warn('TrucoVoice offer handle error:', e);
+        }
       } else if (msg.type === 'rtc_answer') {
         const pc = V.peers[from];
-        if (pc) await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        if (pc && pc.signalingState === 'have-local-offer') {
+          try { await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)); } catch (e) {}
+        }
       } else if (msg.type === 'rtc_ice') {
         const pc = V.peers[from];
         if (pc && msg.candidate) {
@@ -169,6 +216,7 @@ func start_session(room_code: String, my_pid: String) -> void:
 	mic_enabled = false
 	if is_web:
 		_ensure_js_bridge()
+		JavaScriptBridge.eval("window.__trucoVoice && window.__trucoVoice.setPid('%s');" % _my_pid.replace("'", ""))
 		status_changed.emit("Voz lista (apagada)")
 	elif _android_plugin != null:
 		_android_plugin.call("startSession", my_pid, _get_bridge_js())
@@ -189,9 +237,9 @@ func toggle_mic() -> bool:
 	if is_web:
 		_ensure_js_bridge()
 		if not mic_enabled:
-			var ok = JavaScriptBridge.eval("window.__trucoVoice ? window.__trucoVoice.enable('%s') : false;" % _my_pid.replace("'", ""))
-			mic_enabled = bool(ok) if ok != null else true
-			status_changed.emit("Micrófono encendido" if mic_enabled else "No se pudo abrir el micrófono")
+			JavaScriptBridge.eval("window.__trucoVoice && window.__trucoVoice.enable('%s');" % _my_pid.replace("'", ""))
+			mic_enabled = true
+			status_changed.emit("Activando micrófono...")
 		else:
 			JavaScriptBridge.eval("window.__trucoVoice && window.__trucoVoice.mute();")
 			mic_enabled = false

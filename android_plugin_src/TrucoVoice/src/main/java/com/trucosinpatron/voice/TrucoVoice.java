@@ -2,7 +2,9 @@ package com.trucosinpatron.voice;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
@@ -34,6 +36,8 @@ public class TrucoVoice extends GodotPlugin {
     private boolean pageReady = false;
     private String pendingPid = "";
     private String bridgeJs = "";
+    private String currentPid = "";
+    private AudioManager audioManager;
 
     public TrucoVoice(Godot godot) {
         super(godot);
@@ -55,6 +59,25 @@ public class TrucoVoice extends GodotPlugin {
         return signals;
     }
 
+    private void setVoiceAudioMode(boolean active) {
+        Activity activity = getActivity();
+        if (activity == null) return;
+        try {
+            if (audioManager == null) {
+                audioManager = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
+            }
+            if (audioManager != null) {
+                if (active) {
+                    audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    audioManager.setSpeakerphoneOn(true);
+                } else {
+                    audioManager.setSpeakerphoneOn(false);
+                    audioManager.setMode(AudioManager.MODE_NORMAL);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private void ensureWebView(final String jsCode) {
         final Activity activity = getActivity();
         if (activity == null) return;
@@ -66,10 +89,11 @@ public class TrucoVoice extends GodotPlugin {
             ws.setDomStorageEnabled(true);
             ws.setMediaPlaybackRequiresUserGesture(false);
             ws.setAllowFileAccess(false);
-            webView.setAlpha(0.0f);
+            // VISIBLE con alpha mínimo para evitar que Android WebView pause WebRTC/audio
+            webView.setAlpha(0.01f);
             webView.setClickable(false);
             webView.setFocusable(false);
-            webView.setVisibility(View.INVISIBLE);
+            webView.setVisibility(View.VISIBLE);
 
             webView.addJavascriptInterface(new JsBridge(), "GodotVoice");
 
@@ -78,7 +102,7 @@ public class TrucoVoice extends GodotPlugin {
                 public void onPermissionRequest(final PermissionRequest request) {
                     activity.runOnUiThread(() -> {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                            request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                            request.grant(request.getResources());
                         }
                     });
                 }
@@ -88,6 +112,10 @@ public class TrucoVoice extends GodotPlugin {
                 @Override
                 public void onPageFinished(WebView view, String url) {
                     pageReady = true;
+                    if (currentPid != null && !currentPid.isEmpty()) {
+                        final String sp = JSONObject.quote(currentPid);
+                        webView.evaluateJavascript("window.__trucoVoice && window.__trucoVoice.setPid(" + sp + ");", null);
+                    }
                     if (pendingPid != null && !pendingPid.isEmpty()) {
                         String pid = pendingPid;
                         pendingPid = "";
@@ -96,7 +124,7 @@ public class TrucoVoice extends GodotPlugin {
                 }
             });
 
-            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(1, 1);
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(2, 2);
             ViewGroup root = activity.findViewById(android.R.id.content);
             if (root != null) {
                 root.addView(webView, params);
@@ -119,6 +147,7 @@ public class TrucoVoice extends GodotPlugin {
     private void runEnableJs(final String myPid) {
         Activity activity = getActivity();
         if (activity == null || webView == null) return;
+        setVoiceAudioMode(true);
         final String safePid = JSONObject.quote(myPid == null ? "" : myPid);
         activity.runOnUiThread(() ->
             webView.evaluateJavascript("window.__trucoVoice && window.__trucoVoice.enable(" + safePid + ");", null)
@@ -127,6 +156,7 @@ public class TrucoVoice extends GodotPlugin {
 
     @UsedByGodot
     public void startSession(String myPid, String jsCode) {
+        this.currentPid = myPid != null ? myPid : "";
         this.bridgeJs = jsCode;
         ensureWebView(jsCode);
     }
@@ -135,17 +165,18 @@ public class TrucoVoice extends GodotPlugin {
     public void enableMic(String myPid) {
         Activity activity = getActivity();
         if (activity == null) return;
+        this.currentPid = myPid != null ? myPid : this.currentPid;
         if (!hasAudioPermission()) {
-            pendingPid = myPid;
+            pendingPid = this.currentPid;
             ActivityCompat.requestPermissions(activity, new String[]{Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO);
             emitSignal("status_msg", "Aceptá el permiso de micrófono");
             return;
         }
         ensureWebView(bridgeJs);
         if (pageReady) {
-            runEnableJs(myPid);
+            runEnableJs(this.currentPid);
         } else {
-            pendingPid = myPid;
+            pendingPid = this.currentPid;
         }
     }
 
@@ -160,6 +191,7 @@ public class TrucoVoice extends GodotPlugin {
 
     @UsedByGodot
     public void stopSession() {
+        setVoiceAudioMode(false);
         Activity activity = getActivity();
         if (activity == null || webView == null) return;
         activity.runOnUiThread(() -> {
@@ -210,18 +242,27 @@ public class TrucoVoice extends GodotPlugin {
 
     private class JsBridge {
         @JavascriptInterface
-        public void emitSignal(String json) {
-            TrucoVoice.this.emitSignal("rtc_signal", json);
+        public void emitSignal(final String json) {
+            Activity activity = getActivity();
+            if (activity != null) {
+                activity.runOnUiThread(() -> TrucoVoice.this.emitSignal("rtc_signal", json));
+            }
         }
 
         @JavascriptInterface
-        public void onMicState(boolean enabled) {
-            TrucoVoice.this.emitSignal("mic_state", enabled);
+        public void onMicState(final boolean enabled) {
+            Activity activity = getActivity();
+            if (activity != null) {
+                activity.runOnUiThread(() -> TrucoVoice.this.emitSignal("mic_state", enabled));
+            }
         }
 
         @JavascriptInterface
-        public void onStatus(String msg) {
-            TrucoVoice.this.emitSignal("status_msg", msg);
+        public void onStatus(final String msg) {
+            Activity activity = getActivity();
+            if (activity != null) {
+                activity.runOnUiThread(() -> TrucoVoice.this.emitSignal("status_msg", msg));
+            }
         }
     }
 }
