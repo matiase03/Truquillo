@@ -218,6 +218,27 @@ func _add_scene_bg(path: String, shade_col: Color) -> void:
 	_ui_root.add_child(shade)
 
 func _apply_ornate_btn_style(b: Button, bg: Color, radius: int = 13, border_col: Color = Color(0.84, 0.66, 0.34, 0.94)) -> void:
+	var btn_tex_path: String = "res://assets/ui/ui_btn_gold.webp"
+	if ResourceLoader.exists(btn_tex_path):
+		var bst: StyleBoxTexture = StyleBoxTexture.new()
+		bst.texture = _get_tex(btn_tex_path)
+		bst.texture_margin_left = 18
+		bst.texture_margin_right = 18
+		bst.texture_margin_top = 12
+		bst.texture_margin_bottom = 12
+		bst.modulate_color = Color(0.95, 0.90, 0.85, 0.98)
+		bst.content_margin_left = 10
+		bst.content_margin_right = 10
+		bst.content_margin_top = 6
+		bst.content_margin_bottom = 8
+		b.add_theme_stylebox_override("normal", bst)
+		var bhov: StyleBoxTexture = bst.duplicate()
+		bhov.modulate_color = Color(1.12, 1.04, 0.94, 1.0)
+		b.add_theme_stylebox_override("hover", bhov)
+		var bprs: StyleBoxTexture = bst.duplicate()
+		bprs.modulate_color = Color(0.76, 0.70, 0.64, 1.0)
+		b.add_theme_stylebox_override("pressed", bprs)
+		return
 	var st: StyleBoxFlat = StyleBoxFlat.new()
 	st.bg_color = bg
 	st.border_color = border_col
@@ -732,11 +753,18 @@ func _on_game_message(msg: Dictionary) -> void:
 			_host_start_hand()
 	elif t == "leave2v2":
 		var seats: Array = state.get("seats", [])
+		var cur_phase: String = str(state.get("phase", "lobby"))
 		for i in range(seats.size()):
-			if str(seats[i]["pid"]) == sender:
-				seats[i] = {"pid": "", "name": "Libre", "char_id": "toro"}
-		state["phase"] = "lobby"
-		state["banner"] = "Un jugador salió de la sala."
+			if str(seats[i].get("pid", "")) == sender:
+				if cur_phase == "lobby":
+					seats[i] = {"pid": "", "name": "Libre", "char_id": "toro"}
+				else:
+					var old_nm: String = str(seats[i].get("name", "Jugador")).replace(" (BOT)", "")
+					var old_cid: String = str(seats[i].get("char_id", "toro"))
+					seats[i] = {"pid": "bot_%d" % i, "name": old_nm + " (BOT)", "char_id": old_cid, "is_bot": true}
+					state["banner"] = "%s se fue — sigue un BOT en su lugar." % old_nm
+		if cur_phase == "lobby":
+			state["banner"] = "Un jugador salió de la sala."
 		_host_broadcast()
 
 func _seat_by_pid(pid: String) -> int:
@@ -828,6 +856,12 @@ func _host_start_hand() -> void:
 	state["last_baza_msg"] = ""
 	state["hand_seq"] = int(state.get("hand_seq", 0)) + 1
 	var seats: Array = state.get("seats", [])
+	if seats.size() >= 6:
+		state["target"] = 30
+		state["flor_enabled"] = true
+		var sc_chk: Array = state.get("scores", [0, 0])
+		var max_sc: int = maxi(int(sc_chk[0]), int(sc_chk[1]))
+		state["pica_pica"] = (max_sc >= 5 and max_sc < 20 and int(state["hand_seq"]) % 2 == 0)
 	state["banner"] = "Mano %d · Empieza %s" % [int(state["hand_seq"]), str(seats[mano]["name"])]
 	_host_set_voice(mano, "char_intro")
 	_host_broadcast()
@@ -989,7 +1023,7 @@ func _host_handle_resp(pid: String, resp: String) -> void:
 			var best_seat: int = int(orden[0])
 			var summary: Array = []
 			for s in orden:
-				var ev: int = TrucoRules.calc_envido(state["hands"][int(s)])
+				var ev: int = TrucoRules.calc_envido((state["hands"][int(s)] as Array) + _collect_seat_played_cards(int(s)))
 				summary.append("%s:%d" % [str(seats[int(s)]["name"]).left(6), ev])
 				if ev > best_val:
 					best_val = ev
@@ -1504,133 +1538,134 @@ func _make_seated_char(seat: int, rect_pos: Vector2, rect_size: Vector2, is_turn
 	tw.tween_property(tr, "position:y", 0.0, 1.25 + float(seat) * 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	return holder
 
+func _make_round_avatar(seat: int, pos: Vector2, diam: float, is_turn: bool, is_ally: bool, is_me: bool, align_left: bool) -> Control:
+	var seats: Array = state.get("seats", [])
+	var sd: Dictionary = seats[seat] if seat >= 0 and seat < seats.size() else {}
+	var cid: String = str(sd.get("char_id", "toro"))
+	var nm: String = "Vos" if is_me else str(sd.get("name", "?")).left(12)
+	var hand_cnt: int = (state["hands"][seat] as Array).size() if seat < (state.get("hands", []) as Array).size() else 0
+	var role: String = _seat_short_role(seat)
+
+	var wrap: Control = Control.new()
+	wrap.position = pos
+	wrap.size = Vector2(diam + 120.0, diam + 28.0)
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var ring_col: Color = Color(0.32, 0.94, 0.38, 1.0) if is_turn else (Color(0.42, 0.72, 0.96, 0.96) if is_ally else Color(0.88, 0.36, 0.32, 0.96))
+	var ring: Panel = Panel.new()
+	ring.position = Vector2(0, 0)
+	ring.size = Vector2(diam, diam)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rsb: StyleBoxFlat = StyleBoxFlat.new()
+	rsb.bg_color = Color(0.08, 0.06, 0.05, 1.0)
+	rsb.border_color = ring_col
+	rsb.set_border_width_all(4 if is_turn else 3)
+	rsb.set_corner_radius_all(int(diam * 0.5))
+	rsb.shadow_color = Color(0.24, 0.92, 0.32, 0.55) if is_turn else Color(0, 0, 0, 0.65)
+	rsb.shadow_size = 10 if is_turn else 5
+	ring.add_theme_stylebox_override("panel", rsb)
+	wrap.add_child(ring)
+
+	# Portrait clipped neatly inside circle-like padded frame
+	var av_path: String = str(OnlineRoster.get_by_id(cid).get("avatar", ""))
+	if av_path.is_empty() or not ResourceLoader.exists(av_path):
+		var _rinfo: Dictionary = OnlineRoster.get_by_id(cid)
+		av_path = str(_rinfo.get("img", _rinfo.get("portrait", "")))
+	if not av_path.is_empty() and ResourceLoader.exists(av_path):
+		var clip_p: Panel = Panel.new()
+		clip_p.position = Vector2(4, 4)
+		clip_p.size = Vector2(diam - 8, diam - 8)
+		clip_p.clip_contents = true
+		clip_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var csb: StyleBoxFlat = StyleBoxFlat.new()
+		csb.bg_color = Color(0.08, 0.06, 0.05, 1.0)
+		csb.set_corner_radius_all(int((diam - 8) * 0.5))
+		clip_p.add_theme_stylebox_override("panel", csb)
+		ring.add_child(clip_p)
+		var tr: TextureRect = TextureRect.new()
+		tr.texture = _get_tex(av_path)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.size = Vector2(diam - 8, diam - 8)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip_p.add_child(tr)
+
+	if is_me:
+		return wrap
+
+	# Sleek dark name ribbon beside avatar (Truco Blyts style)
+	var tag_x: float = diam - 6.0 if align_left else -98.0
+	var tag: PanelContainer = _make_panel(Color(0.08, 0.06, 0.04, 0.90), Color(0.72, 0.58, 0.34, 0.72), 6, 2, 8)
+	tag.position = Vector2(tag_x, 4.0)
+	tag.size = Vector2(104.0, 24.0)
+	wrap.add_child(tag)
+	var tl: Label = Label.new()
+	tl.text = ("%s (%s)" % [nm, role.left(1)]) if not role.is_empty() else nm
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.clip_text = true
+	tl.add_theme_font_size_override("font_size", 11)
+	tl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.52) if is_turn else (Color(0.80, 0.92, 1.0) if is_ally else Color(1.0, 0.84, 0.78)))
+	tag.add_child(tl)
+
+	# Mini face-down card backs showing remaining cards in hand (right below ribbon)
+	var mini_x0: float = (diam + 4.0) if align_left else -18.0
+	var mini_step: float = 13.0 if align_left else -13.0
+	for i in range(hand_cnt):
+		var mb: Panel = Panel.new()
+		mb.position = Vector2(mini_x0 + float(i) * mini_step, 33.0)
+		mb.size = Vector2(18.0, 26.0)
+		mb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var msb: StyleBoxFlat = StyleBoxFlat.new()
+		msb.bg_color = Color(0.46, 0.16, 0.18, 0.96)
+		msb.border_color = Color(0.88, 0.76, 0.54, 0.92)
+		msb.set_border_width_all(1)
+		msb.set_corner_radius_all(3)
+		mb.add_theme_stylebox_override("panel", msb)
+		wrap.add_child(mb)
+
+	return wrap
+
+func _collect_seat_played_cards(seat: int) -> Array:
+	var out: Array = []
+	var hist_list: Array = state.get("baza_history", [])
+	for bz in hist_list:
+		for item in bz:
+			if int(item.get("seat", -1)) == seat:
+				out.append(item.get("card", {}))
+	var bc_list: Array = state.get("baza_cards", [])
+	for item in bc_list:
+		if int(item.get("seat", -1)) == seat:
+			out.append(item.get("card", {}))
+	return out
+
 func _show_table() -> void:
 	_clear_ui()
-	# Layer 1: Warm pulpería scene behind all seated players
-	_add_scene_bg("res://assets/layers/bg_pulperia.jpg", Color(0.035, 0.020, 0.010, 0.44))
+	# Real dark gothic walnut wooden table texture (matches 1v1 horror art!)
+	_add_scene_bg("res://assets/layers/table_wood_2v2.jpg", Color(0.02, 0.012, 0.008, 0.14))
 
 	var my_s: int = _my_seat()
 	if my_s == -1:
 		my_s = 0
-	var partner_s: int = _partner_seat(my_s)
-	var right_s: int = (my_s + 1) % 4
-	var left_s: int = (my_s + 3) % 4
+	var seats: Array = state.get("seats", [])
+	var n_seats: int = seats.size()
 	var my_team: int = _team_of(my_s)
 	var sc: Array = state.get("scores", [0, 0])
-	var seats: Array = state.get("seats", [])
-	var turn_s: int = int(state.get("turn_seat", -1))
-	var phase: String = str(state.get("phase", ""))
-
-	# Detect latest voice/canto pose reaction
-	var vtag: String = str(state.get("voice_tag", ""))
-	if not vtag.is_empty() and vtag != _last_shout_tag:
-		_last_shout_tag = vtag
-		var parts: PackedStringArray = vtag.split("_")
-		if parts.size() >= 3:
-			_last_shout_seat = int(parts[1])
-			var vkey: String = str(state.get("voice_key", ""))
-			if vkey in ["p_truco", "voz_retruco", "voz_vale4", "p_envido", "voz_real", "voz_falta", "voz_flor", "p_quiero"]:
-				_last_shout_pose = "shout"
-			elif vkey in ["gana_baza", "carta_alta"]:
-				_last_shout_pose = "wink"
-			elif vkey in ["pierde_baza", "voz_mazo"]:
-				_last_shout_pose = "slam"
-			elif vkey in ["p_noquiero"]:
-				_last_shout_pose = "angry"
-			else:
-				_last_shout_pose = "idle"
-
-	# Layer 2: THE 3 OTHER PLAYERS SEATED BEHIND THE TABLE (bottom tucked behind table_fg.png!)
-	# Partner sits centered & slightly deeper in perspective
-	var p_pose: String = _last_shout_pose if _last_shout_seat == partner_s else "idle"
-	_ui_root.add_child(_make_seated_char(
-		partner_s,
-		Vector2(vw * 0.5 - 140.0, 94.0),
-		Vector2(280.0, 342.0),
-		turn_s == partner_s and phase == "play",
-		true,
-		p_pose
-	))
-
-	# Left & Right rivals sit on each side of the table
-	var l_pose: String = _last_shout_pose if _last_shout_seat == left_s else "idle"
-	_ui_root.add_child(_make_seated_char(
-		left_s,
-		Vector2(-24.0, 122.0),
-		Vector2(262.0, 318.0),
-		turn_s == left_s and phase == "play",
-		false,
-		l_pose
-	))
-
-	var r_pose: String = _last_shout_pose if _last_shout_seat == right_s else "idle"
-	_ui_root.add_child(_make_seated_char(
-		right_s,
-		Vector2(vw - 238.0, 122.0),
-		Vector2(262.0, 318.0),
-		turn_s == right_s and phase == "play",
-		false,
-		r_pose
-	))
-
-	# Layer 3: WOODEN TABLE FOREGROUND (covers the lower torsos so everyone genuinely sits behind it!)
-	var tbl_y: float = 382.0
-	var tbl_tex: Texture2D = _get_tex("res://assets/layers/table_fg.webp")
-	if tbl_tex != null:
-		var tbl: TextureRect = TextureRect.new()
-		tbl.texture = tbl_tex
-		tbl.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tbl.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		tbl.position = Vector2(0, tbl_y)
-		tbl.size = Vector2(vw, vh - tbl_y)
-		tbl.modulate = Color(0.95, 0.89, 0.80, 1.0)
-		tbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_ui_root.add_child(tbl)
-	else:
-		var felt: ColorRect = ColorRect.new()
-		felt.position = Vector2(0, tbl_y)
-		felt.size = Vector2(vw, vh - tbl_y)
-		felt.color = Color(0.16, 0.10, 0.06, 1.0)
-		_ui_root.add_child(felt)
-
-	# Thin dark bevel/rim shadow right along the table edge to ground the seated sprites
-	var rim: ColorRect = ColorRect.new()
-	rim.position = Vector2(0, tbl_y - 2)
-	rim.size = Vector2(vw, 6)
-	rim.color = Color(0.06, 0.03, 0.015, 0.78)
-	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui_root.add_child(rim)
-
-	# Subtle warm shadow over the lower deck zone so playable cards & buttons pop
-	var bot_grad: ColorRect = ColorRect.new()
-	bot_grad.position = Vector2(0, 772)
-	bot_grad.size = Vector2(vw, vh - 772)
-	bot_grad.color = Color(0.03, 0.018, 0.010, 0.56)
-	bot_grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui_root.add_child(bot_grad)
-
-	# Layer 4: TOP MATCHSTICK SCOREBOARD (NOSOTROS vs ELLOS with fósforos/palos!)
 	var us_pts: int = int(sc[my_team])
 	var them_pts: int = int(sc[1 - my_team])
+	var turn_s: int = int(state.get("turn_seat", -1))
+	var phase: String = str(state.get("phase", ""))
+	var is_3v3: bool = (n_seats >= 6)
+
+	# TOP BAR (compact scoreboard + MIC + SALIR)
 	var mboard: _Match2v2Board = _Match2v2Board.new()
-	mboard.position = Vector2(10, 8)
-	mboard.size = Vector2(vw - 182, 62)
+	mboard.position = Vector2(10, 6)
+	mboard.size = Vector2(vw - 182, 56)
 	mboard.us_score = us_pts
 	mboard.them_score = them_pts
-	mboard.target_score = int(state.get("target", 15))
-	mboard.room_txt = "Sala " + room_code
+	mboard.target_score = int(state.get("target", 30))
+	mboard.room_txt = ("3v3 · " if is_3v3 else "2v2 · ") + room_code
 	mboard.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_root.add_child(mboard)
-
-	var exit_b: Button = _make_btn("SALIR", Color(0.48, 0.14, 0.10), func():
-		if not is_host:
-			_send2v2({"type": "leave2v2"})
-		OnlineClient.disconnect_room(false)
-		emit_signal("closed")
-	, 48.0, 13)
-	exit_b.position = Vector2(vw - 82, 15)
-	exit_b.size = Vector2(72, 48)
-	_ui_root.add_child(exit_b)
 
 	var mic_on_now: bool = _voice_chat != null and bool(_voice_chat.mic_enabled)
 	var mic_b: Button = _make_btn(
@@ -1640,94 +1675,100 @@ func _show_table() -> void:
 			if _voice_chat != null:
 				_voice_chat.toggle_mic()
 				_render_current(),
-		48.0, 12
+		44.0, 12
 	)
-	mic_b.position = Vector2(vw - 164, 15)
-	mic_b.size = Vector2(78, 48)
+	mic_b.position = Vector2(vw - 164, 12)
+	mic_b.size = Vector2(78, 44)
 	mic_b.z_index = 40
 	_ui_root.add_child(mic_b)
 
-	# Layer 5: COMPACT CANTO / BANNER PILL (y = 66..102 — keeps all 3 faces unobstructed!)
+	var exit_b: Button = _make_btn("SALIR", Color(0.48, 0.14, 0.10), func():
+		if not is_host:
+			_send2v2({"type": "leave2v2"})
+		OnlineClient.disconnect_room(false)
+		emit_signal("closed")
+	, 44.0, 12)
+	exit_b.position = Vector2(vw - 82, 12)
+	exit_b.size = Vector2(72, 44)
+	exit_b.z_index = 40
+	_ui_root.add_child(exit_b)
+
+	# Compact canto / status pill (plus Punta y Hacha indicator in 3v3)
 	var ban_text: String = str(state.get("banner", ""))
+	if is_3v3 and bool(state.get("pica_pica", false)):
+		ban_text = "PUNTA Y HACHA  ·  " + ban_text
 	if not ban_text.is_empty():
-		var ban_p: PanelContainer = _make_panel(Color(0.07, 0.04, 0.022, 0.86), Color(0.92, 0.74, 0.34, 0.88), 12, 4, 10)
-		ban_p.position = Vector2(28, 74)
-		ban_p.size = Vector2(vw - 56, 36)
+		var ban_p: PanelContainer = _make_panel(Color(0.08, 0.05, 0.03, 0.88), Color(0.92, 0.74, 0.34, 0.88), 10, 3, 10)
+		ban_p.position = Vector2(22, 72)
+		ban_p.size = Vector2(vw - 44, 30)
 		_ui_root.add_child(ban_p)
 		var ban: Label = Label.new()
 		ban.text = ban_text
 		ban.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ban.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		ban.clip_text = true
-		ban.add_theme_font_size_override("font_size", 16)
+		ban.add_theme_font_size_override("font_size", 14)
 		ban.add_theme_color_override("font_color", Color(1.0, 0.90, 0.50))
 		ban_p.add_child(ban)
 
-	# Layer 6: RIM NAMEPLATES (right on the table edge in front of each seated player!)
-	# Partner nameplate (center)
-	var p_turn: bool = (turn_s == partner_s and phase == "play")
-	var p_bd: Color = Color(1.0, 0.86, 0.36, 1.0) if p_turn else Color(0.46, 0.74, 0.96, 0.94)
-	var p_plate: PanelContainer = _make_panel(Color(0.07, 0.13, 0.20, 0.94), p_bd, 10, 4, 9)
-	p_plate.position = Vector2(vw * 0.5 - 122, 344)
-	p_plate.size = Vector2(244, 34)
-	_ui_root.add_child(p_plate)
-	var p_nl: Label = Label.new()
-	var p_role: String = _seat_short_role(partner_s)
-	p_nl.text = "%s%s" % [str(seats[partner_s].get("name", "?")), (" · " + p_role if not p_role.is_empty() else " · COMPA")]
-	p_nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	p_nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	p_nl.clip_text = true
-	p_nl.add_theme_font_size_override("font_size", 13)
-	p_nl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.50) if p_turn else Color(0.80, 0.92, 1.0))
-	p_plate.add_child(p_nl)
+	# =========================================================================
+	# PERIMETER SEATS + PLAYED CARDS FANNED (1ª, 2ª, 3ª) RIGHT IN FRONT OF EACH
+	# (Truco Blyts style — zero floating chaos, crystal clear!)
+	# =========================================================================
+	var partner_s: int = _partner_seat(my_s)
+	var right_s: int = (my_s + 1) % n_seats
+	var left_s: int = (my_s + n_seats - 1) % n_seats
 
-	# Left & Right rival nameplates
-	for spec in [[left_s, Vector2(12, 344)], [right_s, Vector2(vw - 210, 344)]]:
-		var rs: int = int(spec[0])
-		var r_turn: bool = (turn_s == rs and phase == "play")
-		var r_bd: Color = Color(1.0, 0.86, 0.36, 1.0) if r_turn else Color(0.90, 0.38, 0.34, 0.92)
-		var r_plate: PanelContainer = _make_panel(Color(0.20, 0.08, 0.07, 0.94), r_bd, 8, 4, 9)
-		r_plate.position = spec[1]
-		r_plate.size = Vector2(198, 34)
-		_ui_root.add_child(r_plate)
-		var r_nl: Label = Label.new()
-		var r_role: String = _seat_short_role(rs)
-		r_nl.text = "%s%s" % [str(seats[rs].get("name", "?")), (" · " + r_role if not r_role.is_empty() else "")]
-		r_nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		r_nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		r_nl.clip_text = true
-		r_nl.add_theme_font_size_override("font_size", 13)
-		r_nl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.50) if r_turn else Color(1.0, 0.84, 0.80))
-		r_plate.add_child(r_nl)
+	# Coordinates: [seat, avatar_pos, align_left, cards_origin]
+	var layout_list: Array = []
+	if not is_3v3:
+		layout_list = [
+			[partner_s, Vector2(vw * 0.5 - 38.0, 118.0), true,  Vector2(vw * 0.5 - 78.0, 206.0)],
+			[left_s,    Vector2(18.0, 286.0),            true,  Vector2(24.0, 384.0)],
+			[right_s,   Vector2(vw - 94.0, 286.0),       false, Vector2(vw - 230.0, 384.0)],
+		]
+	else:
+		# 3v3 perimeter (5 opponents/allies around top & sides + you bottom)
+		var s1: int = (my_s + 1) % 6
+		var s2: int = (my_s + 2) % 6
+		var s3: int = (my_s + 3) % 6
+		var s4: int = (my_s + 4) % 6
+		var s5: int = (my_s + 5) % 6
+		layout_list = [
+			[s3, Vector2(vw * 0.5 - 36.0, 114.0), true,  Vector2(vw * 0.5 - 72.0, 198.0)],
+			[s4, Vector2(18.0, 192.0),            true,  Vector2(22.0, 282.0)],
+			[s2, Vector2(vw - 90.0, 192.0),       false, Vector2(vw - 220.0, 282.0)],
+			[s5, Vector2(18.0, 392.0),            true,  Vector2(22.0, 482.0)],
+			[s1, Vector2(vw - 90.0, 392.0),       false, Vector2(vw - 220.0, 482.0)],
+		]
 
-	# Layer 7: HANDS ON THE TABLE EDGE (Partner VISIBLE real CardView cards + Rivals face-down fans)
-	var p_hand: Array = state["hands"][partner_s]
-	var p_gap: float = 58.0
-	var p_cx_start: float = vw * 0.5 - (float(maxi(0, p_hand.size() - 1)) * p_gap) * 0.5
-	for i in range(p_hand.size()):
-		var p_norm: float = float(i) - float(p_hand.size() - 1) * 0.5
-		var pcv: CardView = _make_real_card(p_hand[i], true, 0.41, true, false, false)
-		pcv.position = Vector2(p_cx_start + float(i) * p_gap - 66.0, 428.0 - 98.0 + abs(p_norm) * 3.0)
-		pcv.rotation = p_norm * 0.08
-		_ui_root.add_child(pcv)
+	for entry in layout_list:
+		var s_idx: int = int(entry[0])
+		var av_pos: Vector2 = entry[1]
+		var al_left: bool = bool(entry[2])
+		var c_origin: Vector2 = entry[3]
+		var is_al: bool = (_team_of(s_idx) == my_team)
+		_ui_root.add_child(_make_round_avatar(s_idx, av_pos, 74.0, turn_s == s_idx and phase == "play", is_al, false, al_left))
+		var played: Array = _collect_seat_played_cards(s_idx)
+		for ci in range(played.size()):
+			var cv: CardView = _make_real_card(played[ci], true, 0.48, true, false, false)
+			cv.position = Vector2(c_origin.x + float(ci) * 38.0 - 66.0 + 32.0, c_origin.y - 98.0 + 48.0)
+			cv.rotation = (float(ci) - 1.0) * 0.04
+			_ui_root.add_child(cv)
 
-	# Left rival face-down mini card fan on left table edge
-	var l_cnt: int = (state["hands"][left_s] as Array).size()
-	for i in range(l_cnt):
-		var lcv: CardView = _make_real_card({}, false, 0.30, true, false, false)
-		lcv.position = Vector2(56.0 + float(i) * 24.0 - 66.0, 416.0 - 98.0)
-		lcv.rotation = (float(i) - float(l_cnt - 1) * 0.5) * 0.14
-		_ui_root.add_child(lcv)
+	# My own played cards fanned right in the lower center of the table!
+	var my_played: Array = _collect_seat_played_cards(my_s)
+	var mp_start_x: float = vw * 0.5 - (float(maxi(0, my_played.size() - 1)) * 42.0) * 0.5
+	for ci in range(my_played.size()):
+		var mcv: CardView = _make_real_card(my_played[ci], true, 0.52, true, false, false)
+		mcv.position = Vector2(mp_start_x + float(ci) * 42.0 - 66.0, 622.0 - 98.0)
+		mcv.rotation = (float(ci) - 1.0) * 0.03
+		_ui_root.add_child(mcv)
 
-	# Right rival face-down mini card fan on right table edge
-	var r_cnt: int = (state["hands"][right_s] as Array).size()
-	for i in range(r_cnt):
-		var rcv: CardView = _make_real_card({}, false, 0.30, true, false, false)
-		rcv.position = Vector2(vw - 110.0 + float(i) * 24.0 - 66.0, 416.0 - 98.0)
-		rcv.rotation = (float(i) - float(r_cnt - 1) * 0.5) * 0.14
-		_ui_root.add_child(rcv)
+	# My own round avatar medallion tucked cleanly on bottom-left edge above dock
+	_ui_root.add_child(_make_round_avatar(my_s, Vector2(18.0, 724.0), 68.0, turn_s == my_s and phase == "play", true, true, true))
 
-	# Compact truco/baza badge tucked left-center on table
+	# Small table info pill bottom-right (RONDA / TRUCO / Bazas)
 	var br: Array = state.get("baza_results", [])
 	var b_dots: String = ""
 	for r in br:
@@ -1739,96 +1780,25 @@ func _show_table() -> void:
 			b_dots += "○ "
 	var tl_val: int = int(state.get("truco_level", 0))
 	var tl_txt: String = "VALE 4" if tl_val == 3 else ("RETRUCO" if tl_val == 2 else ("TRUCO" if tl_val == 1 else "RONDA %d" % (br.size() + 1)))
-	var info_pill: PanelContainer = _make_panel(Color(0.08, 0.045, 0.025, 0.88), Color(0.84, 0.66, 0.32, 0.84), 10, 4, 9)
-	info_pill.position = Vector2(14, 476)
-	info_pill.size = Vector2(142, 46)
-	_ui_root.add_child(info_pill)
+	var info_p: PanelContainer = _make_panel(Color(0.08, 0.05, 0.03, 0.88), Color(0.84, 0.66, 0.34, 0.82), 10, 4, 8)
+	info_p.position = Vector2(vw - 148.0, 724.0)
+	info_p.size = Vector2(132.0, 46.0)
+	_ui_root.add_child(info_p)
 	var ip_vb: VBoxContainer = VBoxContainer.new()
 	ip_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	ip_vb.add_theme_constant_override("separation", 1)
-	info_pill.add_child(ip_vb)
+	info_p.add_child(ip_vb)
 	var ip1: Label = Label.new()
 	ip1.text = tl_txt
 	ip1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ip1.add_theme_font_size_override("font_size", 13)
-	ip1.add_theme_color_override("font_color", Color(1.0, 0.86, 0.40) if tl_val > 0 else Color(0.92, 0.84, 0.68))
+	ip1.add_theme_font_size_override("font_size", 12)
+	ip1.add_theme_color_override("font_color", Color(1.0, 0.88, 0.44))
 	ip_vb.add_child(ip1)
 	var ip2: Label = Label.new()
 	ip2.text = ("Bazas: " + b_dots.strip_edges()) if not b_dots.is_empty() else "Sin bazas"
 	ip2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ip2.add_theme_font_size_override("font_size", 11)
-	ip2.add_theme_color_override("font_color", Color(0.88, 0.80, 0.64))
+	ip2.add_theme_font_size_override("font_size", 10)
+	ip2.add_theme_color_override("font_color", Color(0.88, 0.82, 0.70))
 	ip_vb.add_child(ip2)
-
-	# Layer 8: PLAYED BAZA CARDS (real CardView cross layout + throw-in animation from each seat!)
-	var bc_list: Array = state.get("baza_cards", [])
-	if bc_list.is_empty():
-		_anim_baza_keys.clear()
-	# Mesa 2v2 más compacta + historial visible de bazas anteriores
-	var hist_list: Array = state.get("baza_history", [])
-	if not hist_list.is_empty():
-		var hx0: float = 12.0
-		var hy0: float = 116.0
-		for h_i in range(hist_list.size()):
-			var row_lbl: Label = Label.new()
-			row_lbl.text = "B%d" % (h_i + 1)
-			row_lbl.position = Vector2(hx0, hy0 + h_i * 68.0 + 18.0)
-			row_lbl.add_theme_font_size_override("font_size", 12)
-			row_lbl.add_theme_color_override("font_color", Color(0.95, 0.85, 0.62, 0.92))
-			row_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_ui_root.add_child(row_lbl)
-			var b_entries: Array = hist_list[h_i]
-			for e_i in range(b_entries.size()):
-				var ent: Dictionary = b_entries[e_i]
-				var mcv: CardView = CardView.new()
-				mcv.setup(ent.get("card", {}), true)
-				mcv.set_table_shadow(false)
-				mcv.scale = Vector2(0.32, 0.32)
-				mcv.pivot_offset = Vector2(0, 0)
-				mcv.position = Vector2(hx0 + 24.0 + e_i * 34.0, hy0 + h_i * 68.0)
-				mcv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				var s_team: int = _team_of(int(ent.get("seat", 0)))
-				mcv.modulate = Color(0.86, 0.94, 1.0, 0.92) if s_team == my_team else Color(1.0, 0.86, 0.84, 0.92)
-				_ui_root.add_child(mcv)
-
-	var center_map: Dictionary = {
-		partner_s: Vector2(vw * 0.5, 548.0),
-		left_s: Vector2(vw * 0.5 - 118.0, 610.0),
-		right_s: Vector2(vw * 0.5 + 118.0, 610.0),
-		my_s: Vector2(vw * 0.5, 666.0),
-	}
-	var start_offset_map: Dictionary = {
-		partner_s: Vector2(0.0, -140.0),
-		left_s: Vector2(-190.0, -110.0),
-		right_s: Vector2(190.0, -110.0),
-		my_s: Vector2(0.0, 175.0),
-	}
-	var rot_map: Dictionary = {
-		partner_s: -0.05,
-		left_s: -0.10,
-		right_s: 0.10,
-		my_s: 0.04,
-	}
-	for item in bc_list:
-		var s: int = int(item["seat"])
-		var card_d: Dictionary = item["card"]
-		var ckey: String = "%d_%d_%s" % [int(state.get("baza_idx", 0)), s, str(card_d.get("s", "")) + str(card_d.get("n", ""))]
-		var target_center: Vector2 = center_map.get(s, Vector2(vw * 0.5, 600.0))
-		var target_pos: Vector2 = Vector2(target_center.x - 66.0, target_center.y - 98.0)
-		var target_rot: float = float(rot_map.get(s, 0.0))
-		var cv: CardView = _make_real_card(card_d, true, 0.66, true, false, false)
-		cv.rotation = target_rot
-		_ui_root.add_child(cv)
-		if not _anim_baza_keys.has(ckey):
-			_anim_baza_keys[ckey] = true
-			var off: Vector2 = start_offset_map.get(s, Vector2.ZERO)
-			cv.position = target_pos + off
-			cv.scale = Vector2(0.84, 0.84)
-			var ctw: Tween = cv.create_tween().set_parallel(true)
-			ctw.tween_property(cv, "position", target_pos, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			ctw.tween_property(cv, "scale", Vector2(0.66, 0.66), 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		else:
-			cv.position = target_pos
 
 	var lb: String = str(state.get("last_baza_msg", ""))
 	if not lb.is_empty():
@@ -2077,19 +2047,55 @@ func _process(delta: float) -> void:
 	var bpid: String = str(state["seats"][need_bot_seat]["pid"])
 	var hands: Array = state.get("hands", [])
 	var bhand: Array = hands[need_bot_seat] if need_bot_seat < hands.size() else []
+	var b_all: Array = bhand + _collect_seat_played_cards(need_bot_seat)
+	var b_env: int = TrucoRules.calc_envido(b_all)
+	var b_best: int = 0
+	var b_strong: int = 0
+	for c in bhand:
+		var pw_c: int = TrucoRules.truco_power(c)
+		b_best = maxi(b_best, pw_c)
+		if pw_c >= 9:
+			b_strong += 1
+
 	if mode_act == "resp":
 		var ptype: String = str(pend.get("type", ""))
 		if ptype == "envido":
-			var pts: int = TrucoRules.envido_points(bhand)
-			_host_handle_resp(bpid, "QUIERO" if pts >= 25 else "NOQUIERO")
+			if b_env >= 30 and _can_raise_envido("REAL"):
+				_host_handle_canto(bpid, "REAL")
+			elif b_env >= 25 or _bot_rng.randf() < 0.18:
+				_host_handle_resp(bpid, "QUIERO")
+			else:
+				_host_handle_resp(bpid, "NOQUIERO")
+		elif ptype == "flor":
+			if TrucoRules.has_flor(b_all) and TrucoRules.calc_flor(b_all) >= 26:
+				_host_handle_resp(bpid, "CONTRAFLOR")
+			else:
+				_host_handle_resp(bpid, "ACHICO")
 		elif ptype == "truco":
-			var best_pw: int = 0
-			for c in bhand:
-				best_pw = maxi(best_pw, TrucoRules.truco_power(c))
-			_host_handle_resp(bpid, "QUIERO" if best_pw >= 8 else "NOQUIERO")
+			var cur_want: int = int(pend.get("want_lvl", 1))
+			if b_strong >= 2 and cur_want == 1 and _bot_rng.randf() < 0.45:
+				_host_handle_canto(bpid, "RETRUCO")
+			elif b_best >= 9 or (b_best >= 7 and _bot_rng.randf() < 0.55):
+				_host_handle_resp(bpid, "QUIERO")
+			else:
+				_host_handle_resp(bpid, "NOQUIERO")
 		else:
 			_host_handle_resp(bpid, "NOQUIERO")
 	elif mode_act == "play" and bhand.size() > 0:
+		# Smart vocal cantos before playing a card!
+		var b_played_cnt: int = _collect_seat_played_cards(need_bot_seat).size()
+		var b_team: int = _team_of(need_bot_seat)
+		var tr_lvl: int = int(state.get("truco_level", 0))
+		var tr_owner: int = int(state.get("truco_owner_team", -1))
+		if b_played_cnt == 0 and bool(state.get("flor_enabled", true)) and not bool(state.get("flor_done", false)) and TrucoRules.has_flor(b_all):
+			_host_handle_canto(bpid, "FLOR")
+			return
+		if b_played_cnt == 0 and not bool(state.get("envido_done", false)) and tr_lvl == 0 and _is_pie(need_bot_seat) and b_env >= 26 and _bot_rng.randf() < 0.72:
+			_host_handle_canto(bpid, "REAL" if (b_env >= 31 and _bot_rng.randf() < 0.5) else "ENVIDO")
+			return
+		if (tr_lvl == 0 or tr_owner != b_team) and tr_lvl < 3 and ((b_best >= 12 and _bot_rng.randf() < 0.55) or (b_strong >= 2 and _bot_rng.randf() < 0.42)):
+			_host_handle_canto(bpid, "TRUCO" if tr_lvl == 0 else ("RETRUCO" if tr_lvl == 1 else "VALE4"))
+			return
 		var pick: int = 0
 		var best_val: int = 999
 		for idx in range(bhand.size()):
@@ -2097,7 +2103,7 @@ func _process(delta: float) -> void:
 			if pw < best_val:
 				best_val = pw
 				pick = idx
-		if _bot_rng.randf() < 0.45 and bhand.size() > 1:
+		if (b_strong >= 1 and _bot_rng.randf() < 0.58) and bhand.size() > 1:
 			var hi_idx: int = 0
 			var hi_pw: int = -1
 			for idx in range(bhand.size()):

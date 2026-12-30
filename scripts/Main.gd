@@ -3066,7 +3066,7 @@ func _render_dock() -> void:
 			))
 			return
 		if str(pending["type"]) == "envido":
-			var p_flor_ok: bool = not flor_done and p_played.is_empty() and r_played.is_empty() and TrucoRules.has_flor(p_hand)
+			var p_flor_ok: bool = (online_flor if mode == "online" else true) and not flor_done and p_played.is_empty() and TrucoRules.has_flor(p_hand)
 			if p_flor_ok:
 				dock.add_child(_make_wood_btn("¡FLOR!", Color(0.48, 0.41, 0.20, 0.96), _player_flor))
 			if _can_raise_envido("FALTA"):
@@ -3122,7 +3122,7 @@ func _render_dock() -> void:
 	if not my_turn:
 		return
 	var flor_allowed: bool = (online_flor if mode == "online" else true)
-	var p_flor: bool = flor_allowed and not flor_done and not envido_done and p_played.is_empty() and r_played.is_empty() and TrucoRules.has_flor(p_hand)
+	var p_flor: bool = flor_allowed and not flor_done and not envido_done and p_played.is_empty() and TrucoRules.has_flor(p_hand)
 	var can_env: bool = not envido_done and (not flor_allowed or (not flor_done and not TrucoRules.has_flor(p_hand))) and truco_level == 0 and p_played.is_empty()
 	var can_tru: bool = truco_level < 3 and (truco_owner == "" or truco_owner == "player")
 	if p_flor:
@@ -3402,15 +3402,15 @@ func _player_flor() -> void:
 	_drama("¡FLOR!", "voz_flor", false)
 	if mode == "online":
 		online_flor_waiting_by = "player"
-		OnlineClient.send_game({"type": "flor", "flor_val": TrucoRules.calc_flor(p_hand)})
+		OnlineClient.send_game({"type": "flor", "flor_val": TrucoRules.calc_flor(p_hand + p_played)})
 		busy = true
 		_render_dock()
 		_save_online_snapshot()
 		return
 	if TrucoRules.has_flor(r_hand):
 		var rv_f: Dictionary = _rival()
-		var pf: int = TrucoRules.calc_flor(p_hand)
-		var rf: int = TrucoRules.calc_flor(r_hand)
+		var pf: int = TrucoRules.calc_flor(p_hand + p_played)
+		var rf: int = TrucoRules.calc_flor(r_hand + r_played)
 		var rival_contra: bool = rf >= 30 or (rf >= 25 and randf() < float(rv_f["agg"]) + float(rv_f["bluff"]) * 0.45)
 		if rival_contra:
 			var w: String = "player" if pf > rf else ("rival" if rf > pf else ("player" if mano_is_player else "rival"))
@@ -3496,7 +3496,7 @@ func _rival_respond_envido(last_call: String) -> void:
 	var tgt: int = int(rv["target"])
 	var r_need: int = tgt - r_score
 	var falta_cost: int = _falta_envido_cost()
-	var re: int = TrucoRules.calc_envido(r_hand)
+	var re: int = TrucoRules.calc_envido(r_hand + r_played)
 	var bluff: float = float(rv["bluff"])
 	var style: String = str(rv["style"])
 	var susp: float = _player_suspicion()
@@ -3551,13 +3551,13 @@ func _resolve_contraflor(accept: bool) -> void:
 	envido_done = true
 	busy = false
 	if mode == "online":
-		OnlineClient.send_game({"type": "flor_resp", "contra": accept, "flor_val": TrucoRules.calc_flor(p_hand)})
+		OnlineClient.send_game({"type": "flor_resp", "contra": accept, "flor_val": TrucoRules.calc_flor(p_hand + p_played)})
 	if not accept:
 		_drama("ACHICO", "p_noquiero", false)
 		_add_points("rival", 3)
 	else:
-		var pf: int = TrucoRules.calc_flor(p_hand)
-		var rf: int = TrucoRules.calc_flor(r_hand)
+		var pf: int = TrucoRules.calc_flor(p_hand + p_played)
+		var rf: int = TrucoRules.calc_flor(r_hand + r_played)
 		var w: String = "player" if pf > rf else ("rival" if rf > pf else ("player" if mano_is_player else "rival"))
 		_show_envido_card(pf, rf, w, 6)
 		var tgt_cf: int = int(_rival()["target"])
@@ -3596,10 +3596,10 @@ func _resolve_envido(accepted: bool) -> void:
 	if not accepted:
 		_add_points(caller, maxi(1, envido_reject))
 	else:
-		var pe: int = TrucoRules.calc_envido(p_hand)
+		var pe: int = TrucoRules.calc_envido(p_hand + p_played)
 		if mode != "online" and bool(relics["cinta"]):
 			pe = mini(33, pe + 2)
-		var re: int = TrucoRules.calc_envido(r_hand)
+		var re: int = TrucoRules.calc_envido(r_hand + r_played)
 		var w: String = "player" if pe > re else ("rival" if re > pe else ("player" if mano_is_player else "rival"))
 		if w == "player" and caller == "player":
 			p_envido_wins += 1
@@ -3834,7 +3834,7 @@ func _rival_act() -> void:
 			pending = {"type": "contraflor", "by": "rival"}
 			_render_dock()
 			return
-		var r_flor_pts: int = TrucoRules.calc_flor(r_hand)
+		var r_flor_pts: int = TrucoRules.calc_flor(r_hand + r_played)
 		if r_score + 3 >= tgt:
 			_reveal_rival_cards("FLOR DEL RIVAL: %d" % r_flor_pts, 2.5)
 			busy = true
@@ -3850,7 +3850,7 @@ func _rival_act() -> void:
 			return
 
 	if not envido_done and truco_level == 0 and p_played.is_empty() and r_played.is_empty():
-		var re: int = TrucoRules.calc_envido(r_hand)
+		var re: int = TrucoRules.calc_envido(r_hand + r_played)
 		var call_chance: float = 0.78 if style == "envidero" else 0.58
 		if re >= 28 and randf() < call_chance:
 			envido_stack = ["ENVIDO"]
@@ -4676,8 +4676,8 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 			_add_points("player", r_pts)
 		else:
 			_drama("¡QUIERO!", "p_quiero", true)
-			var pe: int = TrucoRules.calc_envido(p_hand)
-			var re: int = TrucoRules.calc_envido(r_hand)
+			var pe: int = TrucoRules.calc_envido(p_hand + p_played)
+			var re: int = TrucoRules.calc_envido(r_hand + r_played)
 			var w: String = "player" if pe > re else ("rival" if re > pe else ("player" if mano_is_player else "rival"))
 			_show_envido_card(pe, re, w, a_pts)
 			var tgt_e: int = int(_rival()["target"])
@@ -4730,8 +4730,8 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 			_drama("ACHICO", "p_noquiero", true)
 			_add_points("player", 3)
 		else:
-			var pf: int = TrucoRules.calc_flor(p_hand)
-			var rf: int = TrucoRules.calc_flor(r_hand)
+			var pf: int = TrucoRules.calc_flor(p_hand + p_played)
+			var rf: int = TrucoRules.calc_flor(r_hand + r_played)
 			var w: String = "player" if pf > rf else ("rival" if rf > pf else ("player" if mano_is_player else "rival"))
 			_show_envido_card(pf, rf, w, 6)
 			_pending_end_reveal_txt = "FLOR DEL RIVAL: %d" % rf
