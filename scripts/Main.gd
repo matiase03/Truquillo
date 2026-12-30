@@ -1400,6 +1400,33 @@ func _load_rival_art() -> void:
 		var p_sm2: String = str(poses["idle"]).replace(".webp", "_shout_mid.webp")
 		if p_sm2 != str(poses["idle"]) and ResourceLoader.exists(p_sm2):
 			pose_textures["shout_mid"] = load(p_sm2)
+	# Sprite sheet 4x3 unificado (12 frames: idle, blink, talk_mid, shout, wink, angry, talk_open, brows, slam_windup, slam, laugh, mazo)
+	if poses.has("idle"):
+		var _base_fn: String = str(poses["idle"]).get_file().get_basename()
+		var _ss_candidates: Array = [_base_fn]
+		if _base_fn == "protagonista" or _base_fn == "protagonista_web":
+			_ss_candidates.append("matias")
+		elif _base_fn == "sabri_base":
+			_ss_candidates.append("sabri")
+		for _sc in _ss_candidates:
+			var _ss_path: String = "res://assets/spritesheets/%s_sheet.webp" % _sc
+			if ResourceLoader.exists(_ss_path):
+				var _ss_tex: Texture2D = load(_ss_path)
+				if _ss_tex != null:
+					var _fw: float = _ss_tex.get_width() / 4.0
+					var _fh: float = _ss_tex.get_height() / 3.0
+					var _ss_keys: Array = [
+						"idle", "blink", "talk_mid", "shout",
+						"wink", "angry", "shout_mid", "brows",
+						"slam_windup", "slam", "laugh", "mazo"
+					]
+					for _fi in range(_ss_keys.size()):
+						var _at := AtlasTexture.new()
+						_at.atlas = _ss_tex
+						_at.region = Rect2((_fi % 4) * _fw, int(_fi / 4) * _fh, _fw, _fh)
+						pose_textures[_ss_keys[_fi]] = _at
+					pose_textures["angry_mid"] = pose_textures["brows"]
+					break
 		var p_tm2: String = str(poses["idle"]).replace(".webp", "_talk_mid.webp")
 		if p_tm2 != str(poses["idle"]) and ResourceLoader.exists(p_tm2):
 			pose_textures["talk_mid"] = load(p_tm2)
@@ -2993,7 +3020,8 @@ func _drama(text: String, voice_key: String, speaker_is_rival: bool = false, pla
 			if v_cid != "sabri":
 				AudioManager.play_voice(voice_key, -1.0 if speaker_is_rival else 1.0, not speaker_is_rival)
 	if is_r:
-		_set_rival_pose("shout", 1.18, voice_key)
+		var _is_slam_call: bool = voice_key in ["p_truco", "voz_truco", "voz_retruco", "voz_vale4", "voz_flor"] and pose_textures.has("slam")
+		_set_rival_pose("slam" if _is_slam_call else "shout", 1.25, voice_key)
 		_rival_lean_in()
 		var reply_txt: String = text
 		if mode == "online" or mode == "practice":
