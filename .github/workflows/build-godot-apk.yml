@@ -104,7 +104,10 @@ jobs:
             if [ -f "$SRC_ZIP" ] && [ ! -f "android/build/build.gradle" ]; then
               mkdir -p android/build
               unzip -qo "$SRC_ZIP" -d android/build
+              touch android/build/.gdignore
+              chmod +x android/build/gradlew || true
             fi
+            echo "${GODOT_VERSION}.stable" > android/.build_version
             set_opt() {
               k="$1"
               v="$2"
