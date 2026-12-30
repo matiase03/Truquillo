@@ -1328,16 +1328,17 @@ func _load_rival_art() -> void:
 		var path: String = str(poses[k])
 		if ResourceLoader.exists(path):
 			pose_textures[k] = load(path)
-	# Auto-load WebP transition frames for any character that has them
-	if poses.has("angry") and not pose_textures.has("angry_mid"):
+	# Postas de terror: solo cargamos su idle + blink nuevo para evitar mezclar poses viejas del repo
+	var _is_posta: bool = poses.has("idle") and str(poses["idle"]).contains("posta_")
+	if not _is_posta and poses.has("angry") and not pose_textures.has("angry_mid"):
 		var p_am: String = str(poses["angry"]).replace("_angry.webp", "_angry_mid.webp")
 		if p_am != str(poses["angry"]) and ResourceLoader.exists(p_am):
 			pose_textures["angry_mid"] = load(p_am)
-	if poses.has("shout") and not pose_textures.has("shout_mid"):
+	if not _is_posta and poses.has("shout") and not pose_textures.has("shout_mid"):
 		var p_sm: String = str(poses["shout"]).replace("_shout.webp", "_shout_mid.webp")
 		if p_sm != str(poses["shout"]) and ResourceLoader.exists(p_sm):
 			pose_textures["shout_mid"] = load(p_sm)
-	if poses.has("slam") and not pose_textures.has("slam_windup"):
+	if not _is_posta and poses.has("slam") and not pose_textures.has("slam_windup"):
 		var p_sw: String = str(poses["slam"]).replace("_slam.webp", "_slam_windup.webp")
 		if p_sw != str(poses["slam"]) and ResourceLoader.exists(p_sw):
 			pose_textures["slam_windup"] = load(p_sw)
@@ -1345,28 +1346,29 @@ func _load_rival_art() -> void:
 		var p_bl: String = str(poses["idle"]).replace(".webp", "_blink.webp")
 		if p_bl != str(poses["idle"]) and ResourceLoader.exists(p_bl):
 			pose_textures["blink"] = load(p_bl)
-	if poses.has("idle"):
+	if not _is_posta and poses.has("idle"):
 		for _eb in ["angry_mid_blink", "angry_blink"]:
 			if not pose_textures.has(_eb):
 				var _p_eb: String = str(poses["idle"]).replace(".webp", "_" + _eb + ".webp")
 				if _p_eb != str(poses["idle"]) and ResourceLoader.exists(_p_eb):
 					pose_textures[_eb] = load(_p_eb)
-	if poses.has("idle"):
+	if not _is_posta and poses.has("idle"):
 		var p_sm2: String = str(poses["idle"]).replace(".webp", "_shout_mid.webp")
 		if p_sm2 != str(poses["idle"]) and ResourceLoader.exists(p_sm2):
 			pose_textures["shout_mid"] = load(p_sm2)
 		var p_tm2: String = str(poses["idle"]).replace(".webp", "_talk_mid.webp")
 		if p_tm2 != str(poses["idle"]) and ResourceLoader.exists(p_tm2):
 			pose_textures["talk_mid"] = load(p_tm2)
-	if poses.has("idle"):
+	if not _is_posta and poses.has("idle"):
 		var p_sh: String = str(poses["idle"]).replace(".webp", "_shout.webp")
 		if p_sh != str(poses["idle"]) and ResourceLoader.exists(p_sh):
 			pose_textures["shout"] = load(p_sh)
-	for act in ["play", "angry", "wink"]:
-		if poses.has("idle") and not pose_textures.has(act):
-			var p_ac: String = str(poses["idle"]).replace(".webp", "_" + act + ".webp")
-			if p_ac != str(poses["idle"]) and ResourceLoader.exists(p_ac):
-				pose_textures[act] = load(p_ac)
+	if not _is_posta:
+		for act in ["play", "angry", "wink"]:
+			if poses.has("idle") and not pose_textures.has(act):
+				var p_ac: String = str(poses["idle"]).replace(".webp", "_" + act + ".webp")
+				if p_ac != str(poses["idle"]) and ResourceLoader.exists(p_ac):
+					pose_textures[act] = load(p_ac)
 	var bg_path: String = str(rv.get("bg", ""))
 	if bg_path != "" and ResourceLoader.exists(bg_path):
 		bg_tex.texture = load(bg_path)

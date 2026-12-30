@@ -78,7 +78,7 @@ func _build_visuals() -> void:
 	glow_border.mouse_filter = MOUSE_FILTER_IGNORE
 	var gst := StyleBoxFlat.new()
 	gst.bg_color = Color(0, 0, 0, 0)
-	gst.border_color = Color(0.95, 0.72, 0.28, 0.78)
+	gst.border_color = Color(0.84, 0.66, 0.34, 0.82)
 	gst.set_border_width_all(3)
 	gst.set_corner_radius_all(10)
 	glow_border.add_theme_stylebox_override("panel", gst)
@@ -89,7 +89,7 @@ func _build_visuals() -> void:
 	back_frame.set_anchors_preset(PRESET_FULL_RECT)
 	back_frame.mouse_filter = MOUSE_FILTER_IGNORE
 	var bf_style := StyleBoxFlat.new()
-	bf_style.bg_color = Color(0.09, 0.04, 0.02, 1.0)
+	bf_style.bg_color = Color(0.05, 0.06, 0.08, 1.0)
 	bf_style.border_color = Color(0.05, 0.02, 0.01, 1.0)
 	bf_style.set_border_width_all(3)
 	bf_style.set_corner_radius_all(8)
@@ -150,7 +150,7 @@ func _build_visuals() -> void:
 	frame.mouse_filter = MOUSE_FILTER_IGNORE
 	var fst := StyleBoxFlat.new()
 	fst.bg_color = Color(0, 0, 0, 0)
-	fst.border_color = Color(0.08, 0.04, 0.02, 1.0)
+	fst.border_color = Color(0.05, 0.06, 0.08, 1.0)
 	fst.set_border_width_all(4)
 	fst.set_corner_radius_all(8)
 	frame.add_theme_stylebox_override("panel", fst)
@@ -164,7 +164,7 @@ func _build_visuals() -> void:
 		var seg_w := (total_w - gap * (segs - 1)) / segs
 		for i in range(segs):
 			var bar := ColorRect.new()
-			bar.color = Color(0.11, 0.05, 0.02, 0.95)
+			bar.color = Color(0.07, 0.06, 0.08, 0.95)
 			bar.position = Vector2(12.0 + i * (seg_w + gap), edge_y)
 			bar.size = Vector2(seg_w, 3.0)
 			bar.mouse_filter = MOUSE_FILTER_IGNORE
@@ -174,14 +174,16 @@ func _build_visuals() -> void:
 	var tl_bg := ColorRect.new()
 	tl_bg.position = Vector2(8, 12)
 	tl_bg.size = Vector2(30, 28)
-	tl_bg.color = Color(0.90, 0.81, 0.63, 0.82)
+	tl_bg.color = Color(0.0, 0.0, 0.0, 0.0)
 	tl_bg.mouse_filter = MOUSE_FILTER_IGNORE
 	front.add_child(tl_bg)
 
 	var tl := Label.new()
 	tl.text = str(n)
 	tl.position = Vector2(11, 10)
-	tl.add_theme_color_override("font_color", Color(0.09, 0.04, 0.02))
+	tl.add_theme_color_override("font_color", Color(0.06, 0.05, 0.06))
+	tl.add_theme_color_override("font_outline_color", Color(0.92, 0.89, 0.82, 0.92))
+	tl.add_theme_constant_override("outline_size", 5)
 	tl.add_theme_font_size_override("font_size", 24)
 	tl.mouse_filter = MOUSE_FILTER_IGNORE
 	front.add_child(tl)
@@ -189,14 +191,16 @@ func _build_visuals() -> void:
 	var br_bg := ColorRect.new()
 	br_bg.position = Vector2(size.x - 38, size.y - 40)
 	br_bg.size = Vector2(30, 28)
-	br_bg.color = Color(0.90, 0.81, 0.63, 0.82)
+	br_bg.color = Color(0.0, 0.0, 0.0, 0.0)
 	br_bg.mouse_filter = MOUSE_FILTER_IGNORE
 	front.add_child(br_bg)
 
 	var br := Label.new()
 	br.text = str(n)
 	br.position = Vector2(size.x - 36, size.y - 42)
-	br.add_theme_color_override("font_color", Color(0.09, 0.04, 0.02))
+	br.add_theme_color_override("font_color", Color(0.06, 0.05, 0.06))
+	br.add_theme_color_override("font_outline_color", Color(0.92, 0.89, 0.82, 0.92))
+	br.add_theme_constant_override("outline_size", 5)
 	br.add_theme_font_size_override("font_size", 24)
 	br.mouse_filter = MOUSE_FILTER_IGNORE
 	front.add_child(br)
@@ -207,7 +211,7 @@ func _build_visuals() -> void:
 		var badge_bg := ColorRect.new()
 		badge_bg.position = Vector2(8, 42)
 		badge_bg.size = Vector2(36, 36)
-		badge_bg.color = Color(0.92, 0.83, 0.65, 0.88)
+		badge_bg.color = Color(0.0, 0.0, 0.0, 0.0)
 		badge_bg.mouse_filter = MOUSE_FILTER_IGNORE
 		front.add_child(badge_bg)
 		var badge := TextureRect.new()
