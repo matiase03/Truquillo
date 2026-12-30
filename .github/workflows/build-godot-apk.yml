@@ -13,15 +13,67 @@ env:
   EXPORT_NAME: truco-sin-patron
 
 jobs:
+  build-voice-plugin:
+    name: Compilar plugin de voz TrucoVoice (.aar)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar si existe codigo del plugin
+        id: check
+        run: |
+          if [ -d "android_plugin_src/TrucoVoice" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configurar Java 17
+        if: steps.check.outputs.exists == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Gradle 8.4
+        if: steps.check.outputs.exists == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.4'
+
+      - name: Compilar TrucoVoice-release.aar
+        if: steps.check.outputs.exists == 'true'
+        working-directory: android_plugin_src
+        run: |
+          gradle :TrucoVoice:assembleRelease --no-daemon
+          ls -lh TrucoVoice/build/outputs/aar/
+
+      - name: Guardar artefacto TrucoVoice-release.aar
+        if: steps.check.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: TrucoVoice-AAR
+          path: android_plugin_src/TrucoVoice/build/outputs/aar/TrucoVoice-release.aar
+          retention-days: 7
+
   export-android:
     name: Exportar APK Android (Godot 4)
     runs-on: ubuntu-latest
+    needs: build-voice-plugin
     container:
       image: barichello/godot-ci:4.3
 
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
+
+      - name: Descargar TrucoVoice-release.aar compilado
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: TrucoVoice-AAR
+          path: android/plugins
 
       - name: Configurar templates, Java SDK, Android SDK y firma persistente
         env:
@@ -43,6 +95,34 @@ jobs:
           ANDROID_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/lib/android-sdk}}"
           if [ ! -d "$ANDROID_PATH" ]; then
             ANDROID_PATH="/opt/android-sdk"
+          fi
+
+          # Instalar Android Build Template si usamos TrucoVoice (requiere Gradle Build)
+          if [ -f "android/plugins/TrucoVoice-release.aar" ] && [ -f "android/plugins/TrucoVoice.gdap" ]; then
+            echo "TrucoVoice-release.aar detectado! Activando Gradle Build + permisos de microfono..."
+            SRC_ZIP="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_source.zip"
+            if [ -f "$SRC_ZIP" ] && [ ! -f "android/build/build.gradle" ]; then
+              mkdir -p android/build
+              unzip -qo "$SRC_ZIP" -d android/build
+            fi
+            python3 - << 'PY'
+          p = "export_presets.cfg"
+          with open(p, "r", encoding="utf-8") as f:
+              txt = f.read()
+          def set_opt(t, key, val):
+              import re
+              pat = re.compile(r'^' + re.escape(key) + r'=.*$', re.M)
+              if pat.search(t):
+                  return pat.sub(f"{key}={val}", t, count=1)
+              return t.rstrip() + f"\n{key}={val}\n"
+          txt = set_opt(txt, "gradle_build/use_gradle_build", "true")
+          txt = set_opt(txt, "plugins/TrucoVoice", "true")
+          txt = set_opt(txt, "permissions/record_audio", "true")
+          txt = set_opt(txt, "permissions/modify_audio_settings", "true")
+          txt = set_opt(txt, "permissions/internet", "true")
+          with open(p, "w", encoding="utf-8") as f:
+              f.write(txt)
+          PY
           fi
 
           # Auto-bump version/code y AppVersion.gd para que el aviso de actualización coincida con la build

@@ -1,0 +1,26 @@
+CHAT DE VOZ EN VIVO APK <-> PWA (TrucoVoice - WebView WebRTC invisible)
+======================================================================
+
+Cómo quedó armado:
+- `scripts/VoiceChat.gd` ahora usa EL MISMO motor WebRTC (con cancelación de eco
+  y supresión de ruido real) en:
+  * Web/PWA (vía JavaScriptBridge)
+  * Android APK (vía plugin nativo `TrucoVoice`, con un WebView invisible 1x1 px)
+- No hace falta cuenta externa, ni Jitsi, ni LiveKit, ni abrir otra app.
+
+Qué falta hacer UNA sola vez para que la APK incluya el plugin:
+1. Compilar `TrucoVoice-release.aar` desde `android_plugin_src/` (o en GitHub Actions):
+   - Dentro de `android_plugin_src/`:
+     `gradle :TrucoVoice:assembleRelease`
+   - Copiar `TrucoVoice/build/outputs/aar/TrucoVoice-release.aar` a:
+     `android/plugins/TrucoVoice-release.aar`
+   (al lado de `android/plugins/TrucoVoice.gdap` que ya está incluido).
+2. En `export_presets.cfg` (o en Godot -> Exportar -> Android):
+   - Activar `Use Gradle Build` (`gradle_build/use_gradle_build=true`)
+   - Activar plugin `TrucoVoice` (`plugins/TrucoVoice=true`)
+   - Activar permisos:
+     * `permissions/record_audio=true`
+     * `permissions/modify_audio_settings=true`
+     * `permissions/internet=true`
+3. Exportar la APK normalmente. Al tocar `MIC OFF` por primera vez en la partida
+   1v1 o 2v2/3v3, te pide el permiso de micrófono y ya hablás directo con la PWA.

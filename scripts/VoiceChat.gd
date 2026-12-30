@@ -5,84 +5,28 @@ signal mic_changed(enabled: bool)
 signal status_changed(text: String)
 
 var is_web: bool = false
+var is_android: bool = false
 var mic_enabled: bool = false
 var active_room: String = ""
 var _my_pid: String = ""
 var _js_ready: bool = false
 var _poll_timer: float = 0.0
+var _android_plugin: Object = null
 
 func _ready() -> void:
 	is_web = OS.has_feature("web")
+	is_android = OS.has_feature("android")
+	if is_android and Engine.has_singleton("TrucoVoice"):
+		_android_plugin = Engine.get_singleton("TrucoVoice")
+		if _android_plugin.has_signal("rtc_signal"):
+			_android_plugin.connect("rtc_signal", Callable(self, "_on_android_rtc_signal"))
+		if _android_plugin.has_signal("mic_state"):
+			_android_plugin.connect("mic_state", Callable(self, "_on_android_mic_state"))
+		if _android_plugin.has_signal("status_msg"):
+			_android_plugin.connect("status_msg", Callable(self, "_on_android_status"))
 
-func start_session(room_code: String, my_pid: String) -> void:
-	active_room = room_code
-	_my_pid = my_pid
-	mic_enabled = false
-	if is_web:
-		_ensure_js_bridge()
-		status_changed.emit("Voz lista (apagada)")
-	else:
-		status_changed.emit("Voz P2P (Web/PWA)")
-
-func stop_session() -> void:
-	if is_web and _js_ready:
-		JavaScriptBridge.eval("window.__trucoVoice && window.__trucoVoice.stop();")
-	mic_enabled = false
-	active_room = ""
-	mic_changed.emit(false)
-
-func toggle_mic() -> bool:
-	if not is_web:
-		mic_enabled = false
-		status_changed.emit("El chat de voz funciona en la versión Web/PWA.")
-		mic_changed.emit(false)
-		return false
-	_ensure_js_bridge()
-	if not mic_enabled:
-		var ok = JavaScriptBridge.eval("window.__trucoVoice ? window.__trucoVoice.enable('%s') : false;" % _my_pid.replace("'", ""))
-		mic_enabled = bool(ok) if ok != null else true
-		status_changed.emit("Micrófono encendido" if mic_enabled else "No se pudo abrir el micrófono")
-	else:
-		JavaScriptBridge.eval("window.__trucoVoice && window.__trucoVoice.mute();")
-		mic_enabled = false
-		status_changed.emit("Micrófono silenciado")
-	mic_changed.emit(mic_enabled)
-	return mic_enabled
-
-func handle_signal(msg: Dictionary) -> void:
-	if not is_web or not _js_ready:
-		return
-	var t: String = str(msg.get("type", ""))
-	if not t.begins_with("rtc_"):
-		return
-	var sender: String = str(msg.get("sender", ""))
-	if sender == "" or sender == _my_pid:
-		return
-	var to_pid: String = str(msg.get("to", ""))
-	if to_pid != "" and to_pid != _my_pid:
-		return
-	var safe_json: String = JSON.stringify(msg).replace("\\", "\\\\").replace("'", "\\'")
-	JavaScriptBridge.eval("window.__trucoVoice && window.__trucoVoice.onSignal(JSON.parse('%s'));" % safe_json)
-
-func _process(delta: float) -> void:
-	if not is_web or not _js_ready or active_room == "":
-		return
-	_poll_timer += delta
-	if _poll_timer < 0.08:
-		return
-	_poll_timer = 0.0
-	var out = JavaScriptBridge.eval("window.__trucoVoice ? window.__trucoVoice.drainOutbox() : '';")
-	if out is String and out != "" and out != "[]":
-		var parsed: Variant = JSON.parse_string(out)
-		if parsed is Array:
-			for pkt in parsed:
-				if pkt is Dictionary:
-					OnlineClient.send_game(pkt)
-
-func _ensure_js_bridge() -> void:
-	if not is_web or _js_ready:
-		return
-	var js_code := """
+func _get_bridge_js() -> String:
+	return """
 (function() {
   if (window.__trucoVoice) return;
   const ICE = { iceServers: [
@@ -98,7 +42,11 @@ func _ensure_js_bridge() -> void:
     enabled: false,
     _push(obj) {
       obj.sender = V.pid;
-      V.outbox.push(obj);
+      if (window.GodotVoice && window.GodotVoice.emitSignal) {
+        window.GodotVoice.emitSignal(JSON.stringify(obj));
+      } else {
+        V.outbox.push(obj);
+      }
     },
     drainOutbox() {
       if (V.outbox.length === 0) return '';
@@ -110,7 +58,10 @@ func _ensure_js_bridge() -> void:
       V.pid = myPid;
       try {
         if (!V.stream) {
-          V.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false });
+          V.stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: false
+          });
         }
         V.stream.getAudioTracks().forEach(t => t.enabled = true);
         V.enabled = true;
@@ -124,16 +75,28 @@ func _ensure_js_bridge() -> void:
           }
         }
         V._push({ type: 'rtc_join' });
+        if (window.GodotVoice && window.GodotVoice.onMicState) {
+          window.GodotVoice.onMicState(true);
+        }
         return true;
       } catch (e) {
         console.warn('TrucoVoice mic error:', e);
         V.enabled = false;
+        if (window.GodotVoice && window.GodotVoice.onMicState) {
+          window.GodotVoice.onMicState(false);
+        }
+        if (window.GodotVoice && window.GodotVoice.onStatus) {
+          window.GodotVoice.onStatus('Sin permiso de micro');
+        }
         return false;
       }
     },
     mute() {
       V.enabled = false;
       if (V.stream) V.stream.getAudioTracks().forEach(t => t.enabled = false);
+      if (window.GodotVoice && window.GodotVoice.onMicState) {
+        window.GodotVoice.onMicState(false);
+      }
     },
     stop() {
       V.mute();
@@ -199,5 +162,103 @@ func _ensure_js_bridge() -> void:
   window.__trucoVoice = V;
 })();
 """
-	JavaScriptBridge.eval(js_code)
+
+func start_session(room_code: String, my_pid: String) -> void:
+	active_room = room_code
+	_my_pid = my_pid
+	mic_enabled = false
+	if is_web:
+		_ensure_js_bridge()
+		status_changed.emit("Voz lista (apagada)")
+	elif _android_plugin != null:
+		_android_plugin.call("startSession", my_pid, _get_bridge_js())
+		status_changed.emit("Voz lista (apagada)")
+	else:
+		status_changed.emit("Falta plugin TrucoVoice en APK")
+
+func stop_session() -> void:
+	if is_web and _js_ready:
+		JavaScriptBridge.eval("window.__trucoVoice && window.__trucoVoice.stop();")
+	elif _android_plugin != null:
+		_android_plugin.call("stopSession")
+	mic_enabled = false
+	active_room = ""
+	mic_changed.emit(false)
+
+func toggle_mic() -> bool:
+	if is_web:
+		_ensure_js_bridge()
+		if not mic_enabled:
+			var ok = JavaScriptBridge.eval("window.__trucoVoice ? window.__trucoVoice.enable('%s') : false;" % _my_pid.replace("'", ""))
+			mic_enabled = bool(ok) if ok != null else true
+			status_changed.emit("Micrófono encendido" if mic_enabled else "No se pudo abrir el micrófono")
+		else:
+			JavaScriptBridge.eval("window.__trucoVoice && window.__trucoVoice.mute();")
+			mic_enabled = false
+			status_changed.emit("Micrófono silenciado")
+		mic_changed.emit(mic_enabled)
+		return mic_enabled
+	elif _android_plugin != null:
+		if not mic_enabled:
+			_android_plugin.call("enableMic", _my_pid)
+			status_changed.emit("Activando micrófono...")
+		else:
+			_android_plugin.call("muteMic")
+			mic_enabled = false
+			mic_changed.emit(false)
+			status_changed.emit("Micrófono silenciado")
+		return mic_enabled
+	else:
+		mic_enabled = false
+		status_changed.emit("Falta plugin TrucoVoice en APK")
+		mic_changed.emit(false)
+		return false
+
+func handle_signal(msg: Dictionary) -> void:
+	var t: String = str(msg.get("type", ""))
+	if not t.begins_with("rtc_"):
+		return
+	var sender: String = str(msg.get("sender", ""))
+	if sender == "" or sender == _my_pid:
+		return
+	var to_pid: String = str(msg.get("to", ""))
+	if to_pid != "" and to_pid != _my_pid:
+		return
+	if is_web and _js_ready:
+		var safe_json: String = JSON.stringify(msg).replace("\\", "\\\\").replace("'", "\\'")
+		JavaScriptBridge.eval("window.__trucoVoice && window.__trucoVoice.onSignal(JSON.parse('%s'));" % safe_json)
+	elif _android_plugin != null:
+		_android_plugin.call("onSignal", JSON.stringify(msg))
+
+func _on_android_rtc_signal(json_str: String) -> void:
+	var parsed: Variant = JSON.parse_string(json_str)
+	if parsed is Dictionary:
+		OnlineClient.send_game(parsed)
+
+func _on_android_mic_state(enabled: bool) -> void:
+	mic_enabled = enabled
+	mic_changed.emit(enabled)
+
+func _on_android_status(text: String) -> void:
+	status_changed.emit(text)
+
+func _process(delta: float) -> void:
+	if not is_web or not _js_ready or active_room == "":
+		return
+	_poll_timer += delta
+	if _poll_timer < 0.08:
+		return
+	_poll_timer = 0.0
+	var out = JavaScriptBridge.eval("window.__trucoVoice ? window.__trucoVoice.drainOutbox() : '';")
+	if out is String and out != "" and out != "[]":
+		var parsed: Variant = JSON.parse_string(out)
+		if parsed is Array:
+			for pkt in parsed:
+				if pkt is Dictionary:
+					OnlineClient.send_game(pkt)
+
+func _ensure_js_bridge() -> void:
+	if not is_web or _js_ready:
+		return
+	JavaScriptBridge.eval(_get_bridge_js())
 	_js_ready = true

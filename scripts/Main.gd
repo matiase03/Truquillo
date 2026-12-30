@@ -1266,6 +1266,12 @@ func _build_ui() -> void:
 	mb_sb.set_border_width_all(1)
 	mb_sb.set_corner_radius_all(8)
 	online_mic_btn.add_theme_stylebox_override("normal", mb_sb)
+	if _voice_chat_1v1 != null and _voice_chat_1v1.has_signal("mic_changed"):
+		_voice_chat_1v1.mic_changed.connect(func(on: bool):
+			if online_mic_btn != null:
+				online_mic_btn.text = "MIC ON" if on else "MIC OFF"
+				mb_sb.bg_color = Color(0.14, 0.46, 0.24, 0.92) if on else Color(0.18, 0.16, 0.15, 0.88)
+		)
 	online_mic_btn.pressed.connect(func():
 		if _voice_chat_1v1 != null:
 			var on: bool = _voice_chat_1v1.toggle_mic()
@@ -3037,8 +3043,11 @@ func _sync_hud() -> void:
 		if int(relics["mate_charges"]) > 0:
 			tags.append("Mate (+2 fósforos)")
 		relic_lbl.text = " · ".join(tags)
+	var show_onl: bool = (mode == "online" and not overlay.visible)
 	if online_exit_btn != null:
-		online_exit_btn.visible = (mode == "online" and not overlay.visible)
+		online_exit_btn.visible = show_onl
+	if online_mic_btn != null:
+		online_mic_btn.visible = show_onl
 
 func _can_raise_envido(call: String) -> bool:
 	if envido_stack.has("FALTA"):
@@ -3553,7 +3562,10 @@ func _resolve_contraflor(accept: bool) -> void:
 	if mode == "online":
 		OnlineClient.send_game({"type": "flor_resp", "contra": accept, "flor_val": TrucoRules.calc_flor(p_hand + p_played)})
 	if not accept:
-		_drama("ACHICO", "p_noquiero", false)
+		if _player_voice_char_id() == "matias":
+			_drama("¡En tu culo hay olor!", "flor_achico", false)
+		else:
+			_drama("ACHICO", "p_noquiero", false)
 		_add_points("rival", 3)
 	else:
 		var pf: int = TrucoRules.calc_flor(p_hand + p_played)
@@ -3834,6 +3846,12 @@ func _rival_act() -> void:
 			pending = {"type": "contraflor", "by": "rival"}
 			_render_dock()
 			return
+		if _player_voice_char_id() == "matias":
+			get_tree().create_timer(1.15).timeout.connect(func():
+				if not hand_over:
+					AudioManager.play_char_voice("matias", "flor_achico", false)
+					_show_dialogue("¡En tu culo hay olor!", 2.2)
+			)
 		var r_flor_pts: int = TrucoRules.calc_flor(r_hand + r_played)
 		if r_score + 3 >= tgt:
 			_reveal_rival_cards("FLOR DEL RIVAL: %d" % r_flor_pts, 2.5)
@@ -4540,6 +4558,8 @@ func _on_online_peer_ready(msg: Dictionary) -> void:
 
 func _start_online_hand_with_cards(my_cards: Array, opp_cards: Array, i_am_mano: bool) -> void:
 	online_waiting_next_hand = false
+	if _voice_chat_1v1 != null and OnlineClient.room_code != "" and _voice_chat_1v1.active_room != OnlineClient.room_code:
+		_voice_chat_1v1.start_session(OnlineClient.room_code, OnlineClient.player_id)
 	_deal_stuck_timer = 0.0
 	dealing = true
 	hand_reset_id += 1
@@ -4713,6 +4733,12 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 		else:
 			online_flor_waiting_by = ""
 			busy = false
+			if _player_voice_char_id() == "matias":
+				get_tree().create_timer(1.15).timeout.connect(func():
+					if not hand_over:
+						AudioManager.play_char_voice("matias", "flor_achico", false)
+						_show_dialogue("¡En tu culo hay olor!", 2.2)
+				)
 			OnlineClient.send_game({"type": "flor_resp", "contra": false})
 			_add_points("rival", 3)
 			if not hand_over:
@@ -4727,7 +4753,10 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 		envido_done = true
 		busy = false
 		if not contra:
-			_drama("ACHICO", "p_noquiero", true)
+			if _rival_voice_char_id() == "matias":
+				_drama("¡En tu culo hay olor!", "flor_achico", true)
+			else:
+				_drama("ACHICO", "p_noquiero", true)
 			_add_points("player", 3)
 		else:
 			var pf: int = TrucoRules.calc_flor(p_hand + p_played)

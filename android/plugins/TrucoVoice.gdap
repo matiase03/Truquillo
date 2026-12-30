@@ -1,0 +1,11 @@
+[config]
+
+name="TrucoVoice"
+binary_type="local"
+binary="TrucoVoice-release.aar"
+
+[dependencies]
+
+local=[]
+remote=[]
+custom_maven_repos=[]
