@@ -1328,8 +1328,15 @@ func _load_rival_art() -> void:
 		var path: String = str(poses[k])
 		if ResourceLoader.exists(path):
 			pose_textures[k] = load(path)
-	# Postas de terror: solo cargamos su idle + blink nuevo para evitar mezclar poses viejas del repo
+	# Postas de terror: solo cargamos su idle + blink + talk_mid nuevos (evita mezclar poses viejas del repo)
 	var _is_posta: bool = poses.has("idle") and str(poses["idle"]).contains("posta_")
+	if _is_posta:
+		var _ptm: String = str(poses["idle"]).replace(".webp", "_talk_mid.webp")
+		if _ptm != str(poses["idle"]) and ResourceLoader.exists(_ptm):
+			var _tm_tex = load(_ptm)
+			pose_textures["talk_mid"] = _tm_tex
+			pose_textures["shout_mid"] = _tm_tex
+			pose_textures["shout"] = _tm_tex
 	if not _is_posta and poses.has("angry") and not pose_textures.has("angry_mid"):
 		var p_am: String = str(poses["angry"]).replace("_angry.webp", "_angry_mid.webp")
 		if p_am != str(poses["angry"]) and ResourceLoader.exists(p_am):
