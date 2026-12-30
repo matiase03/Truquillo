@@ -35,12 +35,16 @@ static func card_percentile(card: Dictionary, unseen: Array, rules: Node) -> flo
 			tie += 1
 	return (float(beat) + float(tie) * 0.5) / float(unseen.size())
 
-static func envido_win_prob(my_envido: int, my_hand: Array, unseen: Array, i_am_mano: bool, rules: Node, trials: int = 120) -> float:
+static func envido_win_prob(my_envido: int, my_hand: Array, unseen: Array, i_am_mano: bool, rules: Node, trials: int = 120, min_opp_envido: int = 0) -> float:
 	if unseen.size() < 3:
 		return 0.5
 	var wins: float = 0.0
+	var counted: int = 0
 	var n: int = unseen.size()
-	for _t in range(trials):
+	var max_iters: int = trials * 6
+	var it: int = 0
+	while counted < trials and it < max_iters:
+		it += 1
 		var a: int = randi() % n
 		var b: int = randi() % (n - 1)
 		if b >= a:
@@ -54,11 +58,17 @@ static func envido_win_prob(my_envido: int, my_hand: Array, unseen: Array, i_am_
 			c += 1
 		var opp: Array = [unseen[a], unseen[b], unseen[c]]
 		var oe: int = rules.calc_envido(opp)
+		# Filtro de rango real: si el rival cantó envido/real/falta, no suele tener basura
+		if min_opp_envido > 0 and oe < min_opp_envido:
+			continue
+		counted += 1
 		if my_envido > oe:
 			wins += 1.0
 		elif my_envido == oe and i_am_mano:
 			wins += 1.0
-	return wins / float(trials)
+	if counted == 0:
+		return envido_win_prob(my_envido, my_hand, unseen, i_am_mano, rules, trials, 0)
+	return wins / float(counted)
 
 static func pick_card(r_hand: Array, p_played: Array, r_played: Array, baza_results: Array, cards_seen: Array, rv: Dictionary, rules: Node) -> int:
 	if r_hand.size() <= 1:
@@ -280,17 +290,36 @@ static func envido_ev_decision(
 	p_fold_rate: float,
 	rules: Node
 ) -> String:
-	var win_p: float = envido_win_prob(re, r_hand, unseen, i_am_mano, rules, 240)
-	# Ajuste por lectura del rival (si miente mucho, nuestra probabilidad real sube)
-	var adj_p: float = clampf(win_p + susp * 0.14, 0.02, 0.98)
+	# Regla dura de Truco real: sin tanto (< 20, o sea 0-7) NO se paga jamás un envido,
+	# salvo que rechazar pierda el partido de inmediato (p_need <= envido_reject).
+	if re < 20 and p_need > maxi(1, envido_reject):
+		return "FOLD"
+
+	# Estimar rango mínimo del rival según cuánto apostó (nadie suele cantar Real con 7)
+	var min_opp: int = 0
+	if envido_accept >= 6 or envido_reject >= 4:
+		min_opp = 26
+	elif envido_accept >= 4 or envido_reject >= 2:
+		min_opp = 23
+	elif envido_accept >= 2:
+		min_opp = 18
+
+	var win_p: float = envido_win_prob(re, r_hand, unseen, i_am_mano, rules, 240, min_opp)
+	# Solo la sospecha de bluff influye si tenemos una mano jugable (>= 23)
+	var susp_bonus: float = (susp * 0.10) if re >= 23 else 0.0
+	var adj_p: float = clampf(win_p + susp_bonus, 0.01, 0.98)
+
+	# Regla práctica realista: con 20-23 solo pagar si somos mano y cuesta barato (<=2)
+	if re < 24 and envido_accept >= 3 and p_need > maxi(1, envido_reject):
+		return "FOLD"
+
 	var ev_fold: float = -float(maxi(1, envido_reject))
 	var ev_call: float = adj_p * float(envido_accept) - (1.0 - adj_p) * float(envido_accept)
 
-	# Jugada maestra: si Falta cuesta menos que el envido actual y me falta poco, siempre presionar
-	if can_falta and falta_cost < envido_accept and r_need <= 2:
+	# Jugada maestra: si Falta cuesta menos que el envido actual y me falta poco, presionar
+	if can_falta and falta_cost < envido_accept and r_need <= 2 and re >= 25:
 		return "FALTA"
 
-	# Estimar fold equity del jugador cuando le subimos el envido
 	var fe: float = clampf(0.18 + p_fold_rate * 0.35, 0.12, 0.52)
 
 	var best_action: String = "CALL" if ev_call >= ev_fold else "FOLD"
@@ -302,7 +331,7 @@ static func envido_ev_decision(
 		var win_on_call: float = adj_p * 0.85
 		var ev_raise: float = fe * float(maxi(1, envido_accept)) + (1.0 - fe) * (win_on_call * new_acc - (1.0 - win_on_call) * new_acc)
 		if style == "envidero":
-			ev_raise += 0.35
+			ev_raise += 0.30
 		elif style == "conservador":
 			ev_raise -= 0.25
 		if re >= 27 and ev_raise > best_ev:
@@ -316,7 +345,7 @@ static func envido_ev_decision(
 		var r_fe: float = clampf(fe + 0.10, 0.18, 0.60)
 		var ev_real: float = r_fe * float(maxi(1, envido_accept)) + (1.0 - r_fe) * (r_win * r_acc - (1.0 - r_win) * r_acc)
 		if style == "envidero":
-			ev_real += 0.45
+			ev_real += 0.40
 		elif style == "calculador" and re < 29:
 			ev_real -= 0.40
 		if re >= 28 and ev_real > best_ev:
@@ -332,8 +361,8 @@ static func envido_ev_decision(
 			best_ev = ev_falta
 			best_action = "FALTA"
 
-	# Personalidad picante: si está muy parejo y es matrero/tramposo con sospecha alta, puede pagar
-	if best_action == "FOLD" and adj_p >= 0.42 and (ev_call > ev_fold - 0.65) and randf() < bluff * 0.35:
+	# Solo pagar "picante" si realmente hay chance razonable (re >= 24 y adj_p >= 0.42)
+	if best_action == "FOLD" and re >= 24 and adj_p >= 0.42 and (ev_call > ev_fold - 0.50) and randf() < bluff * 0.30:
 		best_action = "CALL"
 
 	return best_action

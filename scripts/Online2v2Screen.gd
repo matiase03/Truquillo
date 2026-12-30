@@ -2062,7 +2062,7 @@ func _process(delta: float) -> void:
 		if ptype == "envido":
 			if b_env >= 30 and _can_raise_envido("REAL"):
 				_host_handle_canto(bpid, "REAL")
-			elif b_env >= 25 or _bot_rng.randf() < 0.18:
+			elif b_env >= 26 or (b_env >= 24 and _bot_rng.randf() < 0.35):
 				_host_handle_resp(bpid, "QUIERO")
 			else:
 				_host_handle_resp(bpid, "NOQUIERO")

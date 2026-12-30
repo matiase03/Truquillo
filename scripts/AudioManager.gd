@@ -353,7 +353,7 @@ func play_sabri(key: String, interrupt: bool = false) -> bool:
 		pick_key = "p_envido"
 	elif key == "voz_quiero":
 		pick_key = "p_quiero"
-	elif key == "voz_noquiero":
+	elif key == "voz_noquiero" or key == "voz_no_quiero_envido":
 		pick_key = "p_noquiero"
 	var candidates: Array = []
 	if sabri_streams.has(pick_key):
@@ -429,6 +429,8 @@ func play_char_voice(char_id: String, key: String, interrupt: bool = false) -> b
 		pick_key = "p_quiero"
 	elif key == "voz_noquiero":
 		pick_key = "p_noquiero"
+	elif key == "voz_no_quiero_envido":
+		pick_key = "voz_no_quiero_envido" if bank.has("voz_no_quiero_envido") else "p_noquiero"
 	elif key == "char_intro" or key == "sabri_intro":
 		pick_key = cid + "_intro" if bank.has(cid + "_intro") else "intro"
 

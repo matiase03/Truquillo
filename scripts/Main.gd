@@ -2299,6 +2299,14 @@ func _show_intro() -> void:
 	online2v2_btn.add_theme_font_size_override("font_size", 19)
 	vb.add_child(online2v2_btn)
 
+	var online3v3_btn: Button = _make_btn("⚔  3v3 ONLINE (PUNTA Y HACHA)", Color(0.32, 0.22, 0.44), func():
+		AudioManager.fade_ambient(-20.0, 0.9)
+		_open_online_3v3()
+	)
+	online3v3_btn.custom_minimum_size = Vector2(0, 56)
+	online3v3_btn.add_theme_font_size_override("font_size", 18)
+	vb.add_child(online3v3_btn)
+
 	var tut_btn: Button = _make_btn("📖  TUTORIAL (A 12)", Color(0.29, 0.25, 0.20), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		_show_tutorial_rules()
@@ -3669,6 +3677,7 @@ func _resolve_envido(accepted: bool) -> void:
 	if mode == "online":
 		OnlineClient.send_game({"type": "envido_resp", "accept": accepted, "accept_pts": envido_accept, "reject_pts": maxi(1, envido_reject)})
 	if not accepted:
+		_drama("NO QUIERO", "voz_no_quiero_envido", caller == "player")
 		_add_points(caller, maxi(1, envido_reject))
 	else:
 		var pe: int = TrucoRules.calc_envido(p_hand + p_played)
@@ -4755,7 +4764,7 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 		pending.clear()
 		envido_done = true
 		if not acc:
-			_drama("NO QUIERO", "p_noquiero", true)
+			_drama("NO QUIERO", "voz_no_quiero_envido", true)
 			_add_points("player", r_pts)
 		else:
 			_drama("¡QUIERO!", "p_quiero", true)
@@ -5597,3 +5606,26 @@ func _open_online_2v2() -> void:
 	)
 	add_child(inst)
 	_online_2v2_node = inst
+
+var _online_3v3_node: Control = null
+
+func _open_online_3v3() -> void:
+	if _online_3v3_node != null and is_instance_valid(_online_3v3_node):
+		return
+	overlay.visible = false
+	var scr = load("res://scripts/Online3v3Screen.gd")
+	var inst: Control = scr.new()
+	inst.vw = vw
+	inst.vh = vh
+	inst.target_pts = 30
+	inst.flor_enabled = true
+	inst.z_index = 180
+	inst.closed.connect(func():
+		if _online_3v3_node != null and is_instance_valid(_online_3v3_node):
+			_online_3v3_node.queue_free()
+			_online_3v3_node = null
+		overlay.visible = true
+		_show_intro()
+	)
+	add_child(inst)
+	_online_3v3_node = inst
