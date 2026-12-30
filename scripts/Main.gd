@@ -1256,6 +1256,7 @@ func _build_ui() -> void:
 	online_mic_btn.text = "MIC OFF"
 	online_mic_btn.position = Vector2(vw - 144, 186)
 	online_mic_btn.size = Vector2(82, 34)
+	online_mic_btn.z_index = 60
 	online_mic_btn.visible = false
 	online_mic_btn.add_theme_font_size_override("font_size", 13)
 	online_mic_btn.add_theme_color_override("font_color", Color(0.95, 0.90, 0.80))

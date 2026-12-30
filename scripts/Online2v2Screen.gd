@@ -465,6 +465,7 @@ func _init_host_state() -> void:
 		"turn_seat": 0,
 		"baza_idx": 0,
 		"baza_cards": [],
+		"baza_history": [],
 		"baza_results": [],
 		"hands": [[], [], [], []],
 		"envido_done": false,
@@ -811,6 +812,7 @@ func _host_start_hand() -> void:
 	state["hands"] = hands
 	state["baza_idx"] = 0
 	state["baza_cards"] = []
+	state["baza_history"] = []
 	state["baza_results"] = []
 	state["turn_seat"] = mano
 	state["truco_level"] = 0
@@ -1120,6 +1122,11 @@ func _host_handle_play(pid: String, card_idx: int) -> void:
 func _on_host_baza_clear() -> void:
 	if not is_host or str(state.get("phase", "")) != "baza_pause":
 		return
+	var cur_bc: Array = state.get("baza_cards", [])
+	if not cur_bc.is_empty():
+		var hist: Array = state.get("baza_history", [])
+		hist.append(cur_bc.duplicate(true))
+		state["baza_history"] = hist
 	state["baza_cards"] = []
 	state["baza_idx"] = int(state.get("baza_idx", 0)) + 1
 	state["phase"] = "play"
@@ -1607,7 +1614,7 @@ func _show_table() -> void:
 	var them_pts: int = int(sc[1 - my_team])
 	var mboard: _Match2v2Board = _Match2v2Board.new()
 	mboard.position = Vector2(10, 8)
-	mboard.size = Vector2(vw - 96, 62)
+	mboard.size = Vector2(vw - 182, 62)
 	mboard.us_score = us_pts
 	mboard.them_score = them_pts
 	mboard.target_score = int(state.get("target", 15))
@@ -1635,8 +1642,9 @@ func _show_table() -> void:
 				_render_current(),
 		48.0, 12
 	)
-	mic_b.position = Vector2(vw - 166, 15)
+	mic_b.position = Vector2(vw - 164, 15)
 	mic_b.size = Vector2(78, 48)
+	mic_b.z_index = 40
 	_ui_root.add_child(mic_b)
 
 	# Layer 5: COMPACT CANTO / BANNER PILL (y = 66..102 — keeps all 3 faces unobstructed!)
@@ -1756,11 +1764,38 @@ func _show_table() -> void:
 	var bc_list: Array = state.get("baza_cards", [])
 	if bc_list.is_empty():
 		_anim_baza_keys.clear()
+	# Mesa 2v2 más compacta + historial visible de bazas anteriores
+	var hist_list: Array = state.get("baza_history", [])
+	if not hist_list.is_empty():
+		var hx0: float = 12.0
+		var hy0: float = 116.0
+		for h_i in range(hist_list.size()):
+			var row_lbl: Label = Label.new()
+			row_lbl.text = "B%d" % (h_i + 1)
+			row_lbl.position = Vector2(hx0, hy0 + h_i * 68.0 + 18.0)
+			row_lbl.add_theme_font_size_override("font_size", 12)
+			row_lbl.add_theme_color_override("font_color", Color(0.95, 0.85, 0.62, 0.92))
+			row_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_ui_root.add_child(row_lbl)
+			var b_entries: Array = hist_list[h_i]
+			for e_i in range(b_entries.size()):
+				var ent: Dictionary = b_entries[e_i]
+				var mcv: CardView = CardView.new()
+				mcv.setup(ent.get("card", {}), true)
+				mcv.set_table_shadow(false)
+				mcv.scale = Vector2(0.32, 0.32)
+				mcv.pivot_offset = Vector2(0, 0)
+				mcv.position = Vector2(hx0 + 24.0 + e_i * 34.0, hy0 + h_i * 68.0)
+				mcv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var s_team: int = _team_of(int(ent.get("seat", 0)))
+				mcv.modulate = Color(0.86, 0.94, 1.0, 0.92) if s_team == my_team else Color(1.0, 0.86, 0.84, 0.92)
+				_ui_root.add_child(mcv)
+
 	var center_map: Dictionary = {
-		partner_s: Vector2(vw * 0.5, 540.0),
-		left_s: Vector2(vw * 0.5 - 152.0, 608.0),
-		right_s: Vector2(vw * 0.5 + 152.0, 608.0),
-		my_s: Vector2(vw * 0.5, 668.0),
+		partner_s: Vector2(vw * 0.5, 548.0),
+		left_s: Vector2(vw * 0.5 - 118.0, 610.0),
+		right_s: Vector2(vw * 0.5 + 118.0, 610.0),
+		my_s: Vector2(vw * 0.5, 666.0),
 	}
 	var start_offset_map: Dictionary = {
 		partner_s: Vector2(0.0, -140.0),

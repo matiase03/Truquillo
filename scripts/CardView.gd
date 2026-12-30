@@ -208,20 +208,23 @@ func _build_visuals() -> void:
 	# Suit emblem badge on full-art figures so player always reads the suit at a glance
 	var tex: Texture2D = suit_textures.get(s)
 	if is_full_art and tex != null and n >= 10:
-		var badge_bg := ColorRect.new()
-		badge_bg.position = Vector2(8, 42)
-		badge_bg.size = Vector2(36, 36)
-		badge_bg.color = Color(0.0, 0.0, 0.0, 0.0)
-		badge_bg.mouse_filter = MOUSE_FILTER_IGNORE
-		front.add_child(badge_bg)
+		# Palo más ancho y visible en Sota/Caballo/Rey (sin fondo opaco)
 		var badge := TextureRect.new()
 		badge.texture = tex
 		badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		badge.position = Vector2(10, 44)
-		badge.size = Vector2(32, 32)
+		badge.position = Vector2(4, 38)
+		badge.size = Vector2(46, 68)
 		badge.mouse_filter = MOUSE_FILTER_IGNORE
 		front.add_child(badge)
+		var badge_br := TextureRect.new()
+		badge_br.texture = tex
+		badge_br.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		badge_br.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		badge_br.position = Vector2(size.x - 46, size.y - 102)
+		badge_br.size = Vector2(40, 58)
+		badge_br.mouse_filter = MOUSE_FILTER_IGNORE
+		front.add_child(badge_br)
 	elif not is_full_art and tex != null and n <= 7:
 		for pos in PIP_LAYOUTS[n]:
 			var pip := TextureRect.new()
