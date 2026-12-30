@@ -105,24 +105,24 @@ jobs:
               mkdir -p android/build
               unzip -qo "$SRC_ZIP" -d android/build
             fi
-            python3 - << 'PY'
-          p = "export_presets.cfg"
-          with open(p, "r", encoding="utf-8") as f:
-              txt = f.read()
-          def set_opt(t, key, val):
-              import re
-              pat = re.compile(r'^' + re.escape(key) + r'=.*$', re.M)
-              if pat.search(t):
-                  return pat.sub(f"{key}={val}", t, count=1)
-              return t.rstrip() + f"\n{key}={val}\n"
-          txt = set_opt(txt, "gradle_build/use_gradle_build", "true")
-          txt = set_opt(txt, "plugins/TrucoVoice", "true")
-          txt = set_opt(txt, "permissions/record_audio", "true")
-          txt = set_opt(txt, "permissions/modify_audio_settings", "true")
-          txt = set_opt(txt, "permissions/internet", "true")
-          with open(p, "w", encoding="utf-8") as f:
-              f.write(txt)
-          PY
+            set_opt() {
+              k="$1"
+              v="$2"
+              if grep -q "^${k}=" export_presets.cfg; then
+                sed -i "s|^${k}=.*|${k}=${v}|" export_presets.cfg
+              else
+                sed -i "/^gradle_build\/use_gradle_build=/a ${k}=${v}" export_presets.cfg
+              fi
+            }
+            if grep -q "^gradle_build/use_gradle_build=" export_presets.cfg; then
+              sed -i "s|^gradle_build/use_gradle_build=.*|gradle_build/use_gradle_build=true|" export_presets.cfg
+            else
+              printf "\ngradle_build/use_gradle_build=true\n" >> export_presets.cfg
+            fi
+            set_opt "plugins/TrucoVoice" "true"
+            set_opt "permissions/record_audio" "true"
+            set_opt "permissions/modify_audio_settings" "true"
+            set_opt "permissions/internet" "true"
           fi
 
           # Auto-bump version/code y AppVersion.gd para que el aviso de actualización coincida con la build
