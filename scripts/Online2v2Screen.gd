@@ -5,6 +5,7 @@ signal closed
 
 const OnlineRoster = preload("res://scripts/OnlineRoster.gd")
 const CardView = preload("res://scripts/CardView.gd")
+const VoiceChatScript = preload("res://scripts/VoiceChat.gd")
 
 class _Match2v2Board:
 	extends Control
@@ -127,6 +128,9 @@ var _anim_baza_keys: Dictionary = {}
 var _last_shout_tag: String = ""
 var _last_shout_seat: int = -1
 var _last_shout_pose: String = "idle"
+var _voice_chat: Node = null
+var _bot_think_timer: float = 0.0
+var _bot_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -149,6 +153,9 @@ func _ready() -> void:
 	add_child(_req_timer)
 	_req_timer.start()
 
+	_bot_rng.randomize()
+	_voice_chat = VoiceChatScript.new()
+	add_child(_voice_chat)
 	OnlineClient.room_joined.connect(_on_room_joined)
 	OnlineClient.game_message.connect(_on_game_message)
 	OnlineClient.connection_failed.connect(_on_conn_failed)
@@ -156,6 +163,8 @@ func _ready() -> void:
 	_show_entry()
 
 func _exit_tree() -> void:
+	if _voice_chat != null and is_instance_valid(_voice_chat):
+		_voice_chat.stop_session()
 	if OnlineClient.room_joined.is_connected(_on_room_joined):
 		OnlineClient.room_joined.disconnect(_on_room_joined)
 	if OnlineClient.game_message.is_connected(_on_game_message):
@@ -649,6 +658,8 @@ func _set_status(msg: String) -> void:
 # NETWORK EVENTS
 # ==============================================================================
 func _on_room_joined(_code: String) -> void:
+	if _voice_chat != null:
+		_voice_chat.start_session(room_code, my_pid)
 	if is_host:
 		_host_broadcast()
 	else:
@@ -670,6 +681,10 @@ func _on_sync_tick() -> void:
 		_send2v2({"type": "req_state2v2"})
 
 func _on_game_message(msg: Dictionary) -> void:
+	if str(msg.get("type", "")).begins_with("rtc_"):
+		if _voice_chat != null:
+			_voice_chat.handle_signal(msg)
+		return
 	if str(msg.get("mode", "")) != "2v2":
 		return
 	var r: String = str(msg.get("room", ""))
@@ -1327,13 +1342,17 @@ Personaje: %s" % [my_name, str(me_ch.get("name", ""))]
 		tvb.add_child(sw_btn)
 
 	if is_host:
+		var missing: int = maxi(0, 4 - cnt)
+		var lbl_start: String = "ARRANCAR PARTIDA (4/4)" if missing == 0 else "ARRANCAR CON %d BOT%s (%d/4)" % [missing, "S" if missing > 1 else "", cnt]
 		var start_btn: Button = _make_btn(
-			"ARRANCAR PARTIDA (%d/4)" % cnt,
+			lbl_start,
 			Color(0.18, 0.52, 0.28),
-			func(): _host_start_hand(),
-			60.0, 21
+			func():
+				_host_fill_bots()
+				_host_start_hand(),
+			60.0, 19
 		)
-		start_btn.disabled = (cnt < 4)
+		start_btn.disabled = (cnt < 1)
 		vb.add_child(start_btn)
 	else:
 		var wait_p: PanelContainer = _make_panel(Color(0.12, 0.08, 0.05, 0.86), Color(0.68, 0.52, 0.26, 0.72), 12, 10, 12)
@@ -1605,6 +1624,20 @@ func _show_table() -> void:
 	exit_b.position = Vector2(vw - 82, 15)
 	exit_b.size = Vector2(72, 48)
 	_ui_root.add_child(exit_b)
+
+	var mic_on_now: bool = _voice_chat != null and bool(_voice_chat.mic_enabled)
+	var mic_b: Button = _make_btn(
+		"MIC ON" if mic_on_now else "MIC OFF",
+		Color(0.16, 0.50, 0.28) if mic_on_now else Color(0.24, 0.22, 0.20),
+		func():
+			if _voice_chat != null:
+				_voice_chat.toggle_mic()
+				_render_current(),
+		48.0, 12
+	)
+	mic_b.position = Vector2(vw - 166, 15)
+	mic_b.size = Vector2(78, 48)
+	_ui_root.add_child(mic_b)
 
 	# Layer 5: COMPACT CANTO / BANNER PILL (y = 66..102 — keeps all 3 faces unobstructed!)
 	var ban_text: String = str(state.get("banner", ""))
@@ -1940,3 +1973,102 @@ func _show_table() -> void:
 	, 60.0, 17)
 	mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dock.add_child(mb)
+
+
+# ==========================================================
+# BOTS AUTOMÁTICOS PARA COMPLETAR 2v2 (SI SON 1, 2 O 3)
+# ==========================================================
+func _is_bot_seat(seat: int) -> bool:
+	var seats: Array = state.get("seats", [])
+	if seat < 0 or seat >= seats.size():
+		return false
+	return bool(seats[seat].get("is_bot", false)) or str(seats[seat].get("pid", "")).begins_with("bot_")
+
+func _host_fill_bots() -> void:
+	var seats: Array = state.get("seats", [])
+	var used_chars: Array = []
+	for s in seats:
+		var cid: String = str(s.get("char_id", ""))
+		if not str(s.get("pid", "")).is_empty() and cid != "":
+			used_chars.append(cid)
+	var pool: Array = ["toro", "chueco", "quietito", "fachero", "manija", "mudo", "viejo"]
+	for i in range(seats.size()):
+		if str(seats[i].get("pid", "")).is_empty():
+			var pick_cid: String = "toro"
+			for c in pool:
+				if not used_chars.has(c):
+					pick_cid = c
+					break
+			used_chars.append(pick_cid)
+			var info: Dictionary = OnlineRoster.get_by_id(pick_cid)
+			var bname: String = "%s (BOT)" % str(info.get("name", "Paisano"))
+			seats[i] = {"pid": "bot_%d" % i, "name": bname, "char_id": pick_cid, "is_bot": true}
+
+func _process(delta: float) -> void:
+	if not is_host or str(state.get("phase", "")) != "play":
+		_bot_think_timer = 0.0
+		return
+	var pend: Dictionary = state.get("pending", {})
+	var need_bot_seat: int = -1
+	var mode_act: String = ""
+	if not pend.is_empty():
+		var by_team: int = int(pend.get("by_team", -1))
+		var resp_team: int = 1 - by_team
+		for s in range(4):
+			if _team_of(s) == resp_team and _is_bot_seat(s):
+				var has_human_on_team: bool = false
+				for t_s in range(4):
+					if _team_of(t_s) == resp_team and not _is_bot_seat(t_s) and not str(state["seats"][t_s].get("pid", "")).is_empty():
+						has_human_on_team = true
+				if not has_human_on_team:
+					need_bot_seat = s
+					mode_act = "resp"
+					break
+	else:
+		var ts: int = int(state.get("turn_seat", 0))
+		var bz: Array = state.get("baza_cards", [])
+		if bz.size() < 4 and _is_bot_seat(ts):
+			need_bot_seat = ts
+			mode_act = "play"
+
+	if need_bot_seat == -1:
+		_bot_think_timer = 0.0
+		return
+	_bot_think_timer += delta
+	if _bot_think_timer < 0.85:
+		return
+	_bot_think_timer = 0.0
+
+	var bpid: String = str(state["seats"][need_bot_seat]["pid"])
+	var hands: Array = state.get("hands", [])
+	var bhand: Array = hands[need_bot_seat] if need_bot_seat < hands.size() else []
+	if mode_act == "resp":
+		var ptype: String = str(pend.get("type", ""))
+		if ptype == "envido":
+			var pts: int = TrucoRules.envido_points(bhand)
+			_host_handle_resp(bpid, "QUIERO" if pts >= 25 else "NOQUIERO")
+		elif ptype == "truco":
+			var best_pw: int = 0
+			for c in bhand:
+				best_pw = maxi(best_pw, TrucoRules.truco_power(c))
+			_host_handle_resp(bpid, "QUIERO" if best_pw >= 8 else "NOQUIERO")
+		else:
+			_host_handle_resp(bpid, "NOQUIERO")
+	elif mode_act == "play" and bhand.size() > 0:
+		var pick: int = 0
+		var best_val: int = 999
+		for idx in range(bhand.size()):
+			var pw: int = TrucoRules.truco_power(bhand[idx])
+			if pw < best_val:
+				best_val = pw
+				pick = idx
+		if _bot_rng.randf() < 0.45 and bhand.size() > 1:
+			var hi_idx: int = 0
+			var hi_pw: int = -1
+			for idx in range(bhand.size()):
+				var pw: int = TrucoRules.truco_power(bhand[idx])
+				if pw > hi_pw:
+					hi_pw = pw
+					hi_idx = idx
+			pick = hi_idx
+		_host_handle_play(bpid, pick)

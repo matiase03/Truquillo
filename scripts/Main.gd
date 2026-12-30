@@ -404,6 +404,8 @@ var online_flor_waiting_by: String = ""
 var online_resuming: bool = false
 var _web_vis_cb: Variant = null
 var online_exit_btn: Button
+var online_mic_btn: Button
+var _voice_chat_1v1: Node = null
 var online_last_envido_over_truco: bool = false
 
 func _ready() -> void:
@@ -426,6 +428,8 @@ func _ready() -> void:
 	sena_timer.wait_time = 5.2
 	sena_timer.one_shot = false
 	sena_timer.timeout.connect(_on_rival_sena_tick)
+	_voice_chat_1v1 = load("res://scripts/VoiceChat.gd").new()
+	add_child(_voice_chat_1v1)
 	OnlineClient.room_joined.connect(_on_online_room_joined)
 	OnlineClient.peer_ready.connect(_on_online_peer_ready)
 	OnlineClient.game_message.connect(_on_online_game_msg)
@@ -1224,6 +1228,11 @@ func _build_ui() -> void:
 	online_exit_btn.position = Vector2(vw - 56, 186)
 	online_exit_btn.size = Vector2(40, 34)
 	online_exit_btn.visible = false
+	if online_mic_btn != null:
+		online_mic_btn.visible = false
+		online_mic_btn.text = "MIC OFF"
+		if _voice_chat_1v1 != null:
+			_voice_chat_1v1.stop_session()
 	online_exit_btn.add_theme_font_size_override("font_size", 18)
 	online_exit_btn.add_theme_color_override("font_color", Color(0.92, 0.82, 0.76))
 	var eb_sb: StyleBoxFlat = StyleBoxFlat.new()
@@ -1242,6 +1251,27 @@ func _build_ui() -> void:
 		_show_intro()
 	)
 	hud_layer.add_child(online_exit_btn)
+
+	online_mic_btn = Button.new()
+	online_mic_btn.text = "MIC OFF"
+	online_mic_btn.position = Vector2(vw - 144, 186)
+	online_mic_btn.size = Vector2(82, 34)
+	online_mic_btn.visible = false
+	online_mic_btn.add_theme_font_size_override("font_size", 13)
+	online_mic_btn.add_theme_color_override("font_color", Color(0.95, 0.90, 0.80))
+	var mb_sb: StyleBoxFlat = StyleBoxFlat.new()
+	mb_sb.bg_color = Color(0.18, 0.16, 0.15, 0.88)
+	mb_sb.border_color = Color(0.76, 0.58, 0.36, 0.80)
+	mb_sb.set_border_width_all(1)
+	mb_sb.set_corner_radius_all(8)
+	online_mic_btn.add_theme_stylebox_override("normal", mb_sb)
+	online_mic_btn.pressed.connect(func():
+		if _voice_chat_1v1 != null:
+			var on: bool = _voice_chat_1v1.toggle_mic()
+			online_mic_btn.text = "MIC ON" if on else "MIC OFF"
+			mb_sb.bg_color = Color(0.14, 0.46, 0.24, 0.92) if on else Color(0.18, 0.16, 0.15, 0.88)
+	)
+	hud_layer.add_child(online_mic_btn)
 
 	flash_rect = ColorRect.new()
 	flash_rect.set_anchors_preset(PRESET_FULL_RECT)
@@ -2737,17 +2767,18 @@ func _deal_rival_card(idx: int) -> void:
 	rival_cards_layer.add_child(cv)
 	r_card_views.append(cv)
 
+	# Cartas en mano del rival más chicas y al costado para no tapar a las mascotas (gatos/perro/gallina)
 	var targets: Array = [
-		Vector2(vw * 0.5 - 102.0, table_top - 156.0),
-		Vector2(vw * 0.5 - 66.0,  table_top - 166.0),
-		Vector2(vw * 0.5 - 30.0,  table_top - 156.0),
+		Vector2(vw * 0.5 + 104.0, table_top - 134.0),
+		Vector2(vw * 0.5 + 132.0, table_top - 142.0),
+		Vector2(vw * 0.5 + 160.0, table_top - 134.0),
 	]
-	var rots: Array = [-14.0, 0.0, 14.0]
-	cv.scale = Vector2(1.08, 1.08)
+	var rots: Array = [-10.0, 0.0, 10.0]
+	cv.scale = Vector2(0.72, 0.72)
 	var tw: Tween = create_tween().set_parallel(true)
 	tw.tween_property(cv, "position", targets[idx], 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(cv, "rotation_degrees", rots[idx], 0.30)
-	tw.tween_property(cv, "scale", Vector2(1.0, 1.0), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cv, "scale", Vector2(0.58, 0.58), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _player_voice_char_id() -> String:
 	if mode == "online":
@@ -4567,6 +4598,10 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 	if is_instance_valid(_online_2v2_node):
 		return # el 2v2 maneja su propia red
 	if mode != "online":
+		return
+	if str(msg.get("type", "")).begins_with("rtc_"):
+		if _voice_chat_1v1 != null:
+			_voice_chat_1v1.handle_signal(msg)
 		return
 	var t: String = str(msg.get("type", ""))
 	var sender_pid: String = str(msg.get("sender", ""))
