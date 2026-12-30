@@ -657,8 +657,6 @@ var _sheet_loop: bool = false
 var _sheet_atlas: AtlasTexture
 var _sheet_cw: float = 360.0
 var _sheet_ch: float = 480.0
-var _matias_rig: Node2D = null
-var _using_matias_rig: bool = false
 
 var rival_sprite_xfade: TextureRect
 var _rival_xfade_tw: Tween
@@ -701,7 +699,7 @@ func _process(delta: float) -> void:
 		if not busy and not _rival_anim_busy:
 			var breath: float = sin(anim_t * (freq * 1.15))
 			rival_sprite.pivot_offset = rival_sprite.size * Vector2(0.5, 0.88)
-			if _sheet_active != "" or _using_unified_sheet:
+			if true:
 				rival_sprite.scale = Vector2.ONE
 				rival_sprite.position = rival_base_pos + Vector2(0.0, bob_y * 0.14)
 				rival_sprite.rotation_degrees = 0.0
@@ -1323,7 +1321,7 @@ func _build_ui() -> void:
 
 func _apply_layout() -> void:
 	var rv: Dictionary = _rival()
-	if _using_unified_sheet:
+	if false and _using_unified_sheet:
 		var top_y: float = 186.0
 		var full_h: float = maxf(table_top - top_y + 14.0, 380.0)
 		rival_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -1421,7 +1419,7 @@ func _load_rival_art() -> void:
 		if p_sm2 != str(poses["idle"]) and ResourceLoader.exists(p_sm2):
 			pose_textures["shout_mid"] = load(p_sm2)
 	# Sprite sheet 4x3 unificado (12 frames: idle, blink, talk_mid, shout, wink, angry, talk_open, brows, slam_windup, slam, laugh, mazo)
-	if poses.has("idle"):
+	if false and poses.has("idle"):
 		var _rid: String = str(rv.get("id", "")).to_lower()
 		var _base_fn: String = str(poses["idle"]).get_file().get_basename().to_lower()
 		var _ss_candidates: Array = []
@@ -1429,7 +1427,6 @@ func _load_rival_art() -> void:
 			_ss_candidates.append("sabri")
 		elif "matias" in _rid or _base_fn == "protagonista":
 			_ss_candidates.append("matias")
-		_activate_matias_rig_if_needed("matias" in _rid or _base_fn == "protagonista")
 		_ss_candidates.append(_base_fn)
 		for _sc in _ss_candidates:
 			var _ss_path: String = "res://assets/spritesheets/%s_sheet.webp" % _sc
@@ -1504,7 +1501,7 @@ func _load_rival_art() -> void:
 		if pose_textures.has("idle"):
 			rival_sprite.texture = pose_textures["idle"]
 			rival_sprite.visible = true
-	if _using_unified_sheet:
+	if false and _using_unified_sheet:
 		_rival_sheets.clear()
 		_sheet_active = ""
 		if rival_sprite != null:
@@ -1597,79 +1594,8 @@ func _xfade_rival_to(next_tex: Texture2D, fade_dur: float = 0.11) -> void:
 			rival_sprite_xfade.visible = false
 	)
 
-func _ensure_matias_rig() -> void:
-	if _matias_rig != null:
-		return
-	if ResourceLoader.exists("res://characters/matias_rig/truco_character.tscn"):
-		var packed: PackedScene = load("res://characters/matias_rig/truco_character.tscn")
-		if packed != null:
-			_matias_rig = packed.instantiate() as Node2D
-			_matias_rig.visible = false
-			if rival_root != null:
-				rival_root.add_child(_matias_rig)
-			if _matias_rig.has_signal("table_slammed"):
-				_matias_rig.connect("table_slammed", func(_intensity: float): _table_slam(1.0))
-
-func _position_matias_rig() -> void:
-	if _matias_rig == null:
-		return
-	var rig_sc: float = 0.76
-	_matias_rig.scale = Vector2(rig_sc, rig_sc)
-	_matias_rig.position = Vector2(vw * 0.5 - 430.0 * rig_sc, (table_top + 16.0) - 1055.0 * rig_sc)
-
-func _sync_matias_rig_cards() -> void:
-	if _using_matias_rig and _matias_rig != null and _matias_rig.has_method("set_cards_count"):
-		_matias_rig.call("set_cards_count", clampi(r_hand.size(), 0, 3))
-
-func _activate_matias_rig_if_needed(is_matias: bool) -> void:
-	if is_matias and ResourceLoader.exists("res://characters/matias_rig/truco_character.tscn"):
-		_ensure_matias_rig()
-		if _matias_rig != null:
-			_using_matias_rig = true
-			_matias_rig.visible = true
-			_position_matias_rig()
-			_sync_matias_rig_cards()
-			if _matias_rig.has_method("play_anim"):
-				_matias_rig.call("play_anim", "hold_cards")
-			if rival_sprite != null: rival_sprite.visible = false
-			if rival_sprite_xfade != null: rival_sprite_xfade.visible = false
-			if rival_cards_layer != null: rival_cards_layer.visible = false
-			return
-	_using_matias_rig = false
-	if _matias_rig != null:
-		_matias_rig.visible = false
-	if rival_sprite != null: rival_sprite.visible = true
-	if rival_cards_layer != null: rival_cards_layer.visible = true
-
 func _set_rival_pose(pose: String, revert_after: float = 0.0, voice_key: String = "") -> void:
-	if _using_matias_rig and _matias_rig != null and _matias_rig.has_method("play_anim"):
-		var _rig_anim: String = "hold_cards" if r_hand.size() > 0 else "idle"
-		if pose == "play":
-			_rig_anim = "throw_card"
-		elif pose == "slam":
-			_rig_anim = "slam_table"
-		elif pose == "angry":
-			_rig_anim = "angry"
-		elif pose == "shout" or pose == "talk_mid":
-			_rig_anim = "talk_call"
-		elif pose == "wink":
-			_rig_anim = "bluff_wink"
-		elif pose == "laugh" or pose == "smirk":
-			_rig_anim = "smile"
-		elif pose == "mazo":
-			_rig_anim = "draw_back"
-		_sync_matias_rig_cards()
-		_matias_rig.call("play_anim", _rig_anim)
-		if revert_after > 0.0:
-			var _rt: int = pose_reset_id + 1
-			pose_reset_id = _rt
-			get_tree().create_timer(revert_after).timeout.connect(func():
-				if _rt == pose_reset_id and _using_matias_rig and _matias_rig != null:
-					_sync_matias_rig_cards()
-					_matias_rig.call("play_anim", "hold_cards" if r_hand.size() > 0 else "idle")
-			)
-		return
-	if not rival_sprite.visible and not _using_matias_rig:
+	if not rival_sprite.visible:
 		return
 	var target_pose: String = pose if pose_textures.has(pose) else "idle"
 	if not pose_textures.has(target_pose):
@@ -2909,7 +2835,6 @@ func _deal_rival_card(idx: int) -> void:
 	cv.scale = Vector2(0.46, 0.46)
 	rival_cards_layer.add_child(cv)
 	r_card_views.append(cv)
-	_sync_matias_rig_cards()
 
 	# Cartas en mano del rival más chicas y al costado para no tapar a las mascotas (gatos/perro/gallina)
 	var targets: Array = [
@@ -3416,7 +3341,6 @@ func _rival_play_card() -> void:
 	var gp: Vector2 = cv.global_position
 	rival_cards_layer.remove_child(cv)
 	cards_layer.add_child(cv)
-	_sync_matias_rig_cards()
 	cv.global_position = gp
 	cv.set_table_shadow(true)
 
@@ -5242,7 +5166,6 @@ func _rival_play_remote_card(card_dict: Dictionary) -> void:
 	var gp: Vector2 = cv.global_position
 	rival_cards_layer.remove_child(cv)
 	cards_layer.add_child(cv)
-	_sync_matias_rig_cards()
 	cv.global_position = gp
 	cv.set_table_shadow(true)
 
