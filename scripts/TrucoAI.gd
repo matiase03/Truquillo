@@ -366,3 +366,215 @@ static func envido_ev_decision(
 		best_action = "CALL"
 
 	return best_action
+
+
+# ==============================================================================
+# CEREBRO CFR+ (1.000.000 iteraciones) + MEMORIA ADAPTATIVA LOCAL (user://)
+# ==============================================================================
+const CFR_PATH := "res://assets/ai/truco_cfr.json"
+const PROFILE_PATH := "user://perfil_jugador.json"
+
+static var _cfr_loaded: bool = false
+static var _cfr: Dictionary = {}
+static var _profile_loaded: bool = false
+static var _profile: Dictionary = {}
+
+static func _ensure_cfr_loaded() -> void:
+	if _cfr_loaded:
+		return
+	_cfr_loaded = true
+	if not FileAccess.file_exists(CFR_PATH):
+		return
+	var f := FileAccess.open(CFR_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) == TYPE_DICTIONARY:
+		_cfr = parsed
+
+static func _default_profile() -> Dictionary:
+	return {
+		"hands_played": 0,
+		"envido_calls": 0,
+		"envido_bluffs": 0,
+		"truco_calls": 0,
+		"truco_folds_baza1": 0,
+		"avg_envido_called": 26.0,
+		"recent_events": [],
+	}
+
+static func _ensure_profile_loaded() -> void:
+	if _profile_loaded:
+		return
+	_profile_loaded = true
+	_profile = _default_profile()
+	if not FileAccess.file_exists(PROFILE_PATH):
+		return
+	var f := FileAccess.open(PROFILE_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) == TYPE_DICTIONARY:
+		for k in _profile.keys():
+			if parsed.has(k):
+				_profile[k] = parsed[k]
+
+static func save_profile() -> void:
+	_ensure_profile_loaded()
+	var f := FileAccess.open(PROFILE_PATH, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(_profile))
+	f.close()
+
+static func get_profile() -> Dictionary:
+	_ensure_profile_loaded()
+	return _profile
+
+static func record_player_event(kind: String, value: float = 0.0) -> void:
+	_ensure_profile_loaded()
+	match kind:
+		"hand":
+			_profile["hands_played"] = int(_profile.get("hands_played", 0)) + 1
+		"envido_call":
+			_profile["envido_calls"] = int(_profile.get("envido_calls", 0)) + 1
+			if value > 0.0:
+				var old_avg: float = float(_profile.get("avg_envido_called", 26.0))
+				_profile["avg_envido_called"] = old_avg * 0.80 + value * 0.20
+				if value < 23.0:
+					_profile["envido_bluffs"] = int(_profile.get("envido_bluffs", 0)) + 1
+		"truco_call":
+			_profile["truco_calls"] = int(_profile.get("truco_calls", 0)) + 1
+		"truco_fold_baza1":
+			_profile["truco_folds_baza1"] = int(_profile.get("truco_folds_baza1", 0)) + 1
+	var evs: Array = _profile.get("recent_events", [])
+	evs.append({"k": kind, "v": value})
+	if evs.size() > 25:
+		evs = evs.slice(evs.size() - 25)
+	_profile["recent_events"] = evs
+	save_profile()
+
+static func player_bluff_ratio() -> float:
+	_ensure_profile_loaded()
+	var calls: float = maxf(1.0, float(_profile.get("envido_calls", 0)))
+	return clampf(float(_profile.get("envido_bluffs", 0)) / calls, 0.0, 1.0)
+
+static func player_fold_baza1_ratio() -> float:
+	_ensure_profile_loaded()
+	var hands: float = maxf(1.0, float(_profile.get("hands_played", 0)))
+	return clampf(float(_profile.get("truco_folds_baza1", 0)) / hands, 0.0, 1.0)
+
+static func _envido_bucket(e: int) -> String:
+	if e <= 7:
+		return "0_7"
+	if e <= 22:
+		return "20_22"
+	if e <= 25:
+		return "23_25"
+	if e <= 27:
+		return "26_27"
+	if e <= 29:
+		return "28_29"
+	if e <= 31:
+		return "30_31"
+	return "32_33"
+
+static func _hand_strength_bucket(hand: Array, rules: Node) -> String:
+	if hand.is_empty():
+		return "S0_baja"
+	var pws: Array = []
+	for c in hand:
+		pws.append(float(rules.truco_power(c)))
+	pws.sort()
+	pws.reverse()
+	var score: float = float(pws[0]) * 0.55
+	if pws.size() > 1:
+		score += float(pws[1]) * 0.30
+	if pws.size() > 2:
+		score += float(pws[2]) * 0.15
+	if score < 5.0:
+		return "S0_baja"
+	if score < 7.5:
+		return "S1_media"
+	if score < 9.5:
+		return "S2_buena"
+	if score < 11.5:
+		return "S3_alta"
+	return "S4_monstruo"
+
+static func _sample_probs(probs: Array, actions: Array) -> String:
+	if probs.is_empty() or actions.is_empty():
+		return ""
+	var r: float = randf()
+	var acc: float = 0.0
+	for i in range(mini(probs.size(), actions.size())):
+		acc += float(probs[i])
+		if r <= acc:
+			return str(actions[i])
+	return str(actions.back())
+
+static func cfr_envido_response(re: int, i_am_mano: bool, bet_level: int, can_envido: bool, can_real: bool, can_falta: bool, p_need: int, reject_pts: int) -> String:
+	# Regla dura absoluta: nunca pagar con <20 salvo que rechazar pierda el partido
+	if re < 20 and p_need > maxi(1, reject_pts):
+		return "FOLD"
+	_ensure_cfr_loaded()
+	var tbl: Dictionary = _cfr.get("envido_resp", {})
+	if tbl.is_empty():
+		return ""
+	var role: String = "M" if i_am_mano else "P"
+	var lvl_key: String = "L1" if bet_level <= 1 else "L2"
+	var key: String = "%s|%s|%s" % [_envido_bucket(re), role, lvl_key]
+	if not tbl.has(key):
+		return ""
+	var raw_p: Array = tbl[key]
+	var acts: Array = ["FOLD", "CALL", "ENVIDO", "REAL", "FALTA"]
+	var probs: Array = [0.0, 0.0, 0.0, 0.0, 0.0]
+	for i in range(mini(5, raw_p.size())):
+		probs[i] = float(raw_p[i])
+	var bluff_r: float = player_bluff_ratio()
+	if re >= 23 and bluff_r >= 0.35:
+		probs[1] += bluff_r * 0.25
+		probs[0] = maxf(0.0, probs[0] - bluff_r * 0.20)
+	if not can_envido:
+		probs[2] = 0.0
+	if not can_real:
+		probs[3] = 0.0
+	if not can_falta:
+		probs[4] = 0.0
+	var s: float = 0.0
+	for v in probs:
+		s += float(v)
+	if s <= 0.001:
+		return "FOLD" if re < 24 else "CALL"
+	for i in range(probs.size()):
+		probs[i] = float(probs[i]) / s
+	return _sample_probs(probs, acts)
+
+static func cfr_truco_response(r_hand: Array, i_am_mano: bool, want_level: int, rules: Node) -> String:
+	_ensure_cfr_loaded()
+	var key_tbl: String = "truco_resp" if want_level <= 1 else "truco_vs_raise"
+	var tbl: Dictionary = _cfr.get(key_tbl, {})
+	if tbl.is_empty():
+		return ""
+	var role: String = "M" if i_am_mano else "P"
+	var lvl_tag: String = "L1" if want_level <= 1 else "VR2"
+	var key: String = "%s|%s|%s" % [_hand_strength_bucket(r_hand, rules), role, lvl_tag]
+	if not tbl.has(key):
+		return ""
+	var acts: Array = ["FOLD", "CALL", "RAISE"] if want_level <= 1 else ["FOLD", "CALL", "VALE4"]
+	return _sample_probs(tbl[key], acts)
+
+static func pick_reactive_phrase(event_kind: String) -> Dictionary:
+	_ensure_profile_loaded()
+	var hands: int = int(_profile.get("hands_played", 0))
+	if event_kind == "bluff_caught" and int(_profile.get("envido_bluffs", 0)) >= 2:
+		return {"key": "react_bluff", "text": "¡Otra vez me venís mintiendo el envido! Ya te saqué la ficha."}
+	if event_kind == "fold_baza1" and player_fold_baza1_ratio() >= 0.35 and hands >= 3:
+		return {"key": "react_mazo", "text": "¿Otra vez al mazo en primera? Dale, jugá."}
+	if event_kind == "envido_lost_high":
+		return {"key": "react_envido_alto", "text": "Qué culo tenés hoy hermano, no te puedo creer."}
+	if event_kind == "envido_win_big":
+		return {"key": "react_ya_sabia", "text": "Con ese tanto me ibas a querer apurar... ja."}
+	return {}

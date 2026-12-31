@@ -1,0 +1,22 @@
+FRASES REACTIVAS OPCIONALES PARA CLONAR EN COLAB (assets/audio/<personaje>/)
+--------------------------------------------------------------------------
+1. react_bluff.mp3        -> "¡Otra vez me venís mintiendo el envido! Ya te saqué la ficha."
+2. react_mazo.mp3         -> "¿Otra vez al mazo en primera? Dale, jugá."
+3. react_envido_alto.mp3  -> "Qué culo tenés hoy hermano, no te puedo creer."
+4. react_ya_sabia.mp3     -> "Con ese tanto me ibas a querer apurar... ja."
+5. react_racha.mp3        -> "Pará un poco, me estás bailando."
+6. react_revancha.mp3     -> "A esta te la doy vuelta, mirá."
+7. react_mentira_ok.mp3   -> "¡Qué linda te comiste! Era todo verso."
+8. react_picapica.mp3     -> "Ahora es mano a mano, no te escondas atrás del equipo."
+
+SQL OPCIONAL PARA SUPABASE (manos anónimas para re-entrenar truco_cfr.json):
+create table if not exists public.truco_ai_hands (
+  id bigint generated always as identity primary key,
+  created_at timestamptz default now(),
+  mode text,
+  envido_val int,
+  action text,
+  won boolean
+);
+alter table public.truco_ai_hands enable row level security;
+create policy "anon_insert" on public.truco_ai_hands for insert to anon with check (true);

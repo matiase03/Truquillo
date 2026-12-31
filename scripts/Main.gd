@@ -3587,12 +3587,18 @@ func _rival_respond_envido(last_call: String) -> void:
 		known_e.append(c)
 	var unseen_e: Array = TrucoAIScript.build_unseen_deck(known_e)
 	var p_fold_rate: float = clampf(float(p_folds) / maxf(1.0, float(p_folds + maxi(1, p_envido_calls + p_truco_calls))), 0.0, 1.0)
-	var ev_action: String = TrucoAIScript.envido_ev_decision(
-		re, r_hand, unseen_e, not mano_is_player,
+	var ev_action: String = TrucoAIScript.cfr_envido_response(
+		re, not mano_is_player, maxi(1, envido_stack.size()),
 		_can_raise_envido("ENVIDO"), _can_raise_envido("REAL"), _can_raise_envido("FALTA"),
-		envido_accept, envido_reject, falta_cost, r_need, p_need,
-		style, bluff, susp, p_fold_rate, TrucoRules
+		p_need, envido_reject
 	)
+	if ev_action == "":
+		ev_action = TrucoAIScript.envido_ev_decision(
+			re, r_hand, unseen_e, not mano_is_player,
+			_can_raise_envido("ENVIDO"), _can_raise_envido("REAL"), _can_raise_envido("FALTA"),
+			envido_accept, envido_reject, falta_cost, r_need, p_need,
+			style, bluff, susp, p_fold_rate, TrucoRules
+		)
 	if ev_action == "ENVIDO" or ev_action == "REAL" or ev_action == "FALTA":
 		envido_stack.append(ev_action)
 		envido_reject = maxi(1, envido_accept)
@@ -3685,6 +3691,14 @@ func _resolve_envido(accepted: bool) -> void:
 			pe = mini(33, pe + 2)
 		var re: int = TrucoRules.calc_envido(r_hand + r_played)
 		var w: String = "player" if pe > re else ("rival" if re > pe else ("player" if mano_is_player else "rival"))
+		TrucoAIScript.record_player_event("hand", 1.0)
+		if caller == "player":
+			TrucoAIScript.record_player_event("envido_call", float(pe))
+			if pe < 23:
+				var _rb: Dictionary = TrucoAIScript.pick_reactive_phrase("bluff_caught")
+				if not _rb.is_empty() and mode != "online":
+					AudioManager.play_char_voice(_rival_voice_char_id(), str(_rb["key"]), false)
+					_show_dialogue(str(_rb["text"]), 2.9)
 		if w == "player" and caller == "player":
 			p_envido_wins += 1
 		_show_envido_card(pe, re, w, envido_accept)
@@ -3874,6 +3888,12 @@ func _resolve_truco(accept: bool) -> void:
 		OnlineClient.send_game({"type": "truco_resp", "accept": accept, "lvl": lvl})
 	if not accept:
 		p_folds += 1
+		if baza_results.is_empty():
+			TrucoAIScript.record_player_event("truco_fold_baza1", 1.0)
+			var _rf: Dictionary = TrucoAIScript.pick_reactive_phrase("fold_baza1")
+			if not _rf.is_empty() and mode != "online":
+				AudioManager.play_char_voice(_rival_voice_char_id(), str(_rf["key"]), false)
+				_show_dialogue(str(_rf["text"]), 2.8)
 		_drama("NO QUIERO", "p_noquiero")
 		if lvl >= 2 and mode != "online":
 			_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "fold", TrucoQuotesScript.BIG_FOLD), 3.4)
