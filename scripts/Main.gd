@@ -418,6 +418,7 @@ var online_resuming: bool = false
 var _web_vis_cb: Variant = null
 var online_exit_btn: Button
 var online_mic_btn: Button
+var online_listen_btn: Button
 var online_emote_btn: Button
 var _emote_overlay = null
 var _active_cutscene = null
@@ -960,6 +961,32 @@ func _ensure_rival_live_shader() -> void:
 	if rival_sprite_xfade != null:
 		rival_sprite_xfade.material = _rival_mat
 
+
+var _ui_icon_cache: Dictionary = {}
+func _ui_icon(icon_name: String) -> Texture2D:
+	if _ui_icon_cache.has(icon_name):
+		return _ui_icon_cache[icon_name]
+	var path: String = "res://assets/ui/icons/" + icon_name + ".png"
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path)
+	_ui_icon_cache[icon_name] = tex
+	return tex
+
+func _apply_btn_icon(btn: Button, icon_name: String, fallback_txt: String = "") -> void:
+	if btn == null:
+		return
+	var tex: Texture2D = _ui_icon(icon_name)
+	if tex != null:
+		btn.icon = tex
+		btn.text = ""
+		btn.expand_icon = true
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.add_theme_constant_override("icon_max_width", 22)
+	else:
+		btn.icon = null
+		btn.text = fallback_txt
+
 func _build_ui() -> void:
 	stage_root = Control.new()
 	stage_root.set_anchors_preset(PRESET_FULL_RECT)
@@ -1241,13 +1268,16 @@ func _build_ui() -> void:
 	hud_layer.add_child(dock)
 
 	online_exit_btn = Button.new()
-	online_exit_btn.text = "✕"
+	_apply_btn_icon(online_exit_btn, "close_x", "X")
 	online_exit_btn.position = Vector2(vw - 56, 186)
 	online_exit_btn.size = Vector2(40, 34)
 	online_exit_btn.visible = false
 	if online_mic_btn != null:
 		online_mic_btn.visible = false
 		online_mic_btn.text = "MIC OFF"
+	if online_listen_btn != null:
+		online_listen_btn.visible = false
+		_apply_btn_icon(online_listen_btn, "speaker_on", "ON")
 	if online_emote_btn != null:
 		online_emote_btn.visible = false
 	if _emote_overlay != null:
@@ -1300,11 +1330,33 @@ func _build_ui() -> void:
 			mb_sb.bg_color = Color(0.14, 0.46, 0.24, 0.92) if on else Color(0.18, 0.16, 0.15, 0.88)
 	)
 	hud_layer.add_child(online_mic_btn)
+	online_listen_btn = Button.new()
+	_apply_btn_icon(online_listen_btn, "speaker_on", "ON")
+	online_listen_btn.position = Vector2(vw - 194, 186)
+	online_listen_btn.size = Vector2(44, 34)
+	online_listen_btn.z_index = 60
+	online_listen_btn.visible = false
+	online_listen_btn.add_theme_font_size_override("font_size", 16)
+	var lb_sb: StyleBoxFlat = StyleBoxFlat.new()
+	lb_sb.bg_color = Color(0.14, 0.34, 0.42, 0.90)
+	lb_sb.set_corner_radius_all(8)
+	online_listen_btn.add_theme_stylebox_override("normal", lb_sb)
+	if _voice_chat_1v1 != null and _voice_chat_1v1.has_signal("listen_changed"):
+		_voice_chat_1v1.listen_changed.connect(func(on: bool):
+			if online_listen_btn != null:
+				_apply_btn_icon(online_listen_btn, "speaker_on" if on else "speaker_off", "ON" if on else "MUTE")
+				lb_sb.bg_color = Color(0.14, 0.34, 0.42, 0.90) if on else Color(0.32, 0.16, 0.16, 0.90)
+		)
+	online_listen_btn.pressed.connect(func():
+		if _voice_chat_1v1 != null:
+			_voice_chat_1v1.toggle_listen()
+	)
+	hud_layer.add_child(online_listen_btn)
 
 	online_emote_btn = Button.new()
-	online_emote_btn.text = "💀"
-	online_emote_btn.position = Vector2(vw - 224, 186)
-	online_emote_btn.size = Vector2(74, 34)
+	_apply_btn_icon(online_emote_btn, "skull", "EMOTE")
+	online_emote_btn.position = Vector2(vw - 246, 186)
+	online_emote_btn.size = Vector2(46, 34)
 	online_emote_btn.z_index = 60
 	online_emote_btn.visible = false
 	online_emote_btn.add_theme_font_size_override("font_size", 18)
@@ -2323,7 +2375,7 @@ func _show_intro() -> void:
 	t_tw.tween_property(title, "modulate", Color(0.90, 0.84, 0.76, 1.0), 2.4).set_trans(Tween.TRANS_SINE)
 
 	var ornament: Label = Label.new()
-	ornament.text = "───  ✦  ───"
+	ornament.text = "---  *  ---"
 	ornament.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ornament.add_theme_color_override("font_color", Color(0.77, 0.57, 0.42, 0.90))
 	ornament.add_theme_font_size_override("font_size", 18)
@@ -2340,7 +2392,7 @@ func _show_intro() -> void:
 	vb.add_child(desc)
 
 	var has_saved_run: bool = _has_save()
-	var play_btn_label: String = "►  CONTINUAR CAMPAÑA" if has_saved_run else "►  JUGAR CAMPAÑA"
+	var play_btn_label: String = "CONTINUAR CAMPAÑA" if has_saved_run else "JUGAR CAMPAÑA"
 	var play_btn: Button = _make_btn(play_btn_label, Color(0.53, 0.09, 0.14), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		mode = "campaign"
@@ -2370,7 +2422,7 @@ func _show_intro() -> void:
 	))
 	vb.add_child(modes)
 
-	var prac_btn: Button = _make_btn("🎯  PRÁCTICA vs AMIGOS (15 / 30)", Color(0.15, 0.26, 0.28), func():
+	var prac_btn: Button = _make_btn("PRÁCTICA vs AMIGOS (15 / 30)", Color(0.15, 0.26, 0.28), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		_show_practice_picker()
 	)
@@ -2378,7 +2430,7 @@ func _show_intro() -> void:
 	prac_btn.add_theme_font_size_override("font_size", 18)
 	vb.add_child(prac_btn)
 
-	var online_btn: Button = _make_btn("⚔  1v1 ONLINE (SALA)", Color(0.16, 0.34, 0.42), func():
+	var online_btn: Button = _make_btn("1v1 ONLINE (SALA)", Color(0.16, 0.34, 0.42), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		_show_online_lobby()
 	)
@@ -2386,7 +2438,7 @@ func _show_intro() -> void:
 	online_btn.add_theme_font_size_override("font_size", 19)
 	vb.add_child(online_btn)
 
-	var online2v2_btn: Button = _make_btn("👥  2v2 ONLINE (EQUIPOS)", Color(0.24, 0.30, 0.48), func():
+	var online2v2_btn: Button = _make_btn("2v2 ONLINE (EQUIPOS)", Color(0.24, 0.30, 0.48), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		_open_online_2v2()
 	)
@@ -2394,7 +2446,7 @@ func _show_intro() -> void:
 	online2v2_btn.add_theme_font_size_override("font_size", 19)
 	vb.add_child(online2v2_btn)
 
-	var online3v3_btn: Button = _make_btn("⚔  3v3 ONLINE (PUNTA Y HACHA)", Color(0.32, 0.22, 0.44), func():
+	var online3v3_btn: Button = _make_btn("3v3 ONLINE (PUNTA Y HACHA)", Color(0.32, 0.22, 0.44), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		_open_online_3v3()
 	)
@@ -2402,7 +2454,7 @@ func _show_intro() -> void:
 	online3v3_btn.add_theme_font_size_override("font_size", 18)
 	vb.add_child(online3v3_btn)
 
-	var tut_btn: Button = _make_btn("📖  TUTORIAL (A 12)", Color(0.29, 0.25, 0.20), func():
+	var tut_btn: Button = _make_btn("TUTORIAL (A 12)", Color(0.29, 0.25, 0.20), func():
 		AudioManager.fade_ambient(-20.0, 0.9)
 		_show_tutorial_rules()
 	)
@@ -2410,7 +2462,7 @@ func _show_intro() -> void:
 	tut_btn.add_theme_font_size_override("font_size", 18)
 	vb.add_child(tut_btn)
 
-	var lore_btn: Button = _make_btn("▶  Ver Prólogo (Cinemática)", Color(0.14, 0.11, 0.18), func():
+	var lore_btn: Button = _make_btn("Ver Prólogo (Cinemática)", Color(0.14, 0.11, 0.18), func():
 		_show_story_cutscene("prologo", func(): pass)
 	)
 	lore_btn.custom_minimum_size = Vector2(0, 50)
@@ -2418,7 +2470,7 @@ func _show_intro() -> void:
 	vb.add_child(lore_btn)
 
 	if _has_save():
-		var reset_btn: Button = _make_btn("↺  NUEVA PARTIDA (Reiniciar desde Mesa 1)", Color(0.18, 0.16, 0.24), func():
+		var reset_btn: Button = _make_btn("NUEVA PARTIDA (Reiniciar desde Mesa 1)", Color(0.18, 0.16, 0.24), func():
 			AudioManager.fade_ambient(-20.0, 0.9)
 			mode = "campaign"
 			_begin_run()
@@ -2482,7 +2534,7 @@ func _show_map() -> void:
 	overlay.add_child(hdr)
 
 	var back_menu_btn: Button = Button.new()
-	back_menu_btn.text = "← MENÚ"
+	back_menu_btn.text = "< MENÚ"
 	back_menu_btn.position = Vector2(14, 22)
 	back_menu_btn.size = Vector2(108, 44)
 	back_menu_btn.add_theme_font_size_override("font_size", 15)
@@ -2546,7 +2598,7 @@ func _show_map() -> void:
 		var pin: Button = Button.new()
 		pin.position = Vector2(px - btn_sz * 0.5, py - btn_sz * 0.5)
 		pin.size = Vector2(btn_sz, btn_sz)
-		pin.text = ("✓" if done else str(pt["rom"]))
+		pin.text = ("OK" if done else str(pt["rom"]))
 		pin.add_theme_font_size_override("font_size", 22 if curr else 18)
 		pin.add_theme_color_override("font_color", Color(0.94, 0.89, 0.80))
 		var pst: StyleBoxFlat = StyleBoxFlat.new()
@@ -2598,7 +2650,7 @@ func _show_map() -> void:
 			tl.add_theme_font_size_override("font_size", 18)
 			tl.add_theme_color_override("font_color", Color(0.87, 0.71, 0.56))
 			thb.add_child(tl)
-			var xbtn: Button = _make_btn("✕", Color(0.21, 0.14, 0.18), func(): drawer.visible = false)
+			var xbtn: Button = _make_btn("X", Color(0.21, 0.14, 0.18), func(): drawer.visible = false)
 			xbtn.custom_minimum_size = Vector2(36, 30)
 			thb.add_child(xbtn)
 			dvb.add_child(thb)
@@ -2612,7 +2664,7 @@ func _show_map() -> void:
 				var info: Dictionary = _get_node_rival(ni)
 				var n_done: bool = ni < node_idx
 				var n_lock: bool = ni > node_idx
-				var badge: String = ("✓ " if n_done else ("🔒 " if n_lock else "► "))
+				var badge: String = ("[OK] " if n_done else ("[X] " if n_lock else "> "))
 				var nb: Button = _make_btn("%s[%s] %s\nA %d pts · +%d oros" % [badge, role, str(info["name"]), int(info["target"]), int(info["reward"])], Color(0.15, 0.23, 0.22) if n_done else (Color(0.12, 0.13, 0.20) if n_lock else Color(0.49, 0.13, 0.13)), func():
 					_show_node_preview(ni)
 				)
@@ -2635,7 +2687,7 @@ func _show_map() -> void:
 	actions.size = Vector2(vw - 40, 56)
 	actions.add_theme_constant_override("separation", 12)
 	actions.add_child(_make_btn("PULPERÍA", Color(0.34, 0.26, 0.21), _show_shop))
-	actions.add_child(_make_btn("IR A LA MESA ►", Color(0.55, 0.10, 0.15), _show_chapter))
+	actions.add_child(_make_btn("IR A LA MESA >", Color(0.55, 0.10, 0.15), _show_chapter))
 	overlay.add_child(actions)
 
 func _show_node_preview(idx: int) -> void:
@@ -2713,7 +2765,7 @@ func _show_node_preview(idx: int) -> void:
 
 	var relato_ids: Array = ["parroquiano","pulpero","dama","caballero","soldado_realista","oficial_realista","miliciano","patriota","resero","payador","rastreador","matrero","lechuza","bruja","diablo_menor","mandinga","capataz","tata"]
 	var rk: String = relato_ids[clampi(idx, 0, relato_ids.size() - 1)]
-	var nbtn: Button = _make_btn("♪  Escuchar relato", Color(0.14, 0.14, 0.18), func():
+	var nbtn: Button = _make_btn("Escuchar relato", Color(0.14, 0.14, 0.18), func():
 		_play_story_audio("res://assets/audio/narrador/relato_%s.mp3" % rk)
 	)
 	nbtn.custom_minimum_size = Vector2(0, 50)
@@ -2722,15 +2774,15 @@ func _show_node_preview(idx: int) -> void:
 
 	var hb: HBoxContainer = HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
-	hb.add_child(_make_btn("← VOLVER AL MAPA", Color(0.19, 0.17, 0.17), _show_map))
+	hb.add_child(_make_btn("< VOLVER AL MAPA", Color(0.19, 0.17, 0.17), _show_map))
 	if idx == node_idx:
-		hb.add_child(_make_btn("SENTARSE A JUGAR ►", Color(0.55, 0.10, 0.15), _show_chapter))
+		hb.add_child(_make_btn("SENTARSE A JUGAR >", Color(0.55, 0.10, 0.15), _show_chapter))
 	elif done:
 		var db: Button = _make_btn("YA VENCIDO", Color(0.15, 0.24, 0.24), func(): pass)
 		db.disabled = true
 		hb.add_child(db)
 	else:
-		var lb: Button = _make_btn("🔒 BLOQUEADO", Color(0.16, 0.19, 0.29), func(): pass)
+		var lb: Button = _make_btn("BLOQUEADO", Color(0.16, 0.19, 0.29), func(): pass)
 		lb.disabled = true
 		hb.add_child(lb)
 	vb.add_child(hb)
@@ -3007,7 +3059,7 @@ func _make_voice_picker() -> Button:
 	var b: Button = Button.new()
 	b.custom_minimum_size = Vector2(0, 60)
 	b.add_theme_font_size_override("font_size", 17)
-	b.text = "🎙  Voz: %s   ▾" % _campaign_voice_label(_campaign_voice())
+	b.text = "Voz: %s" % _campaign_voice_label(_campaign_voice())
 	_apply_ornate_style(b, Color(0.16, 0.14, 0.16, 0.96), 14)
 	b.pressed.connect(func(): _open_voice_picker_modal(b))
 	return b
@@ -3116,18 +3168,18 @@ func _open_voice_picker_modal(trigger_btn: Button) -> void:
 		row.add_child(info)
 
 		var nm: Label = Label.new()
-		nm.text = ("✓ " if is_sel else "") + cname
+		nm.text = ("[OK] " if is_sel else "") + cname
 		nm.add_theme_font_size_override("font_size", 18)
 		nm.add_theme_color_override("font_color", Color(0.88, 0.76, 0.63) if is_sel else Color(0.89, 0.84, 0.78))
 		info.add_child(nm)
 
-		var choose_btn: Button = _make_btn("Usar ▶", Color(0.34, 0.24, 0.23, 0.98) if is_sel else Color(0.17, 0.16, 0.18, 0.96), func():
+		var choose_btn: Button = _make_btn("Usar >", Color(0.34, 0.24, 0.23, 0.98) if is_sel else Color(0.17, 0.16, 0.18, 0.96), func():
 			var cfg: ConfigFile = ConfigFile.new()
 			cfg.set_value("voice", "id", cid)
 			cfg.save(VOICE_CFG)
 			_refresh_player_hand()
 			if is_instance_valid(trigger_btn):
-				trigger_btn.text = "🎙  Voz: %s   ▾" % cname
+				trigger_btn.text = "Voz: %s" % cname
 			AudioManager.play_char_voice(cid if not cid.is_empty() else "matias", "p_truco", true)
 			bg_dim.queue_free()
 		)
@@ -3215,6 +3267,8 @@ func _sync_hud() -> void:
 		online_exit_btn.visible = show_onl
 	if online_mic_btn != null:
 		online_mic_btn.visible = show_onl
+	if online_listen_btn != null:
+		online_listen_btn.visible = show_onl
 	if online_emote_btn != null:
 		online_emote_btn.visible = show_onl
 	if _emote_overlay != null:
@@ -4241,14 +4295,14 @@ func _end_battle(won: bool) -> void:
 		rew.add_theme_color_override("font_color", Color(0.84, 0.66, 0.39))
 		rew.add_theme_font_size_override("font_size", 18)
 		vb.add_child(rew)
-		vb.add_child(_make_btn("VER CAMINO DE POSTAS →", Color(0.34, 0.26, 0.21), func():
+		vb.add_child(_make_btn("VER CAMINO DE POSTAS >", Color(0.34, 0.26, 0.21), func():
 			_show_map()
 		))
 		vb.add_child(_make_btn("PULPERÍA DE MACUMBAS", Color(0.28, 0.38, 0.16), func():
 			_show_shop()
 		))
 	elif won and last_node and mode == "campaign":
-		vb.add_child(_make_btn("▶  VER FINAL (CINEMÁTICA)", Color(0.52, 0.12, 0.16), func():
+		vb.add_child(_make_btn("VER FINAL (CINEMÁTICA)", Color(0.52, 0.12, 0.16), func():
 			_show_story_cutscene("final", func(): _show_intro())
 		))
 	elif not won and mode == "campaign":
@@ -4259,7 +4313,7 @@ func _end_battle(won: bool) -> void:
 	elif mode == "practice":
 		if not _rival_voice_char_id().is_empty():
 			AudioManager.play_char_voice(_rival_voice_char_id(), "derrota" if won else "victoria")
-		vb.add_child(_make_btn("▶  REVANCHA (A %d)" % practice_target, Color(0.15, 0.29, 0.24), func():
+		vb.add_child(_make_btn("REVANCHA (A %d)" % practice_target, Color(0.15, 0.29, 0.24), func():
 			p_score = 0
 			r_score = 0
 			mano_is_player = true
@@ -4268,10 +4322,10 @@ func _end_battle(won: bool) -> void:
 			_load_rival_art()
 			_start_hand()
 		))
-		vb.add_child(_make_btn("⇄  ELEGIR OTRO AMIGO", Color(0.26, 0.34, 0.44), _show_practice_picker))
+		vb.add_child(_make_btn("ELEGIR OTRO AMIGO", Color(0.26, 0.34, 0.44), _show_practice_picker))
 		vb.add_child(_make_btn("VOLVER AL INICIO", Color(0.52, 0.10, 0.15), _show_intro))
 	elif mode == "tutorial":
-		vb.add_child(_make_btn("▶  OTRA PRÁCTICA (A 12)", Color(0.15, 0.29, 0.24), func():
+		vb.add_child(_make_btn("OTRA PRÁCTICA (A 12)", Color(0.15, 0.29, 0.24), func():
 			p_score = 0
 			r_score = 0
 			mano_is_player = true
@@ -4285,7 +4339,7 @@ func _end_battle(won: bool) -> void:
 	elif mode == "online":
 		if not _rival_voice_char_id().is_empty():
 			AudioManager.play_char_voice(_rival_voice_char_id(), "derrota" if won else "victoria")
-		vb.add_child(_make_btn("⚔  REVANCHA", Color(0.15, 0.29, 0.24), func():
+		vb.add_child(_make_btn("REVANCHA", Color(0.15, 0.29, 0.24), func():
 			OnlineClient.send_game({"type": "rematch"})
 			p_score = 0
 			r_score = 0
@@ -4394,7 +4448,7 @@ func _show_shop() -> void:
 		row.add_child(hbox)
 		vb.add_child(row)
 
-	vb.add_child(_make_btn("VOLVER AL CAMINO →", Color(0.55, 0.10, 0.15), _show_map))
+	vb.add_child(_make_btn("VOLVER AL CAMINO >", Color(0.55, 0.10, 0.15), _show_map))
 
 func _on_rival_sena_tick() -> void:
 	if mode == "online" or hand_over or overlay.visible or r_hand.is_empty():
@@ -4444,7 +4498,7 @@ func _on_idle_taunt() -> void:
 
 
 # ==========================================================
-# MODO 1v1 ONLINE (APK MATÍAS ↔ PWA SABRI)
+# MODO 1v1 ONLINE (APK MATIAS / PWA SABRI)
 # ==========================================================
 func _show_online_lobby() -> void:
 	overlay.visible = true
@@ -4479,7 +4533,7 @@ func _show_online_lobby() -> void:
 
 	var saved_snap: Dictionary = OnlineClient.load_match_snapshot()
 	if not saved_snap.is_empty() and str(saved_snap.get("room_code", "")).length() >= 3:
-		var res_btn: Button = _make_btn("▶ VOLVER A SALA %s (%d - %d)" % [str(saved_snap.get("room_code", "")), int(saved_snap.get("p_score", 0)), int(saved_snap.get("r_score", 0))], Color(0.18, 0.38, 0.36), func():
+		var res_btn: Button = _make_btn("VOLVER A SALA %s (%d - %d)" % [str(saved_snap.get("room_code", "")), int(saved_snap.get("p_score", 0)), int(saved_snap.get("r_score", 0))], Color(0.18, 0.38, 0.36), func():
 			_resume_online_from_snapshot(saved_snap)
 		)
 		vb.add_child(res_btn)
@@ -4494,11 +4548,11 @@ func _show_online_lobby() -> void:
 
 	var pts_row: HBoxContainer = HBoxContainer.new()
 	pts_row.add_theme_constant_override("separation", 10)
-	var b15: Button = _make_btn("A 15 pts" + (" ✓" if online_target == 15 else ""), Color(0.40, 0.32, 0.23) if online_target == 15 else Color(0.16, 0.16, 0.18), func():
+	var b15: Button = _make_btn("A 15 pts" + (" *" if online_target == 15 else ""), Color(0.40, 0.32, 0.23) if online_target == 15 else Color(0.16, 0.16, 0.18), func():
 		online_target = 15
 		_show_online_lobby()
 	)
-	var b30: Button = _make_btn("A 30 pts" + (" ✓" if online_target == 30 else ""), Color(0.40, 0.32, 0.23) if online_target == 30 else Color(0.16, 0.16, 0.18), func():
+	var b30: Button = _make_btn("A 30 pts" + (" *" if online_target == 30 else ""), Color(0.40, 0.32, 0.23) if online_target == 30 else Color(0.16, 0.16, 0.18), func():
 		online_target = 30
 		_show_online_lobby()
 	)
@@ -4510,11 +4564,11 @@ func _show_online_lobby() -> void:
 
 	var flor_row: HBoxContainer = HBoxContainer.new()
 	flor_row.add_theme_constant_override("separation", 10)
-	var bf_on: Button = _make_btn("CON CANTORA" + (" ✓" if online_flor else ""), Color(0.17, 0.29, 0.26) if online_flor else Color(0.16, 0.16, 0.18), func():
+	var bf_on: Button = _make_btn("CON CANTORA" + (" *" if online_flor else ""), Color(0.17, 0.29, 0.26) if online_flor else Color(0.16, 0.16, 0.18), func():
 		online_flor = true
 		_show_online_lobby()
 	)
-	var bf_off: Button = _make_btn("SIN CANTORA" + (" ✓" if not online_flor else ""), Color(0.52, 0.19, 0.16) if not online_flor else Color(0.16, 0.16, 0.18), func():
+	var bf_off: Button = _make_btn("SIN CANTORA" + (" *" if not online_flor else ""), Color(0.52, 0.19, 0.16) if not online_flor else Color(0.16, 0.16, 0.18), func():
 		online_flor = false
 		_show_online_lobby()
 	)
@@ -4524,7 +4578,7 @@ func _show_online_lobby() -> void:
 	flor_row.add_child(bf_off)
 	vb.add_child(flor_row)
 
-	var char_btn: Button = _make_btn("🎭  PERSONAJE: %s  (%s)" % [str(my_ch["name"]).to_upper(), str(my_ch["tag"])], my_ch["accent"].darkened(0.35), _show_online_char_picker)
+	var char_btn: Button = _make_btn("PERSONAJE: %s  (%s)" % [str(my_ch["name"]).to_upper(), str(my_ch["tag"])], my_ch["accent"].darkened(0.35), _show_online_char_picker)
 	char_btn.custom_minimum_size = Vector2(0, 50)
 	vb.add_child(char_btn)
 
@@ -4581,18 +4635,18 @@ func _show_online_lobby() -> void:
 	vb.add_child(join_btn)
 
 	online_status_lbl = Label.new()
-	online_status_lbl.text = "Servidor listo ✓" if OnlineClient.is_configured() else "⚠ Primero configurá la URL gratis (Supabase o Worker)."
+	online_status_lbl.text = "Servidor listo" if OnlineClient.is_configured() else "Primero configurá la URL gratis (Supabase o Worker)."
 	online_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	online_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	online_status_lbl.add_theme_color_override("font_color", Color(0.51, 0.64, 0.72) if OnlineClient.is_configured() else Color(0.86, 0.60, 0.44))
 	online_status_lbl.add_theme_font_size_override("font_size", 16)
 	vb.add_child(online_status_lbl)
 
-	var cfg_btn: Button = _make_btn("⚙  Configurar servidor gratis", Color(0.22, 0.24, 0.32), _show_online_server_config)
+	var cfg_btn: Button = _make_btn("Configurar servidor gratis", Color(0.22, 0.24, 0.32), _show_online_server_config)
 	cfg_btn.custom_minimum_size = Vector2(0, 50)
 	vb.add_child(cfg_btn)
 
-	var back_btn: Button = _make_btn("← VOLVER", Color(0.16, 0.15, 0.20), _show_intro)
+	var back_btn: Button = _make_btn("< VOLVER", Color(0.16, 0.15, 0.20), _show_intro)
 	back_btn.custom_minimum_size = Vector2(0, 50)
 	vb.add_child(back_btn)
 
@@ -4643,7 +4697,7 @@ Pegá tu Project URL y tu anon public key.
 		OnlineClient.save_config(url_in.text, key_in.text)
 		_show_online_lobby()
 	))
-	vb.add_child(_make_btn("← VOLVER AL LOBBY", Color(0.18, 0.17, 0.21), _show_online_lobby))
+	vb.add_child(_make_btn("< VOLVER AL LOBBY", Color(0.18, 0.17, 0.21), _show_online_lobby))
 
 func _on_online_status(txt: String) -> void:
 	if is_instance_valid(online_status_lbl):
@@ -4653,7 +4707,7 @@ func _on_online_error(reason: String) -> void:
 	if is_instance_valid(_online_2v2_node):
 		return # el 2v2 maneja su propia red
 	if is_instance_valid(online_status_lbl):
-		online_status_lbl.text = "⚠ " + reason
+		online_status_lbl.text = reason
 		online_status_lbl.add_theme_color_override("font_color", Color(0.98, 0.48, 0.42))
 	elif mode == "online" and not overlay.visible:
 		_save_online_snapshot()
@@ -5424,7 +5478,7 @@ func _show_tutorial_rules() -> void:
 
 	var sections: Array = [
 		["1. OBJETIVO", "Ganar la partida sumando puntos (en esta práctica se juega a 12; en el clásico, a 15 o 30). Cada mano reparte 3 cartas por jugador."],
-		["2. FUERZA DE LAS CARTAS (DE MAYOR A MENOR)", "1♠ (Ancho de Espadas) > 1♣ (Ancho de Bastos) > 7♠ > 7♦ > 3 > 2 > 1♥ / 1♦ > 12 > 11 > 10 > 7♥ / 7♣ > 6 > 5 > 4."],
+		["2. FUERZA DE LAS CARTAS (DE MAYOR A MENOR)", "1 Espadas (Ancho) > 1 Bastos (Ancho) > 7 Espadas > 7 Oros > 3 > 2 > 1 Copas / 1 Oros > 12 > 11 > 10 > 7 Copas / 7 Bastos > 6 > 5 > 4."],
 		["3. CÓMO SE GANA LA MANO", "Se juegan 3 bazas (rondas). Gana quien gana 2 bazas. Si empatan (parda) la 1ra, gana quien gane la 2da. Si empatan la 2da o 3ra, gana quien ganó la 1ra."],
 		["4. ENVIDO (EL TANTO)", "Solo se canta en la 1ra baza. Dos cartas del mismo palo suman 20 + su valor (10, 11 y 12 valen 0). Si no tenés dos del mismo palo, vale tu carta más alta. Máximo: 33 (7 y 6).
 • Envido: 2 pts (no quiero: 1)
@@ -5466,7 +5520,7 @@ Solo puede volver a subir quien dijo «Quiero»."],
 		card.add_child(cvb)
 		rules_vb.add_child(card)
 
-	var play_tut: Button = _make_btn("▶  EMPEZAR PRÁCTICA A 12 (vs Gato Gaucho)", Color(0.14, 0.27, 0.23), func():
+	var play_tut: Button = _make_btn("EMPEZAR PRÁCTICA A 12 (vs Gato Gaucho)", Color(0.14, 0.27, 0.23), func():
 		mode = "tutorial"
 		p_score = 0
 		r_score = 0
@@ -5481,7 +5535,7 @@ Solo puede volver a subir quien dijo «Quiero»."],
 	play_tut.add_theme_font_size_override("font_size", 19)
 	root_vb.add_child(play_tut)
 
-	var back_btn: Button = _make_btn("← VOLVER AL INICIO", Color(0.18, 0.17, 0.21), _show_intro)
+	var back_btn: Button = _make_btn("< VOLVER AL INICIO", Color(0.18, 0.17, 0.21), _show_intro)
 	back_btn.custom_minimum_size = Vector2(0, 50)
 	root_vb.add_child(back_btn)
 
@@ -5517,7 +5571,7 @@ func _show_practice_picker() -> void:
 	var pts_row: HBoxContainer = HBoxContainer.new()
 	pts_row.add_theme_constant_override("separation", 12)
 	var b15: Button = _make_btn(
-		("✓ A 15 PUNTOS" if practice_target == 15 else "A 15 PUNTOS"),
+		("A 15 PUNTOS *" if practice_target == 15 else "A 15 PUNTOS"),
 		Color(0.17, 0.33, 0.30) if practice_target == 15 else Color(0.15, 0.17, 0.25),
 		func():
 			practice_target = 15
@@ -5526,7 +5580,7 @@ func _show_practice_picker() -> void:
 	b15.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b15.custom_minimum_size = Vector2(0, 50)
 	var b30: Button = _make_btn(
-		("✓ A 30 PUNTOS" if practice_target == 30 else "A 30 PUNTOS"),
+		("A 30 PUNTOS *" if practice_target == 30 else "A 30 PUNTOS"),
 		Color(0.17, 0.33, 0.30) if practice_target == 30 else Color(0.15, 0.17, 0.25),
 		func():
 			practice_target = 30
@@ -5574,7 +5628,7 @@ func _show_practice_picker() -> void:
 		b.add_theme_font_size_override("font_size", 16)
 		list_vb.add_child(b)
 
-	var back_btn: Button = _make_btn("← VOLVER AL INICIO", Color(0.18, 0.17, 0.21), _show_intro)
+	var back_btn: Button = _make_btn("< VOLVER AL INICIO", Color(0.18, 0.17, 0.21), _show_intro)
 	back_btn.custom_minimum_size = Vector2(0, 52)
 	vb.add_child(back_btn)
 
@@ -5623,7 +5677,7 @@ func _show_online_char_picker() -> void:
 		var acc: Color = ch["accent"]
 		var cantos: Dictionary = ch.get("cantos", {})
 		var btn_txt: String = "%s%s  —  %s\n\"%s\"" % [
-			"✓ " if selected else "",
+			"* " if selected else "",
 			str(ch["name"]).to_upper(),
 			str(ch["tag"]),
 			str(cantos.get("truco", "¡Truco!"))
@@ -5637,7 +5691,7 @@ func _show_online_char_picker() -> void:
 		b.custom_minimum_size = Vector2(0, 74)
 		list_vb.add_child(b)
 
-	var back_b: Button = _make_btn("← VOLVER AL LOBBY", Color(0.18, 0.17, 0.21), _show_online_lobby)
+	var back_b: Button = _make_btn("< VOLVER AL LOBBY", Color(0.18, 0.17, 0.21), _show_online_lobby)
 	back_b.custom_minimum_size = Vector2(0, 50)
 	vb.add_child(back_b)
 

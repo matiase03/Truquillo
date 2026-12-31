@@ -133,6 +133,32 @@ var _voice_chat: Node = null
 var _bot_think_timer: float = 0.0
 var _bot_rng := RandomNumberGenerator.new()
 
+
+var _ui_icon_cache: Dictionary = {}
+func _ui_icon(icon_name: String) -> Texture2D:
+	if _ui_icon_cache.has(icon_name):
+		return _ui_icon_cache[icon_name]
+	var path: String = "res://assets/ui/icons/" + icon_name + ".png"
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path)
+	_ui_icon_cache[icon_name] = tex
+	return tex
+
+func _apply_btn_icon(btn: Button, icon_name: String, fallback_txt: String = "") -> void:
+	if btn == null:
+		return
+	var tex: Texture2D = _ui_icon(icon_name)
+	if tex != null:
+		btn.icon = tex
+		btn.text = ""
+		btn.expand_icon = true
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.add_theme_constant_override("icon_max_width", 22)
+	else:
+		btn.icon = null
+		btn.text = fallback_txt
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -427,7 +453,7 @@ func _make_char_grid(on_pick: Callable, cols: int = 4, tile_h: float = 112.0) ->
 
 		var nm: Label = Label.new()
 		var short_nm: String = str(ch["name"])
-		nm.text = ("✓ " if selected else "") + short_nm
+		nm.text = ("* " if selected else "") + short_nm
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.clip_text = true
 		nm.add_theme_font_size_override("font_size", 12)
@@ -599,7 +625,7 @@ func _show_entry() -> void:
 	rule_pill.add_child(rule_l)
 	tvb.add_child(rule_pill)
 
-	var create_btn: Button = _make_btn("👥  CREAR SALA 3v3", Color(0.18, 0.48, 0.26), func():
+	var create_btn: Button = _make_btn("CREAR SALA 3v3", Color(0.18, 0.48, 0.26), func():
 		if _name_input != null and not _name_input.text.strip_edges().is_empty():
 			my_name = _name_input.text.strip_edges()
 		is_host = true
@@ -1036,7 +1062,7 @@ func _host_handle_resp(pid: String, resp: String) -> void:
 					best_team = _team_of(int(s))
 					best_seat = int(s)
 			_host_set_voice(seat, "p_quiero")
-			state["banner"] = "ENVIDO (%s) → Gana %s (+%d)" % [" · ".join(summary), str(seats[best_seat]["name"]), acc_pts]
+			state["banner"] = "ENVIDO (%s) - Gana %s (+%d)" % [" · ".join(summary), str(seats[best_seat]["name"]), acc_pts]
 			_host_add_points(best_team, acc_pts)
 		if str(state.get("phase", "")) == "play":
 			_host_resume_deferred_truco()
@@ -1055,7 +1081,7 @@ func _host_handle_resp(pid: String, resp: String) -> void:
 			var f_b: int = TrucoRules.calc_flor(state["hands"][seat])
 			var w_team: int = by_team if f_a > f_b else (team if f_b > f_a else _team_of(int(state.get("mano_seat", 0))))
 			_host_set_voice(seat, "p_quiero")
-			state["banner"] = "CONTRAFLOR %d vs %d → +%d Equipo %s" % [f_a, f_b, 6, "A" if w_team == 0 else "B"]
+			state["banner"] = "CONTRAFLOR %d vs %d - +%d Equipo %s" % [f_a, f_b, 6, "A" if w_team == 0 else "B"]
 			_host_add_points(w_team, 6)
 		if str(state.get("phase", "")) == "play":
 			_host_resume_deferred_truco()
@@ -1366,7 +1392,7 @@ Personaje: %s" % [my_name, str(me_ch.get("name", ""))]
 
 		var tl: Label = Label.new()
 		var my_t_lobby: int = _team_of(_my_seat()) if _my_seat() != -1 else 0
-		tl.text = "⚔  NOSOTROS" if team_idx == my_t_lobby else "🔥  ELLOS"
+		tl.text = "NOSOTROS" if team_idx == my_t_lobby else "ELLOS"
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tl.add_theme_font_size_override("font_size", 22)
 		tl.add_theme_color_override("font_color", Color(0.76, 0.90, 1.0) if team_idx == 0 else Color(1.0, 0.78, 0.72))
@@ -1411,7 +1437,7 @@ Personaje: %s" % [my_name, str(me_ch.get("name", ""))]
 			lvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			shb.add_child(lvb)
 			var n_lbl: Label = Label.new()
-			n_lbl.text = (("▶ " if is_sel else "") + str(sd["name"])) if occupied else "Asiento libre"
+			n_lbl.text = (("> " if is_sel else "") + str(sd["name"])) if occupied else "Asiento libre"
 			n_lbl.clip_text = true
 			n_lbl.add_theme_font_size_override("font_size", 17)
 			n_lbl.add_theme_color_override("font_color", Color(0.99, 0.94, 0.82) if occupied else Color(0.62, 0.54, 0.44))
@@ -1528,7 +1554,7 @@ func _seat_badge_text(seat: int) -> String:
 	elif _is_pie(seat):
 		tag += " · PIE"
 	if seat == int(state.get("turn_seat", -1)) and str(state.get("phase", "")) == "play":
-		tag += " ▶"
+		tag += " >"
 	return "%s%s" % [str(sd.get("name", "?")), tag]
 
 func _seat_short_role(seat: int) -> String:
@@ -1713,7 +1739,7 @@ func _show_table() -> void:
 	# TOP BAR (compact scoreboard + MIC + SALIR)
 	var mboard: _Match3v3Board = _Match3v3Board.new()
 	mboard.position = Vector2(10, 6)
-	mboard.size = Vector2(vw - 182, 56)
+	mboard.size = Vector2(vw - 230, 56)
 	mboard.us_score = us_pts
 	mboard.them_score = them_pts
 	mboard.target_score = int(state.get("target", 30))
@@ -1735,6 +1761,22 @@ func _show_table() -> void:
 	mic_b.size = Vector2(78, 44)
 	mic_b.z_index = 40
 	_ui_root.add_child(mic_b)
+
+	var lst_on: bool = _voice_chat == null or bool(_voice_chat.listen_enabled)
+	var lst_b: Button = _make_btn(
+		"",
+		Color(0.14, 0.34, 0.42) if lst_on else Color(0.34, 0.16, 0.16),
+		func():
+			if _voice_chat != null:
+				_voice_chat.toggle_listen()
+				_render_current(),
+		44.0, 14
+	)
+	_apply_btn_icon(lst_b, "speaker_on" if lst_on else "speaker_off", "ON" if lst_on else "MUTE")
+	lst_b.position = Vector2(vw - 214, 12)
+	lst_b.size = Vector2(44, 44)
+	lst_b.z_index = 40
+	_ui_root.add_child(lst_b)
 
 	var exit_b: Button = _make_btn("SALIR", Color(0.48, 0.14, 0.10), func():
 		if not is_host:
@@ -1827,11 +1869,11 @@ func _show_table() -> void:
 	var b_dots: String = ""
 	for r in br:
 		if int(r) == -1:
-			b_dots += "◆ "
+			b_dots += "= "
 		elif int(r) == my_team:
-			b_dots += "● "
+			b_dots += "G "
 		else:
-			b_dots += "○ "
+			b_dots += "P "
 	var tl_val: int = int(state.get("truco_level", 0))
 	var tl_txt: String = "VALE 4" if tl_val == 3 else ("RETRUCO" if tl_val == 2 else ("TRUCO" if tl_val == 1 else "RONDA %d" % (br.size() + 1)))
 	var info_p: PanelContainer = _make_panel(Color(0.08, 0.05, 0.03, 0.88), Color(0.84, 0.66, 0.34, 0.82), 10, 4, 8)
@@ -1926,7 +1968,7 @@ func _show_table() -> void:
 		wl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.44))
 		dock_vb.add_child(wl)
 		var win_b: Button = _make_btn(
-			"🔄  JUGAR REVANCHA",
+			"JUGAR REVANCHA",
 			Color(0.18, 0.52, 0.28),
 			func():
 				if is_host:
