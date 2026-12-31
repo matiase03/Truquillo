@@ -540,7 +540,7 @@ func _online_rival_dict() -> Dictionary:
 		return {
 			"id": "online_sabri",
 			"name": nm_w,
-			"chapter": "DUELO 1v1 EN VIVO",
+			"chapter": "1v1 ONLINE",
 			"title": "Online · %s" % nm_w,
 			"target": online_target,
 			"reward": 0,
@@ -573,7 +573,7 @@ func _online_rival_dict() -> Dictionary:
 	return {
 		"id": str(ch["id"]),
 		"name": nm,
-		"chapter": "DUELO 1v1 EN VIVO",
+		"chapter": "1v1 ONLINE",
 		"title": "Online · %s" % nm,
 		"target": online_target,
 		"reward": 0,
@@ -1301,7 +1301,7 @@ func _build_ui() -> void:
 	hud_layer.add_child(online_mic_btn)
 
 	online_emote_btn = Button.new()
-	online_emote_btn.text = "😄"
+	online_emote_btn.text = "💀"
 	online_emote_btn.position = Vector2(vw - 224, 186)
 	online_emote_btn.size = Vector2(74, 34)
 	online_emote_btn.z_index = 60
@@ -3333,7 +3333,11 @@ func _on_player_card_tapped(cv: CardView) -> void:
 	tw.tween_property(cv, "scale", Vector2(0.84, 0.84) if is_p_bomb else Vector2(0.86, 0.86), 0.16).set_ease(Tween.EASE_IN)
 	tw.tween_property(cv, "rotation_degrees", target_rot, 0.16)
 	var p_token: int = hand_reset_id
-	tw.chain().tween_callback(func():
+	var p_done: Array = [false]
+	var finish_p := func():
+		if p_done[0]:
+			return
+		p_done[0] = true
 		if p_token == hand_reset_id and not hand_over:
 			_shake_table(8.2 if is_p_bomb else 4.8)
 			var settle: Tween = create_tween()
@@ -3342,7 +3346,8 @@ func _on_player_card_tapped(cv: CardView) -> void:
 			_after_play("player")
 			if mode == "online":
 				_save_online_snapshot()
-	)
+	tw.chain().tween_callback(finish_p)
+	get_tree().create_timer(0.45).timeout.connect(finish_p)
 
 # ==========================================================
 # IA TÁCTICA CON MEMORIA, PERSONALIDAD Y FALTA ENVIDO REAL
@@ -3477,7 +3482,12 @@ func _after_play(who: String) -> void:
 					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "match_point", TrucoQuotesScript.MATCH_POINT_AHEAD), 3.0)
 				elif randf() < 0.65:
 					_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "win", TrucoQuotesScript.WIN_BAZA), 2.4)
+		# Safety guard: if all 3 bazas were played, never allow an empty winner deadlock
 		var winner: String = _check_hand_winner()
+		if winner == "" and p_played.size() >= 3 and r_played.size() >= 3:
+			var pw_s: int = baza_results.count("player")
+			var rw_s: int = baza_results.count("rival")
+			winner = "player" if pw_s > rw_s else ("rival" if rw_s > pw_s else ("player" if mano_is_player else "rival"))
 		if winner != "":
 			busy = true
 			_render_dock()
