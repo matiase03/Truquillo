@@ -5,6 +5,7 @@ const TrucoAIScript = preload("res://scripts/TrucoAI.gd")
 const TrucoQuotesScript = preload("res://scripts/TrucoQuotes.gd")
 const OnlineRoster = preload("res://scripts/OnlineRoster.gd")
 const StoryCutsceneScript = preload("res://scripts/StoryCutscene.gd")
+const EmoteOverlayScript = preload("res://scripts/EmoteOverlay.gd")
 
 const BOSS_DATA := {
 	"pulpero": {
@@ -19,11 +20,11 @@ const BOSS_DATA := {
 			"play":  "res://assets/layers/pulpero_play.webp",
 			"angry": "res://assets/layers/pulpero_angry.webp"
 		},
-		"story": "Fía a todo el pago y no perdona un vintén.",
+		"story": "Fía a todo el pago. Después anota hasta lo que no le deben.",
 		"stake": "En juego: El nombre de quien firma y 5 oros.",
-		"antes_line": "Acá no se le niega nada a nadie. Se anota.",
+		"antes_line": "Acá se fía. Después vemos cómo se arregla cada uno.",
 		"taunts": ["¿Y? ¿Te dormiste o te dio miedo?", "Dale, forastero, que se enfría la noche."],
-		"win_line": "Yo copio nomás. La libreta grande la firman los señores, en el salón.",
+		"win_line": "Yo copio lo que me mandan. La libreta grande la firman los señores, en el salón. No me preguntes quién la lleva.",
 		"lose_line": "Queda anotado.",
 		"bluff": 0.16, "agg": 0.32, "deception": 0.10, "style": "conservador"
 	},
@@ -43,7 +44,7 @@ const BOSS_DATA := {
 		"stake": "En juego: El paradero del fierro y 6 oros.",
 		"antes_line": "Con el Rey o con la Patria, yo conservo mis peones. Algunos hace cuarenta años.",
 		"taunts": ["Acá los apellidos valen más que los anchos.", "No me hagas perder el tiempo, peón."],
-		"win_line": "Mi firma es tinta. El fierro de marcar lo trajo la Corona. Vaya al retén.",
+		"win_line": "Mi firma no vale tanto como creen. El fierro lo trajeron los realistas. Vaya al retén y pregunte por él.",
 		"lose_line": "Ya le buscaremos un lugar en la cocina.",
 		"bluff": 0.30, "agg": 0.44, "deception": 0.28, "style": "calculador"
 	},
@@ -59,11 +60,11 @@ const BOSS_DATA := {
 			"play":  "res://assets/layers/oficial_realista_play.webp",
 			"angry": "res://assets/layers/oficial_realista_angry.webp"
 		},
-		"story": "Forma a la tropa cada madrugada, incluidos los fusilados.",
+		"story": "Forma a la tropa cada madrugada, también a los fusilados.",
 		"stake": "En juego: Paso por el retén y 7 oros.",
-		"antes_line": "Al Rey se le puede desertar. Lo he visto. Al otro, no.",
+		"antes_line": "Al Rey se le puede desertar. Lo he visto. Del otro no se vuelve.",
 		"taunts": ["¡A ver si tenés temple frente a la disciplina!", "El Rey todo lo ve y todo lo cobra."],
-		"win_line": "Creíamos que traíamos la cruz a esta tierra. Trajimos el fierro.",
+		"win_line": "Creíamos que traíamos la cruz a esta tierra. Después vimos qué era lo que venía detrás.",
 		"lose_line": "Forme fila. Al amanecer pasamos lista.",
 		"bluff": 0.26, "agg": 0.56, "deception": 0.20, "style": "calculador"
 	},
@@ -81,9 +82,9 @@ const BOSS_DATA := {
 		},
 		"story": "Echó al virrey. A la campana no la pudo echar.",
 		"stake": "En juego: Noticias del que canta y 8 oros.",
-		"antes_line": "Echamos al virrey y la campana sigue sonando. Explicame eso.",
+		"antes_line": "Echamos al virrey y la campana sigue sonando. Decime vos qué clase de victoria es esa.",
 		"taunts": ["¡Con pecho y sin miedo, paisano!", "En la mesa y en el campo, el que duda pierde."],
-		"win_line": "Gané batallas y no solté a un solo muerto. En el cruce hay uno que canta lo que no se puede.",
+		"win_line": "En el cruce hay uno que sabe. Le hicieron pagar caro lo que cantó.",
 		"lose_line": "Otro para la tropa.",
 		"bluff": 0.32, "agg": 0.60, "deception": 0.24, "style": "envidero"
 	},
@@ -101,9 +102,9 @@ const BOSS_DATA := {
 		},
 		"story": "Le cosieron la boca. Igual canta.",
 		"stake": "En juego: La copla prohibida y 8 oros.",
-		"antes_line": "Canto lo que vi y me cuesta. Cantá vos, a ver qué te cuesta.",
+		"antes_line": "Canto lo que vi y ya bastante me costó. Si querés saber, sentate.",
 		"taunts": ["La guitarra ya sabe que perdés.", "Tirale un naipe a la copla, paisano."],
-		"win_line": "El que se plantó primero sigue vivo. Le dicen de todo. Buscá al Matrero, que le lleva leña.",
+		"win_line": "Buscá al Matrero. Le lleva leña a uno que no se deja ver mucho. Y no le cantes nada de lo que escuchaste acá.",
 		"lose_line": "Tu nombre ya me rima.",
 		"bluff": 0.34, "agg": 0.52, "deception": 0.35, "style": "envidero"
 	},
@@ -121,9 +122,9 @@ const BOSS_DATA := {
 		},
 		"story": "Se arranca la marca y le vuelve a salir.",
 		"stake": "En juego: El rumbo a la tapera y 9 oros.",
-		"antes_line": "No rezo, no firmo y no duermo. Sentate.",
+		"antes_line": "No rezo, no firmo y no duermo tranquilo. Sentate, si ya llegaste hasta acá.",
 		"taunts": ["En el monte el que duda muere.", "Mostrá si tenés acero o pura lengua."],
-		"win_line": "A vos no te veo marca. La Bruja sabe por qué.",
+		"win_line": "No tenés marca. La Bruja te conoce desde antes de que tuvieras nombre. Andá a verla.",
 		"lose_line": "Andá nomás. Ya te van a venir a buscar.",
 		"bluff": 0.50, "agg": 0.72, "deception": 0.42, "style": "matrero"
 	},
@@ -141,9 +142,9 @@ const BOSS_DATA := {
 		},
 		"story": "Te vio nacer. Sabe lo que tu madre pagó.",
 		"stake": "En juego: La verdad sobre tu nombre y 10 oros.",
-		"antes_line": "Lloraste sin nombre. Tu madre me hizo jurar.",
+		"antes_line": "Te recibí yo. Eras chiquito y llorabas fuerte. Tu madre me hizo jurar que no iba a decir nada.",
 		"taunts": ["Las velas no mienten, paisano... y la tuya ya está chisporroteando.", "¿Te asustó el humo o se te acabaron las cartas buenas?"],
-		"win_line": "No estás en la libreta. Hay uno abajo que te espera desde ese día.",
+		"win_line": "No estás en la libreta. Tu madre no te entregó. La cuenta que te tocaba la cargó ella. Y ahora hay uno abajo que quiere saber qué vas a hacer con eso.",
 		"lose_line": "Volvé cuando aguantes saberlo.",
 		"bluff": 0.36, "agg": 0.68, "deception": 0.44, "style": "envidero"
 	},
@@ -161,9 +162,9 @@ const BOSS_DATA := {
 		},
 		"story": "Abajo lo esperan. Arriba le pusieron todos los nombres malos.",
 		"stake": "En juego: La llave negra y 12 oros.",
-		"antes_line": "Todos bajan a pedirme algo. Yo lo único que sé hacer es esconder gente. Ganame, y te digo de quién.",
+		"antes_line": "Todos bajan a pedirme algo. Yo no regalo nada. Pero vos no venís a pedir, ¿no? Venís a buscar a tu madre.",
 		"taunts": ["¿Sentís el calor? Ya es tu hora.", "Todo el mundo cree que yo inventé la deuda... qué risa."],
-		"win_line": "¿Cómo le dicen ustedes, cuando rezan antes de dormir? Eso. Tata. Yo le discutí una cuenta. Después él contó la historia.",
+		"win_line": "¿Cómo le dicen ustedes al que les cobra, cuando rezan antes de dormir? Tata... Claro. Yo le discutí una cuenta hace mucho. Después él contó la historia como le convenía. Tomá la llave. Y cuando lo veas, no confundas que te hable con cariño con que te quiera bien.",
 		"lose_line": "Quedate un rato. Acá abajo no se oye la campana.",
 		"bluff": 0.42, "agg": 0.76, "deception": 0.48, "style": "tramposo"
 	},
@@ -179,9 +180,9 @@ const BOSS_DATA := {
 			"play":  "res://assets/layers/tata_play.webp",
 			"angry": "res://assets/layers/tata_angry.webp"
 		},
-		"story": "Te recibe con el mate listo, como si te conociera de siempre.",
+		"story": "Tiene el mate listo, como si te conociera de siempre.",
 		"stake": "En juego: Tu madre y todos los que caminan.",
-		"antes_line": "Pasá, criatura. ¿Quién te dijo que esto era un castigo? Acá nadie pasa hambre, nadie se pierde, nadie se muere dos veces. Dame un nombre y te quedás con ella para siempre.",
+		"antes_line": "Pasá, criatura. ¿Quién te dijo que esto era un castigo? Acá nadie pasa hambre, nadie se pierde. Tu madre está acá. Dame un nombre y te quedás con ella.",
 		"ventaja_line": "Yo repartí este mazo antes de que hubiera noche.",
 		"taunts": ["Ricos, reyes, patriotas y gauchos... todos trabajan para mi estancia.", "Inclinate ante la escritura eterna."],
 		"win_line": "¿Y quién los va a cuidar?",
@@ -214,7 +215,7 @@ const CAMPAIGN_NODES := [
 		"base": "oficial_realista", "is_boss": false, "chapter": "Posta III", "name": "Soldado Realista",
 		"title": "Guardia del Camino", "target": 15, "reward": 4, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_realista.webp", "aspect": 0.75,
-		"story": "Hace guardia desde hace años. Nadie lo relevó.",
+		"story": "Hace guardia desde hace años. Nadie vino a relevarlo.",
 		"stake": "Recompensa: 4 oros y paso al Oficial Realista.",
 		"bluff": 0.22, "agg": 0.44, "deception": 0.16, "style": "conservador"
 	},
@@ -250,7 +251,7 @@ const CAMPAIGN_NODES := [
 		"base": "bruja", "is_boss": false, "chapter": "Posta VII", "name": "La Lechuza",
 		"title": "Posta de la Tapera", "target": 15, "reward": 6, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_lechuza.webp", "aspect": 0.6750,
-		"story": "Conoce la voz de todos tus muertos.",
+		"story": "Conoce la voz de tus muertos.",
 		"stake": "Recompensa: 6 oros y paso a La Bruja del Monte.",
 		"bluff": 0.32, "agg": 0.58, "deception": 0.34, "style": "envidero"
 	},
@@ -416,6 +417,9 @@ var online_resuming: bool = false
 var _web_vis_cb: Variant = null
 var online_exit_btn: Button
 var online_mic_btn: Button
+var online_emote_btn: Button
+var _emote_overlay = null
+var _active_cutscene = null
 var _voice_chat_1v1: Node = null
 var online_last_envido_over_truco: bool = false
 
@@ -1243,6 +1247,10 @@ func _build_ui() -> void:
 	if online_mic_btn != null:
 		online_mic_btn.visible = false
 		online_mic_btn.text = "MIC OFF"
+	if online_emote_btn != null:
+		online_emote_btn.visible = false
+	if _emote_overlay != null:
+		_emote_overlay.set_enabled(false)
 		if _voice_chat_1v1 != null:
 			_voice_chat_1v1.stop_session()
 	online_exit_btn.add_theme_font_size_override("font_size", 18)
@@ -1291,6 +1299,37 @@ func _build_ui() -> void:
 			mb_sb.bg_color = Color(0.14, 0.46, 0.24, 0.92) if on else Color(0.18, 0.16, 0.15, 0.88)
 	)
 	hud_layer.add_child(online_mic_btn)
+
+	online_emote_btn = Button.new()
+	online_emote_btn.text = "😄"
+	online_emote_btn.position = Vector2(vw - 224, 186)
+	online_emote_btn.size = Vector2(74, 34)
+	online_emote_btn.z_index = 60
+	online_emote_btn.visible = false
+	online_emote_btn.add_theme_font_size_override("font_size", 18)
+	online_emote_btn.add_theme_color_override("font_color", Color(0.98, 0.92, 0.78))
+	var emb_sb := StyleBoxFlat.new()
+	emb_sb.bg_color = Color(0.24, 0.14, 0.11, 0.88)
+	emb_sb.border_color = Color(0.84, 0.64, 0.38, 0.82)
+	emb_sb.set_border_width_all(1)
+	emb_sb.set_corner_radius_all(8)
+	online_emote_btn.add_theme_stylebox_override("normal", emb_sb)
+	online_emote_btn.add_theme_stylebox_override("hover", emb_sb)
+	online_emote_btn.add_theme_stylebox_override("pressed", emb_sb)
+	online_emote_btn.pressed.connect(func():
+		if _emote_overlay != null:
+			_emote_overlay.toggle_picker()
+	)
+	hud_layer.add_child(online_emote_btn)
+
+	_emote_overlay = EmoteOverlayScript.new()
+	add_child(_emote_overlay)
+	_emote_overlay.emote_selected.connect(func(eid: String):
+		if mode != "online" or overlay.visible:
+			return
+		_emote_overlay.show_emote(eid, false)
+		OnlineClient.send_game({"type": "emote", "emote": eid})
+	)
 
 	flash_rect = ColorRect.new()
 	flash_rect.set_anchors_preset(PRESET_FULL_RECT)
@@ -3130,6 +3169,10 @@ func _sync_hud() -> void:
 		online_exit_btn.visible = show_onl
 	if online_mic_btn != null:
 		online_mic_btn.visible = show_onl
+	if online_emote_btn != null:
+		online_emote_btn.visible = show_onl
+	if _emote_overlay != null:
+		_emote_overlay.set_enabled(show_onl)
 
 func _can_raise_envido(call: String) -> bool:
 	if envido_stack.has("FALTA"):
@@ -4757,6 +4800,10 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 		var c: Variant = msg.get("card", {})
 		if c is Dictionary:
 			_rival_play_remote_card(c)
+	elif t == "emote":
+		var eid: String = str(msg.get("emote", ""))
+		if _emote_overlay != null and not eid.is_empty():
+			_emote_overlay.show_emote(eid, true)
 	elif t == "mazo":
 		_drama("AL MAZO", "voz_mazo", true)
 		_finish_hand("player", int(msg.get("pts", maxi(1, truco_level + 1))))
@@ -5683,18 +5730,27 @@ func _play_story_audio(res_path: String) -> void:
 			_story_audio_player.play()
 
 func _show_story_cutscene(kind: String, on_done: Callable) -> void:
+	if is_instance_valid(_active_cutscene):
+		return
 	AudioManager.stop_voice()
+	if _story_audio_player != null:
+		_story_audio_player.stop()
 	var cs = StoryCutsceneScript.new()
+	_active_cutscene = cs
+	cs.finished.connect(func():
+		if _active_cutscene == cs:
+			_active_cutscene = null
+	)
 	add_child(cs)
 	if kind == "prologo":
 		cs.setup("Prólogo", [
-			{"img": "res://assets/cutscenes/prologo_1.webp", "text": "Velamos a tu madre con cuatro velas, porque para más no daba. A medianoche sonó una campana. En el pago no hay iglesia.", "duration": 12.0},
-			{"img": "res://assets/cutscenes/prologo_2.webp", "text": "Ella se sentó, pidió las alpargatas y se fue. En la puerta dijo una sola cosa, sin darse vuelta: «No me sigas, que a vos no te conocen».", "duration": 13.5},
+			{"img": "res://assets/cutscenes/prologo_1.webp", "text": "Velamos a tu madre con cuatro velas, porque para más no daba. Cerca de la medianoche sonó una campana. En el pago no había iglesia.", "duration": 12.0},
+			{"img": "res://assets/cutscenes/prologo_2.webp", "text": "Ella abrió los ojos, buscó las alpargatas y salió sin apuro. En la puerta te dijo: «No me sigas. A vos no te conocen». A la mañana, sus huellas seguían frescas en el barro.", "duration": 20.2},
 		], "res://assets/audio/narrador/prologo.mp3", on_done)
 	else:
 		cs.setup("Final", [
-			{"img": "res://assets/cutscenes/final_1.webp", "text": "Echás la libreta al fogón. La campana suena una vez más, rajada, y se calla. Tu madre deja la escoba. Te mira, te reconoce, pregunta si comiste.", "duration": 22.0},
-			{"img": "res://assets/cutscenes/final_2.webp", "text": "El Tata sigue sentado, sin peones, cebando un mate que nadie le recibe. Desde esa noche los muertos se quedan donde los dejan. Algunos lo festejan. Otros rezan bajito, por las dudas, y esperan que no conteste nadie.", "duration": 28.5},
+			{"img": "res://assets/cutscenes/final_1.webp", "text": "Echás la libreta al fogón. La campana suena una vez más, torcida, como rajada por dentro, y se calla. Tu madre deja la escoba, te reconoce y te pregunta si comiste.", "duration": 19.5},
+			{"img": "res://assets/cutscenes/final_2.webp", "text": "El Tata sigue junto al fogón, cebando un mate que nadie le recibe. Desde esa noche los muertos se quedan donde los dejan. Algunos lo festejan. Otros todavía rezan bajito, por las dudas, y esperan que no conteste nadie.", "duration": 24.2},
 		], "res://assets/audio/narrador/final.mp3", on_done)
 
 func _campaign_audio_slug() -> String:
