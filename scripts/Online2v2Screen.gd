@@ -6,6 +6,7 @@ signal closed
 const OnlineRoster = preload("res://scripts/OnlineRoster.gd")
 const CardView = preload("res://scripts/CardView.gd")
 const VoiceChatScript = preload("res://scripts/VoiceChat.gd")
+const TrucoAI = preload("res://scripts/TrucoAI.gd")
 
 class _Match2v2Board:
 	extends Control
@@ -487,6 +488,7 @@ func _init_host_state() -> void:
 		"baza_idx": 0,
 		"baza_cards": [],
 		"baza_history": [],
+		"folded_seats": [],
 		"baza_results": [],
 		"hands": [[], [], [], []],
 		"envido_done": false,
@@ -841,6 +843,7 @@ func _host_start_hand() -> void:
 	state["baza_idx"] = 0
 	state["baza_cards"] = []
 	state["baza_history"] = []
+	state["folded_seats"] = []
 	state["baza_results"] = []
 	state["turn_seat"] = mano
 	state["truco_level"] = 0
@@ -1071,18 +1074,61 @@ func _host_handle_resp(pid: String, resp: String) -> void:
 			_host_set_voice(seat, "p_quiero")
 		_host_broadcast()
 
+
+func _is_folded(seat: int) -> bool:
+	var fs: Array = state.get("folded_seats", [])
+	return fs.has(seat)
+
+func _active_team_count(team: int) -> int:
+	var cnt: int = 0
+	for s in range(4):
+		if _team_of(s) == team and not _is_folded(s):
+			cnt += 1
+	return cnt
+
+func _next_active_seat(from_seat: int) -> int:
+	for step in range(1, 4 + 1):
+		var cand: int = (from_seat + step) % 4
+		if not _is_folded(cand):
+			return cand
+	return from_seat % 4
+
+func _all_active_played(bc: Array) -> bool:
+	var played_map: Dictionary = {}
+	for item in bc:
+		played_map[int(item["seat"])] = true
+	for s in range(4):
+		if not _is_folded(s) and not played_map.has(s):
+			return false
+	return true
+
 func _host_handle_mazo(pid: String) -> void:
 	if str(state.get("phase", "")) != "play":
 		return
 	var seat: int = _seat_by_pid(pid)
-	if seat == -1:
+	if seat == -1 or _is_folded(seat):
 		return
-	var opp_team: int = 1 - _team_of(seat)
-	var pts: int = maxi(1, int(state.get("truco_level", 0)) + 1)
+	var my_team: int = _team_of(seat)
+	var opp_team: int = 1 - my_team
 	var seats: Array = state.get("seats", [])
-	state["banner"] = "%s se fue al mazo (+%d)" % [str(seats[seat]["name"]), pts]
+	var fs: Array = state.get("folded_seats", [])
+	fs.append(seat)
+	state["folded_seats"] = fs
 	_host_set_voice(seat, "voz_mazo")
-	_host_finish_hand(opp_team, pts)
+	# En 2v2/3v3 la mano SOLO termina si se van al mazo TODOS los del mismo equipo
+	if _active_team_count(my_team) == 0:
+		var pts: int = maxi(1, int(state.get("truco_level", 0)) + 1)
+		state["banner"] = "Todo el equipo se fue al mazo (+%d)" % pts
+		_host_finish_hand(opp_team, pts)
+		_host_broadcast()
+		return
+	state["banner"] = "%s se fue al mazo · sigue la mano" % str(seats[seat]["name"])
+	var bc: Array = state.get("baza_cards", [])
+	if _all_active_played(bc) and not bc.is_empty():
+		_host_resolve_baza()
+		return
+	if int(state.get("turn_seat", -1)) == seat:
+		state["turn_seat"] = _next_active_seat(seat)
 	_host_broadcast()
 
 func _host_handle_play(pid: String, card_idx: int) -> void:
@@ -1091,7 +1137,7 @@ func _host_handle_play(pid: String, card_idx: int) -> void:
 	if not (state.get("pending", {}) as Dictionary).is_empty():
 		return
 	var seat: int = _seat_by_pid(pid)
-	if seat == -1 or seat != int(state.get("turn_seat", -1)):
+	if seat == -1 or _is_folded(seat) or seat != int(state.get("turn_seat", -1)):
 		return
 	var h: Array = state["hands"][seat]
 	if card_idx < 0 or card_idx >= h.size():
@@ -1107,10 +1153,14 @@ func _host_handle_play(pid: String, card_idx: int) -> void:
 	if TrucoRules.truco_power(card) >= 12:
 		_host_set_voice(seat, "carta_alta")
 
-	if bc.size() < 4:
-		state["turn_seat"] = (seat + 1) % 4
+	if not _all_active_played(bc):
+		state["turn_seat"] = _next_active_seat(seat)
 		_host_broadcast()
 		return
+	_host_resolve_baza()
+
+func _host_resolve_baza() -> void:
+	var bc: Array = state.get("baza_cards", [])
 
 	# Resolve completed 4-card baza
 	var best_pwr: int = -1
@@ -1134,11 +1184,12 @@ func _host_handle_play(pid: String, card_idx: int) -> void:
 	if tied_opp:
 		br.append(-1)
 		state["last_baza_msg"] = "PARDA"
-		state["turn_seat"] = int(state.get("mano_seat", 0))
+		var _ms: int = int(state.get("mano_seat", 0))
+		state["turn_seat"] = _ms if not _is_folded(_ms) else _next_active_seat(_ms)
 	else:
 		br.append(best_team)
 		state["last_baza_msg"] = "Baza para %s" % str(seats[best_seat]["name"])
-		state["turn_seat"] = best_seat
+		state["turn_seat"] = best_seat if not _is_folded(best_seat) else _next_active_seat(best_seat)
 	state["baza_results"] = br
 
 	var w_hand: int = _check_2v2_hand_winner(br)
@@ -2020,7 +2071,7 @@ func _process(delta: float) -> void:
 		var by_team: int = int(pend.get("by_team", -1))
 		var resp_team: int = 1 - by_team
 		for s in range(4):
-			if _team_of(s) == resp_team and _is_bot_seat(s):
+			if _team_of(s) == resp_team and not _is_folded(s) and _is_bot_seat(s):
 				var has_human_on_team: bool = false
 				for t_s in range(4):
 					if _team_of(t_s) == resp_team and not _is_bot_seat(t_s) and not str(state["seats"][t_s].get("pid", "")).is_empty():
@@ -2032,7 +2083,7 @@ func _process(delta: float) -> void:
 	else:
 		var ts: int = int(state.get("turn_seat", 0))
 		var bz: Array = state.get("baza_cards", [])
-		if bz.size() < 4 and _is_bot_seat(ts):
+		if not _all_active_played(bz) and not _is_folded(ts) and _is_bot_seat(ts):
 			need_bot_seat = ts
 			mode_act = "play"
 
@@ -2057,12 +2108,67 @@ func _process(delta: float) -> void:
 		if pw_c >= 9:
 			b_strong += 1
 
+	var b_team: int = _team_of(need_bot_seat)
+	var cfr_mode: String = "2v2"
+	var baza_idx_now: int = int(state.get("baza_idx", 0))
+	var bz_now: Array = state.get("baza_cards", [])
+	var best_ally_pw: int = -1
+	var best_opp_pw: int = -1
+	for it_b in bz_now:
+		var s_b: int = int(it_b["seat"])
+		var pw_b: int = TrucoRules.truco_power(it_b["card"])
+		if _team_of(s_b) == b_team:
+			best_ally_pw = maxi(best_ally_pw, pw_b)
+		else:
+			best_opp_pw = maxi(best_opp_pw, pw_b)
+	# También considerar cartas ya mostradas por compañeros en bazas anteriores
+	var hist_ally_pw: int = best_ally_pw
+	for h_baza in state.get("baza_history", []):
+		if typeof(h_baza) == TYPE_ARRAY:
+			for h_it in h_baza:
+				if typeof(h_it) == TYPE_DICTIONARY and _team_of(int(h_it.get("seat", -1))) == b_team and int(h_it.get("seat", -1)) != need_bot_seat:
+					hist_ally_pw = maxi(hist_ally_pw, TrucoRules.truco_power(h_it["card"]))
+	var ally_active_cnt: int = maxi(0, _active_team_count(b_team) - 1)
+	var ally_winning: bool = (best_ally_pw >= 0 and best_ally_pw > best_opp_pw)
+	var ally_state: String = "SOLO_DUEL"
+	if cfr_mode != "3v3_PICAPICA":
+		if ally_active_cnt == 0:
+			ally_state = "ALLY_OUT"
+		elif hist_ally_pw >= 12:
+			ally_state = "ALLY_HIGH"
+		elif ally_winning or hist_ally_pw >= 9:
+			ally_state = "ALLY_WIN"
+		elif hist_ally_pw >= 0 and hist_ally_pw <= 6:
+			ally_state = "ALLY_LOW"
+		else:
+			ally_state = "ALLY_MID"
+	var my_b_wins: int = 0
+	var opp_b_wins: int = 0
+	for br in state.get("baza_results", []):
+		var bw_t: int = int(br)
+		if bw_t == b_team:
+			my_b_wins += 1
+		elif bw_t == (1 - b_team):
+			opp_b_wins += 1
+	var team_bazas: String = "%d-%d" % [mini(my_b_wins, 1), mini(opp_b_wins, 1)]
+	var b_role: String = "PIE" if _is_pie(need_bot_seat) else ("MANO" if need_bot_seat == int(state.get("mano_seat", 0)) else "MED")
+	var ally_hint: String = "NONE"
+	if cfr_mode != "3v3_PICAPICA" and ally_active_cnt > 0:
+		if hist_ally_pw >= 11:
+			ally_hint = "MEDIO"
+		elif hist_ally_pw >= 0 and hist_ally_pw <= 5:
+			ally_hint = "BAJO"
+
 	if mode_act == "resp":
 		var ptype: String = str(pend.get("type", ""))
 		if ptype == "envido":
-			if b_env >= 30 and _can_raise_envido("REAL"):
+			var e_lvl: int = int(pend.get("bet_lvl", 1))
+			var e_act: String = TrucoAI.cfr_team_envido_resp(cfr_mode, _is_pie(need_bot_seat), b_env, ally_hint, e_lvl)
+			if e_act == "RAISE" and _can_raise_envido("REAL"):
 				_host_handle_canto(bpid, "REAL")
-			elif b_env >= 26 or (b_env >= 24 and _bot_rng.randf() < 0.35):
+			elif e_act == "RAISE" and _can_raise_envido("ENVIDO"):
+				_host_handle_canto(bpid, "ENVIDO")
+			elif e_act == "CALL" or e_act == "RAISE":
 				_host_handle_resp(bpid, "QUIERO")
 			else:
 				_host_handle_resp(bpid, "NOQUIERO")
@@ -2073,8 +2179,15 @@ func _process(delta: float) -> void:
 				_host_handle_resp(bpid, "ACHICO")
 		elif ptype == "truco":
 			var cur_want: int = int(pend.get("want_lvl", 1))
-			if b_strong >= 2 and cur_want == 1 and _bot_rng.randf() < 0.45:
+			var t_act: String = TrucoAI.cfr_team_truco_resp(cfr_mode, bhand, ally_state, baza_idx_now, cur_want, TrucoRules)
+			if t_act == "RAISE" and cur_want == 1:
 				_host_handle_canto(bpid, "RETRUCO")
+			elif t_act == "RAISE" and cur_want == 2:
+				_host_handle_canto(bpid, "VALE4")
+			elif t_act == "CALL" or t_act == "RAISE":
+				_host_handle_resp(bpid, "QUIERO")
+			elif t_act == "FOLD":
+				_host_handle_resp(bpid, "NOQUIERO")
 			elif b_best >= 9 or (b_best >= 7 and _bot_rng.randf() < 0.55):
 				_host_handle_resp(bpid, "QUIERO")
 			else:
@@ -2082,34 +2195,65 @@ func _process(delta: float) -> void:
 		else:
 			_host_handle_resp(bpid, "NOQUIERO")
 	elif mode_act == "play" and bhand.size() > 0:
-		# Smart vocal cantos before playing a card!
 		var b_played_cnt: int = _collect_seat_played_cards(need_bot_seat).size()
-		var b_team: int = _team_of(need_bot_seat)
 		var tr_lvl: int = int(state.get("truco_level", 0))
 		var tr_owner: int = int(state.get("truco_owner_team", -1))
 		if b_played_cnt == 0 and bool(state.get("flor_enabled", true)) and not bool(state.get("flor_done", false)) and TrucoRules.has_flor(b_all):
 			_host_handle_canto(bpid, "FLOR")
 			return
-		if b_played_cnt == 0 and not bool(state.get("envido_done", false)) and tr_lvl == 0 and _is_pie(need_bot_seat) and b_env >= 26 and _bot_rng.randf() < 0.72:
-			_host_handle_canto(bpid, "REAL" if (b_env >= 31 and _bot_rng.randf() < 0.5) else "ENVIDO")
+		if b_played_cnt == 0 and not bool(state.get("envido_done", false)) and tr_lvl == 0:
+			var eo_act: String = TrucoAI.cfr_team_envido_open(cfr_mode, _is_pie(need_bot_seat), b_env, ally_hint)
+			if eo_act == "REAL" and _can_raise_envido("REAL"):
+				_host_handle_canto(bpid, "REAL")
+				return
+			elif eo_act == "ENVIDO" or eo_act == "REAL":
+				_host_handle_canto(bpid, "ENVIDO")
+				return
+		# Mazo individual táctico (nunca en Punta y Hacha ni si es el último activo)
+		var rival_high: bool = (best_opp_pw >= 12)
+		var hide_val: bool = (b_best <= 5 and baza_idx_now == 0)
+		if b_played_cnt >= 1 and TrucoAI.cfr_team_mazo_solo(cfr_mode, b_best, rival_high, ally_active_cnt, ally_winning, hide_val):
+			_host_handle_mazo(bpid)
 			return
-		if (tr_lvl == 0 or tr_owner != b_team) and tr_lvl < 3 and ((b_best >= 12 and _bot_rng.randf() < 0.55) or (b_strong >= 2 and _bot_rng.randf() < 0.42)):
-			_host_handle_canto(bpid, "TRUCO" if tr_lvl == 0 else ("RETRUCO" if tr_lvl == 1 else "VALE4"))
-			return
+		if (tr_lvl == 0 or tr_owner != b_team) and tr_lvl < 3:
+			var to_act: String = TrucoAI.cfr_team_truco_open(cfr_mode, b_role, baza_idx_now, bhand, ally_state, team_bazas, TrucoRules)
+			if to_act == "TRUCO":
+				_host_handle_canto(bpid, "TRUCO" if tr_lvl == 0 else ("RETRUCO" if tr_lvl == 1 else "VALE4"))
+				return
+			elif to_act == "MAZO_SOLO" and b_played_cnt >= 1 and cfr_mode != "3v3_PICAPICA" and ally_active_cnt > 0:
+				_host_handle_mazo(bpid)
+				return
 		var pick: int = 0
-		var best_val: int = 999
+		var low_pw: int = 999
+		var low_idx: int = 0
+		var win_pw: int = 999
+		var win_idx: int = -1
+		var tie_idx: int = -1
 		for idx in range(bhand.size()):
 			var pw: int = TrucoRules.truco_power(bhand[idx])
-			if pw < best_val:
-				best_val = pw
-				pick = idx
-		if (b_strong >= 1 and _bot_rng.randf() < 0.58) and bhand.size() > 1:
-			var hi_idx: int = 0
-			var hi_pw: int = -1
-			for idx in range(bhand.size()):
-				var pw: int = TrucoRules.truco_power(bhand[idx])
-				if pw > hi_pw:
-					hi_pw = pw
-					hi_idx = idx
-			pick = hi_idx
+			if pw < low_pw:
+				low_pw = pw
+				low_idx = idx
+			if best_opp_pw >= 0:
+				if pw > best_opp_pw and pw < win_pw:
+					win_pw = pw
+					win_idx = idx
+				elif pw == best_opp_pw and tie_idx == -1:
+					tie_idx = idx
+		var pl_act: String = TrucoAI.cfr_team_play(cfr_mode, baza_idx_now, b_best, ally_winning, rival_high)
+		if pl_act == "DUMP_LOW" or (ally_winning):
+			pick = low_idx
+		elif pl_act == "WIN_LOW" and win_idx != -1:
+			pick = win_idx
+		elif pl_act == "TIE_SAFE" and tie_idx != -1:
+			pick = tie_idx
+		elif best_opp_pw >= 0:
+			if win_idx != -1:
+				pick = win_idx
+			elif tie_idx != -1:
+				pick = tie_idx
+			else:
+				pick = low_idx
+		else:
+			pick = low_idx
 		_host_handle_play(bpid, pick)

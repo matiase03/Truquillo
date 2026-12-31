@@ -578,3 +578,113 @@ static func pick_reactive_phrase(event_kind: String) -> Dictionary:
 	if event_kind == "envido_win_big":
 		return {"key": "react_ya_sabia", "text": "Con ese tanto me ibas a querer apurar... ja."}
 	return {}
+
+# === IA POR EQUIPOS (2v2 · 3v3 REDONDO · 3v3 PUNTA Y HACHA) — CFR+ 1M ===
+const TEAM_CFR_PATH: String = "res://assets/ai/truco_cfr_equipos.json"
+static var _team_cfr: Dictionary = {}
+static var _team_cfr_loaded: bool = false
+
+static func _ensure_team_cfr_loaded() -> void:
+	if _team_cfr_loaded:
+		return
+	_team_cfr_loaded = true
+	if FileAccess.file_exists(TEAM_CFR_PATH):
+		var txt: String = FileAccess.get_file_as_string(TEAM_CFR_PATH)
+		var parsed = JSON.parse_string(txt)
+		if typeof(parsed) == TYPE_DICTIONARY:
+			_team_cfr = parsed
+
+static func _best_pw_bucket(best_pw: int) -> String:
+	if best_pw <= 5:
+		return "BASURA"
+	if best_pw <= 9:
+		return "MEDIA"
+	if best_pw <= 11:
+		return "BUENA"
+	return "MONSTRUO"
+
+static func cfr_team_envido_open(mode: String, is_pie: bool, my_env: int, ally_hint: String) -> String:
+	_ensure_team_cfr_loaded()
+	var tbl: Dictionary = _team_cfr.get("envido_open", {})
+	if tbl.is_empty():
+		return ""
+	var role: String = "DUEL" if mode == "3v3_PICAPICA" else ("PIE" if is_pie else "NO_PIE")
+	var hint: String = "SOLO" if mode == "3v3_PICAPICA" else ally_hint
+	var key: String = "%s|%s|%s|%s" % [mode, role, _envido_bucket(my_env), hint]
+	if not tbl.has(key):
+		return ""
+	return _sample_probs(tbl[key], ["PASS", "ENVIDO", "REAL"])
+
+static func cfr_team_envido_resp(mode: String, is_pie: bool, my_env: int, ally_hint: String, bet_level: int) -> String:
+	# Guardia de cordura: en v2.0 envido_resp sobre-sube con mano floja; nunca aceptar/subir < 24 sin respaldo
+	if my_env < 24 and ally_hint != "ALTO":
+		return "FOLD"
+	if my_env >= 31:
+		return "RAISE"
+	_ensure_team_cfr_loaded()
+	var tbl: Dictionary = _team_cfr.get("envido_resp", {})
+	if tbl.is_empty():
+		return "CALL" if my_env >= 26 else "FOLD"
+	var role: String = "DUEL" if mode == "3v3_PICAPICA" else ("PIE" if is_pie else "NO_PIE")
+	var hint: String = "SOLO" if mode == "3v3_PICAPICA" else ally_hint
+	var lvl: String = "L1" if bet_level <= 1 else "L2"
+	var key: String = "%s|%s|%s|%s|%s" % [mode, role, _envido_bucket(my_env), hint, lvl]
+	if not tbl.has(key):
+		return "CALL" if my_env >= 26 else "FOLD"
+	var raw_p: Array = tbl[key]
+	var act: String = _sample_probs(raw_p, ["FOLD", "CALL", "RAISE"])
+	# Proteger al bot de subir envido con 24-26 flojo
+	if act == "RAISE" and my_env < 28 and ally_hint != "ALTO":
+		return "CALL" if my_env >= 26 else "FOLD"
+	return act
+
+static func cfr_team_truco_open(mode: String, role: String, baza_idx: int, my_hand: Array, ally_state: String, team_bazas: String, rules: Node) -> String:
+	_ensure_team_cfr_loaded()
+	var tbl: Dictionary = _team_cfr.get("truco_open", {})
+	if tbl.is_empty():
+		return ""
+	var b_tag: String = "B%d" % clampi(baza_idx, 0, 2)
+	var r_tag: String = "DUEL" if mode == "3v3_PICAPICA" else role
+	var a_tag: String = "SOLO_DUEL" if mode == "3v3_PICAPICA" else ally_state
+	var key: String = "%s|%s|%s|%s|%s|%s" % [mode, r_tag, b_tag, _hand_strength_bucket(my_hand, rules), a_tag, team_bazas]
+	if not tbl.has(key):
+		return ""
+	return _sample_probs(tbl[key], ["CHECK", "TRUCO", "MAZO_SOLO"])
+
+static func cfr_team_truco_resp(mode: String, my_hand: Array, ally_state: String, baza_idx: int, want_level: int, rules: Node) -> String:
+	_ensure_team_cfr_loaded()
+	var tbl: Dictionary = _team_cfr.get("truco_resp", {})
+	if tbl.is_empty():
+		return ""
+	var b_tag: String = "B%d" % clampi(baza_idx, 0, 2)
+	var a_tag: String = "SOLO_DUEL" if mode == "3v3_PICAPICA" else ally_state
+	var lvl: String = "L%d" % clampi(want_level, 1, 3)
+	var key: String = "%s|%s|%s|%s|%s" % [mode, _hand_strength_bucket(my_hand, rules), a_tag, b_tag, lvl]
+	if not tbl.has(key):
+		return ""
+	return _sample_probs(tbl[key], ["FOLD", "CALL", "RAISE"])
+
+static func cfr_team_mazo_solo(mode: String, my_best_pw: int, rival_high: bool, ally_active_cnt: int, ally_winning: bool, hide_val: bool) -> bool:
+	if mode == "3v3_PICAPICA" or ally_active_cnt <= 0:
+		return false
+	_ensure_team_cfr_loaded()
+	var tbl: Dictionary = _team_cfr.get("mazo_solo", {})
+	if tbl.is_empty():
+		return false
+	var aa: int = mini(ally_active_cnt, 2)
+	var key: String = "%s|%s|R%d|AA%d|AW%d|H%d" % [mode, _best_pw_bucket(my_best_pw), 1 if rival_high else 0, aa, 1 if ally_winning else 0, 1 if hide_val else 0]
+	if not tbl.has(key):
+		return false
+	return _sample_probs(tbl[key], ["STAY", "MAZO_SOLO"]) == "MAZO_SOLO"
+
+static func cfr_team_play(mode: String, baza_idx: int, my_best_pw: int, ally_winning: bool, rival_high: bool) -> String:
+	_ensure_team_cfr_loaded()
+	var tbl: Dictionary = _team_cfr.get("play", {})
+	if tbl.is_empty():
+		return ""
+	var b_tag: String = "B%d" % clampi(baza_idx, 0, 2)
+	var aw: int = 0 if mode == "3v3_PICAPICA" else (1 if ally_winning else 0)
+	var key: String = "%s|%s|%s|AW%d|R%d" % [mode, b_tag, _best_pw_bucket(my_best_pw), aw, 1 if rival_high else 0]
+	if not tbl.has(key):
+		return ""
+	return _sample_probs(tbl[key], ["DUMP_LOW", "WIN_LOW", "TIE_SAFE", "SAVE_HIGH"])

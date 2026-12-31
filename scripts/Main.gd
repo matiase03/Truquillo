@@ -4,6 +4,7 @@ const MatchstickBoardScript = preload("res://scripts/MatchstickBoard.gd")
 const TrucoAIScript = preload("res://scripts/TrucoAI.gd")
 const TrucoQuotesScript = preload("res://scripts/TrucoQuotes.gd")
 const OnlineRoster = preload("res://scripts/OnlineRoster.gd")
+const StoryCutsceneScript = preload("res://scripts/StoryCutscene.gd")
 
 const BOSS_DATA := {
 	"pulpero": {
@@ -18,11 +19,12 @@ const BOSS_DATA := {
 			"play":  "res://assets/layers/pulpero_play.webp",
 			"angry": "res://assets/layers/pulpero_angry.webp"
 		},
-		"story": "En el bajo corrió el rumor: hay una escritura vieja que dejó al pueblo entero atado a la deuda. El Pulpero sabe quién la guarda.",
-		"stake": "En juego: Tu salvo-conducto hacia la ciudad y 5 oros.",
+		"story": "Fía a todo el pago y no perdona un vintén.",
+		"stake": "En juego: El nombre de quien firma y 5 oros.",
+		"antes_line": "Acá no se le niega nada a nadie. Se anota.",
 		"taunts": ["¿Y? ¿Te dormiste o te dio miedo?", "Dale, forastero, que se enfría la noche."],
-		"win_line": "Andá al salón del centro... los de levita cobran lo que nadie se anima a nombrar.",
-		"lose_line": "Acá las cuentas se pagan con el cuero.",
+		"win_line": "Yo copio nomás. La libreta grande la firman los señores, en el salón.",
+		"lose_line": "Queda anotado.",
 		"bluff": 0.16, "agg": 0.32, "deception": 0.10, "style": "conservador"
 	},
 	"caballero": {
@@ -37,11 +39,12 @@ const BOSS_DATA := {
 			"play":  "res://assets/layers/caballero_play.webp",
 			"angry": "res://assets/layers/caballero_angry.webp"
 		},
-		"story": "En el salón porteño se reparten tierras a la luz de las velas. Los estancieros brindan por todos los bandos para no perder jamás la silla.",
-		"stake": "En juego: La carta de paso al Retén del Virrey y 6 oros.",
+		"story": "Tiene criados que no se quejan, no comen y no se van.",
+		"stake": "En juego: El paradero del fierro y 6 oros.",
+		"antes_line": "Con el Rey o con la Patria, yo conservo mis peones. Algunos hace cuarenta años.",
 		"taunts": ["Acá los apellidos valen más que los anchos.", "No me hagas perder el tiempo, peón."],
-		"win_line": "Bah... mi firma es solo tinta. El sello de fierro lo tiene la Corona en el retén.",
-		"lose_line": "Otro atrevido que vuelve al barro de donde salió.",
+		"win_line": "Mi firma es tinta. El fierro de marcar lo trajo la Corona. Vaya al retén.",
+		"lose_line": "Ya le buscaremos un lugar en la cocina.",
 		"bluff": 0.30, "agg": 0.44, "deception": 0.28, "style": "calculador"
 	},
 	"oficial_realista": {
@@ -56,11 +59,12 @@ const BOSS_DATA := {
 			"play":  "res://assets/layers/oficial_realista_play.webp",
 			"angry": "res://assets/layers/oficial_realista_angry.webp"
 		},
-		"story": "La casaca roja custodia el camino con decretos y cadenas. Pero incluso los hombres del Rey hablan en voz baja de un patrón más antiguo que la Corona.",
-		"stake": "En juego: El paso al frente patriota y 7 oros.",
+		"story": "Forma a la tropa cada madrugada, incluidos los fusilados.",
+		"stake": "En juego: Paso por el retén y 7 oros.",
+		"antes_line": "Al Rey se le puede desertar. Lo he visto. Al otro, no.",
 		"taunts": ["¡A ver si tenés temple frente a la disciplina!", "El Rey todo lo ve y todo lo cobra."],
-		"win_line": "Tomá tu paso... nosotros también tememos a esa estancia que no aparece en los mapas.",
-		"lose_line": "¡Guardias! Otra deuda más para los libros del Virrey.",
+		"win_line": "Creíamos que traíamos la cruz a esta tierra. Trajimos el fierro.",
+		"lose_line": "Forme fila. Al amanecer pasamos lista.",
 		"bluff": 0.26, "agg": 0.56, "deception": 0.20, "style": "calculador"
 	},
 	"patriota": {
@@ -75,11 +79,12 @@ const BOSS_DATA := {
 			"play":  "res://assets/layers/patriota_play.webp",
 			"angry": "res://assets/layers/patriota_angry.webp"
 		},
-		"story": "Bajo la bandera celeste y blanca sueñan con echar al Rey para siempre. El Comandante sabe que liberar la tierra no alcanza si nadie rompe el juramento de arriba.",
-		"stake": "En juego: La huella al Cruce de las Ánimas y 8 oros.",
+		"story": "Echó al virrey. A la campana no la pudo echar.",
+		"stake": "En juego: Noticias del que canta y 8 oros.",
+		"antes_line": "Echamos al virrey y la campana sigue sonando. Explicame eso.",
 		"taunts": ["¡Con pecho y sin miedo, paisano!", "En la mesa y en el campo, el que duda pierde."],
-		"win_line": "Llevate este salvo-conducto. Y abrí los ojos: la libertad no la regala ni el cielo.",
-		"lose_line": "Descansá, compatriota. El camino al norte no es para tibios.",
+		"win_line": "Gané batallas y no solté a un solo muerto. En el cruce hay uno que canta lo que no se puede.",
+		"lose_line": "Otro para la tropa.",
 		"bluff": 0.32, "agg": 0.60, "deception": 0.24, "style": "envidero"
 	},
 	"payador": {
@@ -94,11 +99,12 @@ const BOSS_DATA := {
 			"play":  "res://assets/layers/payador_play.webp",
 			"angry": "res://assets/layers/payador_angry.webp"
 		},
-		"story": "En el cruce de los caminos canta coplas prohibidas que los curas mandaron callar: dicen que el cielo y el monte juegan con la misma baraja.",
-		"stake": "En juego: La senda hacia el monte y 8 oros.",
+		"story": "Le cosieron la boca. Igual canta.",
+		"stake": "En juego: La copla prohibida y 8 oros.",
+		"antes_line": "Canto lo que vi y me cuesta. Cantá vos, a ver qué te cuesta.",
 		"taunts": ["La guitarra ya sabe que perdés.", "Tirale un naipe a la copla, paisano."],
-		"win_line": "Tu verso cortó más fino que el mío. Buscá al Matrero; él no le reza a nadie.",
-		"lose_line": "Otra alma que queda cantando en el cruce.",
+		"win_line": "El que se plantó primero sigue vivo. Le dicen de todo. Buscá al Matrero, que le lleva leña.",
+		"lose_line": "Tu nombre ya me rima.",
 		"bluff": 0.34, "agg": 0.52, "deception": 0.35, "style": "envidero"
 	},
 	"matrero": {
@@ -113,11 +119,12 @@ const BOSS_DATA := {
 			"play":  "res://assets/layers/matrero_play.webp",
 			"angry": "res://assets/layers/matrero_angry.webp"
 		},
-		"story": "Ni Rey, ni patria, ni cura le manda. El Matrero huyó del pueblo la noche que vio quién bajó a cobrar el diezmo.",
-		"stake": "En juego: El paso a la tapera y 9 oros.",
+		"story": "Se arranca la marca y le vuelve a salir.",
+		"stake": "En juego: El rumbo a la tapera y 9 oros.",
+		"antes_line": "No rezo, no firmo y no duermo. Sentate.",
 		"taunts": ["En el monte el que duda muere.", "Mostrá si tenés acero o pura lengua."],
-		"win_line": "Buena mano, che. La Bruja tiene la escritura original escondida en el humo.",
-		"lose_line": "Volvete al pueblo con la cola entre las piernas.",
+		"win_line": "A vos no te veo marca. La Bruja sabe por qué.",
+		"lose_line": "Andá nomás. Ya te van a venir a buscar.",
 		"bluff": 0.50, "agg": 0.72, "deception": 0.42, "style": "matrero"
 	},
 	"bruja": {
@@ -132,11 +139,12 @@ const BOSS_DATA := {
 			"play":  "res://assets/layers/bruja_play.webp",
 			"angry": "res://assets/layers/bruja_angry.webp"
 		},
-		"story": "Lee el pasado en el humo del brasero. Cuando te muestra el sello de la escritura, no tiene corona ni bandera: tiene una aureola de hierro.",
-		"stake": "En juego: El amuleto hacia La Salamanca y 10 oros.",
+		"story": "Te vio nacer. Sabe lo que tu madre pagó.",
+		"stake": "En juego: La verdad sobre tu nombre y 10 oros.",
+		"antes_line": "Lloraste sin nombre. Tu madre me hizo jurar.",
 		"taunts": ["Las velas no mienten, paisano... y la tuya ya está chisporroteando.", "¿Te asustó el humo o se te acabaron las cartas buenas?"],
-		"win_line": "Ahora lo sabés. Bajá a La Salamanca: el único que se negó a firmar te está esperando.",
-		"lose_line": "Quedás atado al humo de este rancho.",
+		"win_line": "No estás en la libreta. Hay uno abajo que te espera desde ese día.",
+		"lose_line": "Volvé cuando aguantes saberlo.",
 		"bluff": 0.36, "agg": 0.68, "deception": 0.44, "style": "envidero"
 	},
 	"mandinga": {
@@ -151,11 +159,12 @@ const BOSS_DATA := {
 			"play":  "res://assets/layers/mandinga_play.webp",
 			"angry": "res://assets/layers/mandinga_angry.webp"
 		},
-		"story": "El Diablo no era el dueño del corral: fue el primer capataz que se le plantó al Tata y perdió. Por eso lo pintaron de malo.",
-		"stake": "En juego: La llave negra del Cielo y 12 oros.",
+		"story": "Abajo lo esperan. Arriba le pusieron todos los nombres malos.",
+		"stake": "En juego: La llave negra y 12 oros.",
+		"antes_line": "Todos bajan a pedirme algo. Yo lo único que sé hacer es esconder gente. Ganame, y te digo de quién.",
 		"taunts": ["¿Sentís el calor? Ya es tu hora.", "Todo el mundo cree que yo inventé la deuda... qué risa."],
-		"win_line": "Tomá la llave... subí y mirale la cara al que te hicieron rezar. Quebrale las riendas de mi parte.",
-		"lose_line": "Un pacto más para el fuego del monte.",
+		"win_line": "¿Cómo le dicen ustedes, cuando rezan antes de dormir? Eso. Tata. Yo le discutí una cuenta. Después él contó la historia.",
+		"lose_line": "Quedate un rato. Acá abajo no se oye la campana.",
 		"bluff": 0.42, "agg": 0.76, "deception": 0.48, "style": "tramposo"
 	},
 	"tata": {
@@ -170,11 +179,13 @@ const BOSS_DATA := {
 			"play":  "res://assets/layers/tata_play.webp",
 			"angry": "res://assets/layers/tata_angry.webp"
 		},
-		"story": "Viniste buscando justicia y te encontraste con el chasco más viejo del mundo: Dios no es el salvador del pueblo. Es el Patrón Eterno.",
-		"stake": "En juego: Tu libertad definitiva. Sin Patrón.",
+		"story": "Te recibe con el mate listo, como si te conociera de siempre.",
+		"stake": "En juego: Tu madre y todos los que caminan.",
+		"antes_line": "Pasá, criatura. ¿Quién te dijo que esto era un castigo? Acá nadie pasa hambre, nadie se pierde, nadie se muere dos veces. Dame un nombre y te quedás con ella para siempre.",
+		"ventaja_line": "Yo repartí este mazo antes de que hubiera noche.",
 		"taunts": ["Ricos, reyes, patriotas y gauchos... todos trabajan para mi estancia.", "Inclinate ante la escritura eterna."],
-		"win_line": "Imposible... quemaste el título del cielo. Desde hoy, nadie tiene patrón.",
-		"lose_line": "Otro peón más para el corral de los siglos.",
+		"win_line": "¿Y quién los va a cuidar?",
+		"lose_line": "Ahora sí. ¿Cómo te anoto?",
 		"bluff": 0.28, "agg": 0.84, "deception": 0.22, "style": "calculador"
 	}
 }
@@ -185,7 +196,7 @@ const CAMPAIGN_NODES := [
 		"base": "pulpero", "is_boss": false, "chapter": "Posta I", "name": "El Parroquiano",
 		"title": "Mesa de la Entrada", "target": 15, "reward": 3, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_parroquiano.webp", "aspect": 0.7464,
-		"story": "Un viejo medio entonao te corta el paso junto al mostrador y te pela el mazo antes de darte las buenas.",
+		"story": "Juega de espaldas a la puerta. No quiere ver quién pasa.",
 		"stake": "Recompensa: 3 oros y paso al Pulpero.",
 		"bluff": 0.18, "agg": 0.28, "deception": 0.08, "style": "conservador"
 	},
@@ -194,7 +205,7 @@ const CAMPAIGN_NODES := [
 		"base": "caballero", "is_boss": false, "chapter": "Posta II", "name": "La Dama del Abanico",
 		"title": "Antesala del Salón", "target": 15, "reward": 4, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_dama.webp", "aspect": 0.75,
-		"story": "Una dama criolla de mirada filosa te cierra el abanico en la entrada: sin ganarle una mano chica, el Caballero no recibe.",
+		"story": "En su antesala no se habla de los que caminan.",
 		"stake": "Recompensa: 4 oros y paso al Caballero de Levita.",
 		"bluff": 0.26, "agg": 0.34, "deception": 0.22, "style": "envidero"
 	},
@@ -203,7 +214,7 @@ const CAMPAIGN_NODES := [
 		"base": "oficial_realista", "is_boss": false, "chapter": "Posta III", "name": "Soldado Realista",
 		"title": "Guardia del Camino", "target": 15, "reward": 4, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_realista.webp", "aspect": 0.75,
-		"story": "El frío lo cala hasta los huesos y la paga del Rey no llega. Si le tirás tres buenas, te deja frente al Oficial.",
+		"story": "Hace guardia desde hace años. Nadie lo relevó.",
 		"stake": "Recompensa: 4 oros y paso al Oficial Realista.",
 		"bluff": 0.22, "agg": 0.44, "deception": 0.16, "style": "conservador"
 	},
@@ -212,7 +223,7 @@ const CAMPAIGN_NODES := [
 		"base": "patriota", "is_boss": false, "chapter": "Posta IV", "name": "Miliciano Oriental",
 		"title": "Puesto de Avanzada", "target": 15, "reward": 5, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_miliciano.webp", "aspect": 0.75,
-		"story": "Entre el humo del fogón te mide con desconfianza. Si le probás que no venís mandado por nadie, te abre paso al Comandante.",
+		"story": "Ceba para seis. Toma él solo.",
 		"stake": "Recompensa: 5 oros y paso al Comandante Patriota.",
 		"bluff": 0.28, "agg": 0.48, "deception": 0.20, "style": "matrero"
 	},
@@ -221,7 +232,7 @@ const CAMPAIGN_NODES := [
 		"base": "payador", "is_boss": false, "chapter": "Posta V", "name": "El Resero",
 		"title": "Huella del Cruce", "target": 15, "reward": 5, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_resero.webp", "aspect": 0.7464,
-		"story": "Un tropero sin sombra vigila la huella del cruce. Hasta no ganarle tres bazas, no soltás el freno.",
+		"story": "Arrea de noche una tropa que no muge.",
 		"stake": "Recompensa: 5 oros y paso al Payador Maldito.",
 		"bluff": 0.28, "agg": 0.42, "deception": 0.20, "style": "envidero"
 	},
@@ -230,7 +241,7 @@ const CAMPAIGN_NODES := [
 		"base": "matrero", "is_boss": false, "chapter": "Posta VI", "name": "El Rastreador",
 		"title": "Orilla del Monte", "target": 15, "reward": 5, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_rastreador.webp", "aspect": 0.7179,
-		"story": "Le lee el rastro a la noche como si fuera de día. Si le tumbás el envido, te señala la güella del Matrero.",
+		"story": "No ve nada y no se le escapa una huella.",
 		"stake": "Recompensa: 5 oros y paso al Gaucho Matrero.",
 		"bluff": 0.38, "agg": 0.56, "deception": 0.28, "style": "matrero"
 	},
@@ -239,7 +250,7 @@ const CAMPAIGN_NODES := [
 		"base": "bruja", "is_boss": false, "chapter": "Posta VII", "name": "La Lechuza",
 		"title": "Posta de la Tapera", "target": 15, "reward": 6, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_lechuza.webp", "aspect": 0.6750,
-		"story": "Una lechuza vieja chista desde el alero. Si no le aguantás la mirada ni el truco, ni dentrés a la tapera.",
+		"story": "Conoce la voz de todos tus muertos.",
 		"stake": "Recompensa: 6 oros y paso a La Bruja del Monte.",
 		"bluff": 0.32, "agg": 0.58, "deception": 0.34, "style": "envidero"
 	},
@@ -248,7 +259,7 @@ const CAMPAIGN_NODES := [
 		"base": "mandinga", "is_boss": false, "chapter": "Posta VIII", "name": "Diablo Menor",
 		"title": "Boca de la Cueva", "target": 15, "reward": 6, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_diablo_menor.webp", "aspect": 0.6714,
-		"story": "Se sienta en la boca e' la cueva con las cartas calientes, cobrando peaje a los que se animan a bajar.",
+		"story": "Cuida la cueva y se sobresalta con las campanas.",
 		"stake": "Recompensa: 6 oros y paso a Mandinga.",
 		"bluff": 0.36, "agg": 0.64, "deception": 0.35, "style": "tramposo"
 	},
@@ -257,7 +268,7 @@ const CAMPAIGN_NODES := [
 		"base": "tata", "is_boss": false, "chapter": "Posta IX", "name": "Capataz de Hierro",
 		"title": "Tranquera del Cielo", "target": 15, "reward": 8, "tint": Color(1, 1, 1),
 		"sprite": "res://assets/layers/posta_capataz.webp", "aspect": 0.7054,
-		"story": "El último perro fiel de la Estancia. Con espuelas de fierro y pocas palabras, te espera junto a la tranquera.",
+		"story": "Nadie cruza la tranquera sin su marca.",
 		"stake": "Recompensa: 8 oros y duelo final contra El Tata.",
 		"bluff": 0.26, "agg": 0.72, "deception": 0.18, "style": "calculador"
 	},
@@ -270,17 +281,17 @@ const SHOP_ITEMS := [
 	{
 		"id": "vela", "name": "Vela de San La Muerte", "cost": 4,
 		"desc": "+1 tanto extra cada vez que ganás Truco, Retruco o Vale 4.",
-		"lore": "Sebo bendecido en el cruce. Su llama no tiembla ni cuando habla El Tata."
+		"lore": "La llama no se mueve ni cuando suena la campana."
 	},
 	{
 		"id": "cinta", "name": "Cinta Roja", "cost": 3,
 		"desc": "+2 puntos al tanto de Envido (máximo 33).",
-		"lore": "Atada en la muñeca contra el mal de ojo y la lengua brava del Payador."
+		"lore": "Te la ataba tu madre cuando tenías fiebre."
 	},
 	{
 		"id": "mate", "name": "Mate Amargo", "cost": 3,
 		"desc": "Empezás la próxima batalla con +2 fósforos.",
-		"lore": "Yerba vieja y agua quemada. Despeja el susto antes de que den la primera."
+		"lore": "Caliente, para acordarte de que estás vivo."
 	}
 ]
 
@@ -2235,7 +2246,7 @@ func _show_intro() -> void:
 	vb.add_child(ornament)
 
 	var desc: Label = Label.new()
-	desc.text = "El cielo es una estancia con cadenas de oro.\nRecorré las postas hasta quebrarlo al Tata."
+	desc.text = "Los muertos que deben, caminan.\nSeguí a tu madre hasta quien cobra."
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_color_override("font_color", Color(0.89, 0.84, 0.78))
@@ -2254,7 +2265,7 @@ func _show_intro() -> void:
 			_load_campaign()
 			_show_map()
 		else:
-			_begin_run()
+			_show_story_cutscene("prologo", func(): _begin_run())
 	)
 	play_btn.custom_minimum_size = Vector2(0, 72)
 	play_btn.add_theme_font_size_override("font_size", 22)
@@ -2315,9 +2326,8 @@ func _show_intro() -> void:
 	tut_btn.add_theme_font_size_override("font_size", 18)
 	vb.add_child(tut_btn)
 
-	var lore_btn: Button = _make_btn("♪  Escuchar relato", Color(0.12, 0.14, 0.20), func():
-		AudioManager.stop_voice()
-		AudioManager.play_voice("narra_intro", 1.0)
+	var lore_btn: Button = _make_btn("▶  Ver Prólogo (Cinemática)", Color(0.14, 0.11, 0.18), func():
+		_show_story_cutscene("prologo", func(): pass)
 	)
 	lore_btn.custom_minimum_size = Vector2(0, 50)
 	lore_btn.add_theme_font_size_override("font_size", 16)
@@ -2617,15 +2627,14 @@ func _show_node_preview(idx: int) -> void:
 	sk_l.add_theme_font_size_override("font_size", 16)
 	vb.add_child(sk_l)
 
-	if is_boss:
-		var narr_key: String = "narra_" + str(info.get("id", "pulpero"))
-		var nbtn: Button = _make_btn("♪  Escuchar relato", Color(0.14, 0.14, 0.18), func():
-			AudioManager.stop_voice()
-			AudioManager.play_voice(narr_key, 1.0)
-		)
-		nbtn.custom_minimum_size = Vector2(0, 50)
-		nbtn.add_theme_font_size_override("font_size", 16)
-		vb.add_child(nbtn)
+	var relato_ids: Array = ["parroquiano","pulpero","dama","caballero","soldado_realista","oficial_realista","miliciano","patriota","resero","payador","rastreador","matrero","lechuza","bruja","diablo_menor","mandinga","capataz","tata"]
+	var rk: String = relato_ids[clampi(idx, 0, relato_ids.size() - 1)]
+	var nbtn: Button = _make_btn("♪  Escuchar relato", Color(0.14, 0.14, 0.18), func():
+		_play_story_audio("res://assets/audio/narrador/relato_%s.mp3" % rk)
+	)
+	nbtn.custom_minimum_size = Vector2(0, 50)
+	nbtn.add_theme_font_size_override("font_size", 16)
+	vb.add_child(nbtn)
 
 	var hb: HBoxContainer = HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 12)
@@ -2649,7 +2658,9 @@ func _show_chapter() -> void:
 	_clear_overlay()
 	_load_rival_art()
 	var rv: Dictionary = _rival()
-	if bool(rv.get("is_boss", true)):
+	if mode == "campaign":
+		_play_story_audio("res://assets/audio/%s/antes.mp3" % _campaign_audio_slug())
+	elif bool(rv.get("is_boss", true)):
 		AudioManager.play_voice("%s_intro" % str(rv["id"]))
 	_set_rival_pose("brows", 2.0)
 
@@ -4099,6 +4110,8 @@ func _end_battle(won: bool) -> void:
 	t.add_theme_font_size_override("font_size", 46)
 	vb.add_child(t)
 
+	if mode == "campaign":
+		_play_story_audio("res://assets/audio/%s/%s.mp3" % [_campaign_audio_slug(), "gana" if won else "pierde"])
 	var quote: Label = Label.new()
 	quote.text = str(rv["win_line"]) if won else str(rv["lose_line"])
 	quote.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4119,6 +4132,10 @@ func _end_battle(won: bool) -> void:
 		))
 		vb.add_child(_make_btn("PULPERÍA DE MACUMBAS", Color(0.28, 0.38, 0.16), func():
 			_show_shop()
+		))
+	elif won and last_node and mode == "campaign":
+		vb.add_child(_make_btn("▶  VER FINAL (CINEMÁTICA)", Color(0.52, 0.12, 0.16), func():
+			_show_story_cutscene("final", func(): _show_intro())
 		))
 	elif not won and mode == "campaign":
 		vb.add_child(_make_btn("REINTENTAR ESTA MESA", Color(0.52, 0.10, 0.15), func():
@@ -5649,3 +5666,37 @@ func _open_online_3v3() -> void:
 	)
 	add_child(inst)
 	_online_3v3_node = inst
+
+# === MINI-CINEMÁTICAS Y AUDIOS DE HISTORIA (Prólogo / Final / Relatos) ===
+var _story_audio_player: AudioStreamPlayer = null
+
+func _play_story_audio(res_path: String) -> void:
+	AudioManager.stop_voice()
+	if _story_audio_player == null:
+		_story_audio_player = AudioStreamPlayer.new()
+		add_child(_story_audio_player)
+	_story_audio_player.stop()
+	if ResourceLoader.exists(res_path):
+		var st = load(res_path)
+		if st:
+			_story_audio_player.stream = st
+			_story_audio_player.play()
+
+func _show_story_cutscene(kind: String, on_done: Callable) -> void:
+	AudioManager.stop_voice()
+	var cs = StoryCutsceneScript.new()
+	add_child(cs)
+	if kind == "prologo":
+		cs.setup("Prólogo", [
+			{"img": "res://assets/cutscenes/prologo_1.webp", "text": "Velamos a tu madre con cuatro velas, porque para más no daba. A medianoche sonó una campana. En el pago no hay iglesia.", "duration": 12.0},
+			{"img": "res://assets/cutscenes/prologo_2.webp", "text": "Ella se sentó, pidió las alpargatas y se fue. En la puerta dijo una sola cosa, sin darse vuelta: «No me sigas, que a vos no te conocen».", "duration": 13.5},
+		], "res://assets/audio/narrador/prologo.mp3", on_done)
+	else:
+		cs.setup("Final", [
+			{"img": "res://assets/cutscenes/final_1.webp", "text": "Echás la libreta al fogón. La campana suena una vez más, rajada, y se calla. Tu madre deja la escoba. Te mira, te reconoce, pregunta si comiste.", "duration": 22.0},
+			{"img": "res://assets/cutscenes/final_2.webp", "text": "El Tata sigue sentado, sin peones, cebando un mate que nadie le recibe. Desde esa noche los muertos se quedan donde los dejan. Algunos lo festejan. Otros rezan bajito, por las dudas, y esperan que no conteste nadie.", "duration": 28.5},
+		], "res://assets/audio/narrador/final.mp3", on_done)
+
+func _campaign_audio_slug() -> String:
+	var slugs: Array = ["parroquiano","pulpero","dama","caballero","soldado_realista","oficial_realista","miliciano","patriota","resero","payador","rastreador","matrero","lechuza","bruja","diablo_menor","mandinga","capataz","tata"]
+	return slugs[clampi(node_idx, 0, slugs.size() - 1)]
