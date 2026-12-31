@@ -393,6 +393,7 @@ var _fx_slam_tex: Texture2D = null
 var _reveal_overlay: Control = null
 var _reveal_id: int = 0
 var _pending_end_reveal_txt: String = ""
+var _pending_end_reveal_cards: Array = []
 var _rival_anim_busy: bool = false
 var hand_base_pos: Vector2 = Vector2.ZERO
 
@@ -1935,7 +1936,35 @@ func _table_slam(strength: float = 1.0) -> void:
 		rtw.tween_property(ring, "modulate:a", 0.0, 0.34).set_ease(Tween.EASE_IN)
 		rtw.chain().tween_callback(func(): ring.queue_free())
 
-func _reveal_rival_cards(header_text: String, duration: float = 2.4) -> void:
+func _pick_envido_cards(cards: Array) -> Array:
+	if cards.size() <= 2:
+		return cards.duplicate(true)
+	var best_pair: Array = []
+	var best_sum: int = -1
+	for i in range(cards.size()):
+		for j in range(i + 1, cards.size()):
+			if str(cards[i].get("s", "")) == str(cards[j].get("s", "")):
+				var vi: int = int(cards[i].get("n", 0))
+				var vj: int = int(cards[j].get("n", 0))
+				var ei: int = vi if vi <= 7 else 0
+				var ej: int = vj if vj <= 7 else 0
+				var sm: int = 20 + ei + ej
+				if sm > best_sum:
+					best_sum = sm
+					best_pair = [cards[i], cards[j]]
+	if not best_pair.is_empty():
+		return best_pair
+	# Sin palo repetido: mostrar solo la carta más alta para el tanto
+	var best_one: Dictionary = cards[0]
+	var best_v: int = int(cards[0].get("n", 0)) if int(cards[0].get("n", 0)) <= 7 else 0
+	for c in cards:
+		var cv: int = int(c.get("n", 0)) if int(c.get("n", 0)) <= 7 else 0
+		if cv > best_v:
+			best_v = cv
+			best_one = c
+	return [best_one]
+
+func _reveal_rival_cards(header_text: String, duration: float = 2.4, cards_override: Array = []) -> void:
 	_reveal_id += 1
 	var my_rid: int = _reveal_id
 	if _reveal_overlay != null and is_instance_valid(_reveal_overlay):
@@ -1969,10 +1998,14 @@ func _reveal_rival_cards(header_text: String, duration: float = 2.4) -> void:
 	hb.mouse_filter = MOUSE_FILTER_IGNORE
 	vb.add_child(hb)
 	var cards_to_show: Array = []
-	for c in r_played:
-		cards_to_show.append(c)
-	for c in r_hand:
-		cards_to_show.append(c)
+	if not cards_override.is_empty():
+		for c in cards_override:
+			cards_to_show.append(c)
+	else:
+		for c in r_played:
+			cards_to_show.append(c)
+		for c in r_hand:
+			cards_to_show.append(c)
 	for c in cards_to_show:
 		var cv: CardView = CardView.new()
 		cv.setup(c, true)
@@ -2839,6 +2872,7 @@ func _start_hand() -> void:
 	pending.clear()
 	deferred_truco.clear()
 	_pending_end_reveal_txt = ""
+	_pending_end_reveal_cards = []
 	hand_over = false
 	busy = true
 	turn = "player" if mano_is_player else "rival"
@@ -3558,7 +3592,7 @@ func _player_flor() -> void:
 	_drama("¡FLOR!", "voz_flor", false)
 	if mode == "online":
 		online_flor_waiting_by = "player"
-		OnlineClient.send_game({"type": "flor", "flor_val": TrucoRules.calc_flor(p_hand + p_played)})
+		OnlineClient.send_game({"type": "flor", "flor_val": TrucoRules.calc_flor(p_hand + p_played), "cards": (p_hand + p_played).duplicate(true)})
 		busy = true
 		_render_dock()
 		_save_online_snapshot()
@@ -3713,7 +3747,7 @@ func _resolve_contraflor(accept: bool) -> void:
 	envido_done = true
 	busy = false
 	if mode == "online":
-		OnlineClient.send_game({"type": "flor_resp", "contra": accept, "flor_val": TrucoRules.calc_flor(p_hand + p_played)})
+		OnlineClient.send_game({"type": "flor_resp", "contra": accept, "flor_val": TrucoRules.calc_flor(p_hand + p_played), "cards": (p_hand + p_played).duplicate(true)})
 	if not accept:
 		if _player_voice_char_id() == "matias":
 			_drama("¡En tu culo hay olor!", "flor_achico", false)
@@ -3781,7 +3815,7 @@ func _resolve_envido(accepted: bool) -> void:
 		var tgt_e: int = int(_rival()["target"])
 		var ends_e: bool = ((w == "player" and p_score + envido_accept >= tgt_e) or (w == "rival" and r_score + envido_accept >= tgt_e))
 		if ends_e:
-			_reveal_rival_cards("ENVIDO DEL RIVAL: %d" % re, 2.6)
+			_reveal_rival_cards("ENVIDO DEL RIVAL: %d" % re, 2.6, _pick_envido_cards(r_played + r_hand))
 			busy = true
 			_render_dock()
 			var ev_tok: int = hand_reset_id
@@ -4128,9 +4162,13 @@ func _finish_hand(winner: String, pts: int) -> void:
 	_render_dock()
 	var reveal_delay: float = 1.65
 	if _pending_end_reveal_txt != "":
-		_reveal_rival_cards(_pending_end_reveal_txt, 2.15)
+		var _rev_cards: Array = _pending_end_reveal_cards.duplicate(true)
+		if _pending_end_reveal_txt.begins_with("ENVIDO"):
+			_rev_cards = _pick_envido_cards(_rev_cards if not _rev_cards.is_empty() else (r_played + r_hand))
+		_reveal_rival_cards(_pending_end_reveal_txt, 2.35, _rev_cards)
 		_pending_end_reveal_txt = ""
-		reveal_delay = 2.30
+		_pending_end_reveal_cards = []
+		reveal_delay = 2.50
 	var tgt: int = int(_rival()["target"])
 	if mode == "online":
 		if p_score >= tgt or r_score >= tgt:
@@ -4768,6 +4806,7 @@ func _start_online_hand_with_cards(my_cards: Array, opp_cards: Array, i_am_mano:
 	pending.clear()
 	deferred_truco.clear()
 	_pending_end_reveal_txt = ""
+	_pending_end_reveal_cards = []
 	hand_over = false
 	busy = true
 	turn = "player" if mano_is_player else "rival"
@@ -4891,7 +4930,7 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 			_show_envido_card(pe, re, w, a_pts)
 			var tgt_e: int = int(_rival()["target"])
 			if (w == "player" and p_score + a_pts >= tgt_e) or (w == "rival" and r_score + a_pts >= tgt_e):
-				_reveal_rival_cards("ENVIDO DEL RIVAL: %d" % re, 2.6)
+				_reveal_rival_cards("ENVIDO DEL RIVAL: %d" % re, 2.6, _pick_envido_cards(r_played + r_hand))
 				var ev_tok2: int = hand_reset_id
 				get_tree().create_timer(2.7).timeout.connect(func():
 					if ev_tok2 == hand_reset_id:
@@ -4914,6 +4953,11 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 		flor_done = true
 		envido_done = true
 		_drama("¡FLOR!", "voz_flor", true)
+		var _rf_cards: Array = msg.get("cards", [])
+		var _rf_val: int = int(msg.get("flor_val", TrucoRules.calc_flor(_rf_cards if not _rf_cards.is_empty() else (r_hand + r_played))))
+		# Guardar para revelar al FINALIZAR la mano (nunca revelar cartas antes de tiempo)
+		_pending_end_reveal_txt = "FLOR DEL RIVAL: %d" % _rf_val
+		_pending_end_reveal_cards = _rf_cards.duplicate(true) if not _rf_cards.is_empty() else []
 		if TrucoRules.has_flor(p_hand):
 			online_flor_waiting_by = "rival"
 			pending = {"type": "contraflor", "by": "rival"}
@@ -4948,11 +4992,13 @@ func _on_online_game_msg(msg: Dictionary) -> void:
 				_drama("ACHICO", "p_noquiero", true)
 			_add_points("player", 3)
 		else:
+			var _rc_f: Array = msg.get("cards", [])
 			var pf: int = TrucoRules.calc_flor(p_hand + p_played)
-			var rf: int = TrucoRules.calc_flor(r_hand + r_played)
+			var rf: int = int(msg.get("flor_val", TrucoRules.calc_flor(_rc_f if not _rc_f.is_empty() else (r_hand + r_played))))
 			var w: String = "player" if pf > rf else ("rival" if rf > pf else ("player" if mano_is_player else "rival"))
 			_show_envido_card(pf, rf, w, 6)
 			_pending_end_reveal_txt = "FLOR DEL RIVAL: %d" % rf
+			_pending_end_reveal_cards = _rc_f.duplicate(true) if not _rc_f.is_empty() else []
 			_add_points(w, 6)
 		if not hand_over:
 			_resume_deferred_truco_if_any()

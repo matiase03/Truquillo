@@ -8,16 +8,22 @@ const SHEET_CELL: int = 192
 const SHEET_FPS: float = 10.0
 
 const EMOTES: Array = [
-	{"id": "enojado",    "label": "Enojado",    "color": Color(0.95, 0.30, 0.24)},
-	{"id": "llorando",   "label": "Llorando",   "color": Color(0.38, 0.68, 0.98)},
-	{"id": "feliz",      "label": "Feliz",      "color": Color(0.98, 0.82, 0.30)},
-	{"id": "festejando", "label": "Festejando", "color": Color(0.98, 0.66, 0.22)},
-	{"id": "saludando",  "label": "Hola",       "color": Color(0.36, 0.86, 0.72)},
-	{"id": "puteando",   "label": "¡LPM!",      "color": Color(0.92, 0.16, 0.20)},
-	{"id": "euforico",   "label": "¡VAMOS!",    "color": Color(1.00, 0.45, 0.12)},
-	{"id": "risa",       "label": "Jaja",       "color": Color(0.98, 0.86, 0.36)},
-	{"id": "miedo",      "label": "Miedo",      "color": Color(0.70, 0.50, 0.98)},
-	{"id": "mate",       "label": "Matecito",   "color": Color(0.46, 0.82, 0.42)},
+	{"id": "enojado",           "label": "Enojado",    "color": Color(0.95, 0.30, 0.24)},
+	{"id": "llorando",          "label": "Llorando",   "color": Color(0.38, 0.68, 0.98)},
+	{"id": "feliz",             "label": "Feliz",      "color": Color(0.98, 0.82, 0.30)},
+	{"id": "festejando",        "label": "Festejando", "color": Color(0.98, 0.66, 0.22)},
+	{"id": "saludando",         "label": "Hola",       "color": Color(0.36, 0.86, 0.72)},
+	{"id": "puteando",          "label": "¡LPM!",      "color": Color(0.92, 0.16, 0.20)},
+	{"id": "euforico",          "label": "¡VAMOS!",    "color": Color(1.00, 0.45, 0.12)},
+	{"id": "risa",              "label": "Jaja",       "color": Color(0.98, 0.86, 0.36)},
+	{"id": "miedo",             "label": "Miedo",      "color": Color(0.70, 0.50, 0.98)},
+	{"id": "mate",              "label": "Matecito",   "color": Color(0.46, 0.82, 0.42)},
+	{"id": "me_hiciste_saltar", "label": "Salté",      "color": Color(0.94, 0.46, 0.30)},
+	{"id": "te_hice_saltar",    "label": "Te hice",    "color": Color(0.98, 0.72, 0.26)},
+	{"id": "mentiroso",         "label": "Mentiroso",  "color": Color(0.68, 0.76, 0.86)},
+	{"id": "al_mazo",           "label": "Al mazo",    "color": Color(0.62, 0.56, 0.50)},
+	{"id": "silencio",          "label": "Shhh",       "color": Color(0.46, 0.72, 0.88)},
+	{"id": "a_casa_pete",       "label": "A casa",     "color": Color(0.92, 0.28, 0.32)},
 ]
 
 var _root: Control
@@ -56,7 +62,7 @@ func _ready() -> void:
 	_root.add_child(_picker)
 
 	var grid: GridContainer = GridContainer.new()
-	grid.columns = 5
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	_picker.add_child(grid)
@@ -64,7 +70,7 @@ func _ready() -> void:
 	for e in EMOTES:
 		var eid: String = str(e["id"])
 		var btn: Button = Button.new()
-		btn.custom_minimum_size = Vector2(88, 92)
+		btn.custom_minimum_size = Vector2(86, 84)
 		btn.text = ""
 		var bsb: StyleBoxFlat = StyleBoxFlat.new()
 		bsb.bg_color = Color(0.20, 0.13, 0.11, 0.96)
@@ -86,7 +92,7 @@ func _ready() -> void:
 
 		var tr: TextureRect = TextureRect.new()
 		tr.texture = _get_icon_tex(eid)
-		tr.custom_minimum_size = Vector2(58, 58)
+		tr.custom_minimum_size = Vector2(52, 52)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -105,7 +111,7 @@ func _ready() -> void:
 		grid.add_child(btn)
 
 	_sfx_player = AudioStreamPlayer.new()
-	_sfx_player.volume_db = -1.5
+	_sfx_player.volume_db = 2.0
 	add_child(_sfx_player)
 
 	_layout()
@@ -157,9 +163,9 @@ func _layout() -> void:
 	_root.size = vp
 	_backdrop.position = Vector2.ZERO
 	_backdrop.size = vp
-	var pw: float = minf(vp.x - 24.0, 496.0)
-	_picker.position = Vector2((vp.x - pw) * 0.5, 228.0)
-	_picker.size = Vector2(pw, 212.0)
+	var pw: float = minf(vp.x - 24.0, 396.0)
+	_picker.position = Vector2((vp.x - pw) * 0.5, 226.0)
+	_picker.size = Vector2(pw, 384.0)
 
 func set_enabled(on: bool) -> void:
 	_enabled = on

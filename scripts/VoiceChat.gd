@@ -40,11 +40,37 @@ func _get_bridge_js() -> String:
     peers: {},
     audios: {},
     outbox: [],
+    statusQueue: [],
     enabled: false,
+    pendingPerm: false,
+    _audioCtx: null,
+    _unlockAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          if (!V._audioCtx) V._audioCtx = new AC();
+          if (V._audioCtx.state === 'suspended') V._audioCtx.resume().catch(() => {});
+        }
+        for (const id in V.audios) {
+          try { V.audios[id].play().catch(() => {}); } catch (e) {}
+        }
+      } catch (e) {}
+    },
     _status(t) {
       if (window.GodotVoice && window.GodotVoice.onStatus) {
         window.GodotVoice.onStatus(t);
+      } else {
+        V.statusQueue.push(t);
       }
+    },
+    drainStatus() {
+      if (V.statusQueue.length === 0) return '';
+      const s = JSON.stringify(V.statusQueue);
+      V.statusQueue = [];
+      return s;
+    },
+    getMicState() {
+      return V.enabled ? 1 : 0;
     },
     _push(obj) {
       obj.sender = V.pid;
@@ -74,15 +100,37 @@ func _get_bridge_js() -> String:
     },
     async enable(myPid) {
       if (myPid) V.pid = myPid;
+      V._unlockAudio();
+      if (!window.isSecureContext) {
+        V.enabled = false;
+        V._status('El micro requiere HTTPS');
+        return false;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        V.enabled = false;
+        V._status('Navegador sin soporte de micro');
+        return false;
+      }
+      if (V.pendingPerm) return false;
+      V.pendingPerm = true;
       try {
         if (!V.stream) {
-          V.stream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-            video: false
-          });
+          try {
+            V.stream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+              video: false
+            });
+          } catch (firstErr) {
+            if (firstErr && (firstErr.name === 'OverconstrainedError' || firstErr.name === 'TypeError')) {
+              V.stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            } else {
+              throw firstErr;
+            }
+          }
         }
         V.stream.getAudioTracks().forEach(t => t.enabled = true);
         V.enabled = true;
+        V.pendingPerm = false;
         // Agregar pista y renegociar con todos los peers existentes
         for (const peerId in V.peers) {
           const pc = V.peers[peerId];
@@ -110,10 +158,20 @@ func _get_bridge_js() -> String:
       } catch (e) {
         console.warn('TrucoVoice mic error:', e);
         V.enabled = false;
+        V.pendingPerm = false;
         if (window.GodotVoice && window.GodotVoice.onMicState) {
           window.GodotVoice.onMicState(false);
         }
-        V._status('Sin permiso de micro');
+        const en = (e && e.name) ? e.name : '';
+        if (en === 'NotAllowedError' || en === 'PermissionDeniedError') {
+          V._status('Permiso de micro denegado (revisá ajustes del sitio)');
+        } else if (en === 'NotFoundError') {
+          V._status('No se encontró micrófono');
+        } else if (en === 'NotReadableError') {
+          V._status('Micro ocupado por otra app');
+        } else {
+          V._status('Error micro: ' + (en || 'sin permiso'));
+        }
         return false;
       }
     },
@@ -237,9 +295,9 @@ func toggle_mic() -> bool:
 	if is_web:
 		_ensure_js_bridge()
 		if not mic_enabled:
+			# Llamar síncrono dentro del gesto del usuario para iOS Safari / Chrome PWA
 			JavaScriptBridge.eval("window.__trucoVoice && window.__trucoVoice.enable('%s');" % _my_pid.replace("'", ""))
-			mic_enabled = true
-			status_changed.emit("Activando micrófono...")
+			status_changed.emit("Pidiendo permiso de micro...")
 		else:
 			JavaScriptBridge.eval("window.__trucoVoice && window.__trucoVoice.mute();")
 			mic_enabled = false
@@ -304,6 +362,17 @@ func _process(delta: float) -> void:
 			for pkt in parsed:
 				if pkt is Dictionary:
 					OnlineClient.send_game(pkt)
+	var st_out = JavaScriptBridge.eval("window.__trucoVoice ? window.__trucoVoice.drainStatus() : '';")
+	if st_out is String and st_out != "" and st_out != "[]":
+		var st_arr: Variant = JSON.parse_string(st_out)
+		if st_arr is Array:
+			for s_txt in st_arr:
+				status_changed.emit(str(s_txt))
+	var ms = JavaScriptBridge.eval("window.__trucoVoice ? window.__trucoVoice.getMicState() : 0;")
+	var real_on: bool = (int(ms) == 1)
+	if real_on != mic_enabled:
+		mic_enabled = real_on
+		mic_changed.emit(mic_enabled)
 
 func _ensure_js_bridge() -> void:
 	if not is_web or _js_ready:
