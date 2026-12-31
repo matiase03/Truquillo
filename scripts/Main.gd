@@ -1433,8 +1433,11 @@ func _load_rival_art() -> void:
 		var path: String = str(poses[k])
 		if ResourceLoader.exists(path):
 			pose_textures[k] = load(path)
-	# Postas de terror: solo cargamos su idle + blink + talk_mid nuevos (evita mezclar poses viejas del repo)
+	# Postas y jefes de terror: solo cargamos sus archivos nuevos (evita mezclar/pisar con poses viejas del repo)
 	var _is_posta: bool = poses.has("idle") and str(poses["idle"]).contains("posta_")
+	var _terror_bosses: Array = ["pulpero", "caballero", "oficial_realista", "patriota", "payador", "matrero", "bruja", "mandinga", "tata"]
+	var _is_boss_terror: bool = (str(rv.get("id", "")) in _terror_bosses)
+	var _is_terror_set: bool = _is_posta or _is_boss_terror
 	if _is_posta:
 		var _ptm: String = str(poses["idle"]).replace(".webp", "_talk_mid.webp")
 		if _ptm != str(poses["idle"]) and ResourceLoader.exists(_ptm):
@@ -1442,15 +1445,24 @@ func _load_rival_art() -> void:
 			pose_textures["talk_mid"] = _tm_tex
 			pose_textures["shout_mid"] = _tm_tex
 			pose_textures["shout"] = _tm_tex
-	if not _is_posta and poses.has("angry") and not pose_textures.has("angry_mid"):
+	elif _is_boss_terror and poses.has("idle"):
+		var _btm: String = str(poses["idle"]).replace(".webp", "_talk_mid.webp")
+		if _btm != str(poses["idle"]) and ResourceLoader.exists(_btm):
+			var _btm_tex = load(_btm)
+			pose_textures["talk_mid"] = _btm_tex
+			if not pose_textures.has("shout_mid"):
+				pose_textures["shout_mid"] = _btm_tex
+			if not pose_textures.has("angry_mid"):
+				pose_textures["angry_mid"] = _btm_tex
+	if not _is_terror_set and poses.has("angry") and not pose_textures.has("angry_mid"):
 		var p_am: String = str(poses["angry"]).replace("_angry.webp", "_angry_mid.webp")
 		if p_am != str(poses["angry"]) and ResourceLoader.exists(p_am):
 			pose_textures["angry_mid"] = load(p_am)
-	if not _is_posta and poses.has("shout") and not pose_textures.has("shout_mid"):
+	if not _is_terror_set and poses.has("shout") and not pose_textures.has("shout_mid"):
 		var p_sm: String = str(poses["shout"]).replace("_shout.webp", "_shout_mid.webp")
 		if p_sm != str(poses["shout"]) and ResourceLoader.exists(p_sm):
 			pose_textures["shout_mid"] = load(p_sm)
-	if not _is_posta and poses.has("slam") and not pose_textures.has("slam_windup"):
+	if not _is_terror_set and poses.has("slam") and not pose_textures.has("slam_windup"):
 		var p_sw: String = str(poses["slam"]).replace("_slam.webp", "_slam_windup.webp")
 		if p_sw != str(poses["slam"]) and ResourceLoader.exists(p_sw):
 			pose_textures["slam_windup"] = load(p_sw)
@@ -1458,13 +1470,13 @@ func _load_rival_art() -> void:
 		var p_bl: String = str(poses["idle"]).replace(".webp", "_blink.webp")
 		if p_bl != str(poses["idle"]) and ResourceLoader.exists(p_bl):
 			pose_textures["blink"] = load(p_bl)
-	if not _is_posta and poses.has("idle"):
+	if not _is_terror_set and poses.has("idle"):
 		for _eb in ["angry_mid_blink", "angry_blink"]:
 			if not pose_textures.has(_eb):
 				var _p_eb: String = str(poses["idle"]).replace(".webp", "_" + _eb + ".webp")
 				if _p_eb != str(poses["idle"]) and ResourceLoader.exists(_p_eb):
 					pose_textures[_eb] = load(_p_eb)
-	if not _is_posta and poses.has("idle"):
+	if not _is_terror_set and poses.has("idle"):
 		var p_sm2: String = str(poses["idle"]).replace(".webp", "_shout_mid.webp")
 		if p_sm2 != str(poses["idle"]) and ResourceLoader.exists(p_sm2):
 			pose_textures["shout_mid"] = load(p_sm2)
@@ -1506,11 +1518,11 @@ func _load_rival_art() -> void:
 			var p_tm2: String = str(poses["idle"]).replace(".webp", "_talk_mid.webp")
 			if p_tm2 != str(poses["idle"]) and ResourceLoader.exists(p_tm2):
 				pose_textures["talk_mid"] = load(p_tm2)
-	if not _is_posta and poses.has("idle"):
+	if not _is_terror_set and poses.has("idle"):
 		var p_sh: String = str(poses["idle"]).replace(".webp", "_shout.webp")
 		if p_sh != str(poses["idle"]) and ResourceLoader.exists(p_sh):
 			pose_textures["shout"] = load(p_sh)
-	if not _is_posta:
+	if not _is_terror_set:
 		for act in ["play", "angry", "wink"]:
 			if poses.has("idle") and not pose_textures.has(act):
 				var p_ac: String = str(poses["idle"]).replace(".webp", "_" + act + ".webp")
@@ -3830,11 +3842,14 @@ func _rival_respond_truco(lvl: int) -> void:
 	var is_last_baza: bool = (r_hand.size() <= 1 or baza_results.size() >= 2)
 	var guaranteed: bool = TrucoAIScript.is_guaranteed_win(r_hand, p_played, r_played, baza_results, cards_seen, mano_is_player, TrucoRules)
 
-	# Lectura exacta de la mesa: si el jugador ya tiró carta en esta baza
+	# Lectura exacta de la mesa: incluir también la carta que la IA YA tiró en esta baza
+	var rival_on_table: bool = r_played.size() > p_played.size()
 	var dead_hand: bool = false
 	var best_r_pw: int = -1
 	for c in r_hand:
 		best_r_pw = maxi(best_r_pw, TrucoRules.truco_power(c))
+	if rival_on_table and not r_played.is_empty():
+		best_r_pw = maxi(best_r_pw, TrucoRules.truco_power(r_played.back()))
 	if p_played.size() > r_played.size() and not r_hand.is_empty():
 		var shown_pw: int = TrucoRules.truco_power(p_played.back())
 		var tie_wins_me: bool = (won_first or (baza_results.size() == 2 and not mano_is_player))
@@ -3842,15 +3857,23 @@ func _rival_respond_truco(lvl: int) -> void:
 			if is_last_baza or (lost_first and r_hand.size() <= 2):
 				dead_hand = true
 
-	# Percentil real de la mejor carta restante contra el mazo no visto
+	# Percentil real de la mejor carta activa (en mano o YA jugada en esta baza) contra el mazo no visto
 	var known_now: Array = cards_seen.duplicate()
 	for c in r_hand:
 		known_now.append(c)
+	for c in r_played:
+		known_now.append(c)
+	for c in p_played:
+		known_now.append(c)
 	var unseen_now: Array = TrucoAIScript.build_unseen_deck(known_now)
 	var top_pct: float = 0.0
-	if not r_hand.is_empty():
-		for c in r_hand:
-			top_pct = maxf(top_pct, TrucoAIScript.card_percentile(c, unseen_now, TrucoRules))
+	for c in r_hand:
+		top_pct = maxf(top_pct, TrucoAIScript.card_percentile(c, unseen_now, TrucoRules))
+	if rival_on_table and not r_played.is_empty():
+		var tbl_pct: float = TrucoAIScript.card_percentile(r_played.back(), unseen_now, TrucoRules)
+		if is_last_baza and baza_results.size() == 2 and str(baza_results[0]) == "tie" and not mano_is_player:
+			tbl_pct = minf(1.0, tbl_pct + 0.05)
+		top_pct = maxf(top_pct, tbl_pct)
 
 	# En mano muerta visible (no puede ni empatar la carta ya puesta), nunca pagar "QUIERO" gratis
 	if dead_hand and not guaranteed:
