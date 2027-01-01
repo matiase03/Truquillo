@@ -569,15 +569,60 @@ static func cfr_truco_response(r_hand: Array, i_am_mano: bool, want_level: int, 
 static func pick_reactive_phrase(event_kind: String) -> Dictionary:
 	_ensure_profile_loaded()
 	var hands: int = int(_profile.get("hands_played", 0))
-	if event_kind == "bluff_caught" and int(_profile.get("envido_bluffs", 0)) >= 2:
-		return {"key": "react_bluff", "text": "¡Otra vez me venís mintiendo el envido! Ya te saqué la ficha."}
-	if event_kind == "fold_baza1" and player_fold_baza1_ratio() >= 0.35 and hands >= 3:
-		return {"key": "react_mazo", "text": "¿Otra vez al mazo en primera? Dale, jugá."}
-	if event_kind == "envido_lost_high":
-		return {"key": "react_envido_alto", "text": "Qué culo tenés hoy hermano, no te puedo creer."}
-	if event_kind == "envido_win_big":
-		return {"key": "react_ya_sabia", "text": "Con ese tanto me ibas a querer apurar... ja."}
-	return {}
+	var pools: Dictionary = {
+		"bluff_caught": [
+			"¡Otra vez me venís mintiendo el envido! Ya te saqué la ficha.",
+			"¿Ya me vas a cantar envido sin nada otra vez? No te la creo más.",
+			"Mirá el tanto que traías... dejá de vender humo.",
+			"Te conozco de memoria ya, cantás envido con aire.",
+		],
+		"fold_baza1": [
+			"¿Otra vez al mazo en primera? Dale, jugá.",
+			"Ni bien arranca la mano y ya te tirás para atrás.",
+			"Mucho miedo en primera, ¿no? Te corrí sin mostrar nada.",
+			"Si te vas en primera siempre, la mesa es mía.",
+		],
+		"envido_lost_high": [
+			"Qué culo tenés hoy hermano, no te puedo creer.",
+			"¿Justo ahora ligás treinta y pico? Andá...",
+			"Con esas cartas cualquiera se agranda.",
+			"Bien ligada esa, no te me confíes.",
+		],
+		"envido_win_big": [
+			"Con ese tanto me ibas a querer apurar... ja.",
+			"¿A mí me venís a correr con eso? Tomá.",
+			"Te lo canté por algo, dormiste.",
+			"A casa el tanto, aprendé.",
+		],
+		"hizo_saltar": [
+			"¡Te hice saltar! A llorar al campito.",
+			"¿Viste cómo aflojaste? Te corrí con pura presencia.",
+			"¡Saltaste solo! Qué fácil te tengo.",
+			"Al mazo calladito, así me gusta.",
+		],
+		"lo_hice_saltar": [
+			"Uff... me hiciste saltar esta vez.",
+			"Me corriste justo, te la dejo pasar.",
+			"Aflojé porque no tenía nada, no te agrandes.",
+			"Bueno, bien jugada... me sacaste de la mano.",
+		],
+	}
+	if event_kind == "bluff_caught" and int(_profile.get("envido_bluffs", 0)) < 2:
+		return {}
+	if event_kind == "fold_baza1" and (player_fold_baza1_ratio() < 0.30 or hands < 2):
+		return {}
+	if not pools.has(event_kind):
+		return {}
+	var opts: Array = pools[event_kind]
+	var key_map: Dictionary = {
+		"bluff_caught": "react_bluff",
+		"fold_baza1": "react_mazo",
+		"envido_lost_high": "react_envido_alto",
+		"envido_win_big": "react_ya_sabia",
+		"hizo_saltar": "react_hizo_saltar",
+		"lo_hice_saltar": "react_lo_hice_saltar",
+	}
+	return {"key": str(key_map.get(event_kind, "react_bluff")), "text": str(opts[randi() % opts.size()])}
 
 # === IA POR EQUIPOS (2v2 · 3v3 REDONDO · 3v3 PUNTA Y HACHA) — CFR+ 1M ===
 const TEAM_CFR_PATH: String = "res://assets/ai/truco_cfr_equipos.json"

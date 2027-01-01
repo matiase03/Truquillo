@@ -516,6 +516,7 @@ func _rival_voice_id() -> String:
 	if not bool(rv.get("is_boss", true)):
 		var nm: String = str(rv.get("name", "")).to_lower()
 		if "parroquiano" in nm: return "parroquiano"
+		if "dama" in nm: return "bruja"
 		if "resero" in nm: return "resero"
 		if "rastreador" in nm: return "rastreador"
 		if "lechuza" in nm: return "lechuza"
@@ -3894,6 +3895,15 @@ func _resolve_envido(accepted: bool) -> void:
 					_show_dialogue(str(_rb["text"]), 2.9)
 		if w == "player" and caller == "player":
 			p_envido_wins += 1
+		if mode != "online":
+			if w == "player" and pe >= 31 and randf() < 0.70:
+				var _rh: Dictionary = TrucoAIScript.pick_reactive_phrase("envido_lost_high")
+				if not _rh.is_empty():
+					_show_dialogue_text_only(str(_rh["text"]), 3.4)
+			elif w == "rival" and caller == "player" and randf() < 0.70:
+				var _rw: Dictionary = TrucoAIScript.pick_reactive_phrase("envido_win_big")
+				if not _rw.is_empty():
+					_show_dialogue_text_only(str(_rw["text"]), 3.4)
 		_show_envido_card(pe, re, w, envido_accept)
 		var tgt_e: int = int(_rival()["target"])
 		var ends_e: bool = ((w == "player" and p_score + envido_accept >= tgt_e) or (w == "rival" and r_score + envido_accept >= tgt_e))
@@ -4015,9 +4025,24 @@ func _rival_respond_truco(lvl: int) -> void:
 		threshold -= 0.14
 	elif lost_first:
 		threshold += 0.10
-	if is_last_baza and p_played.size() <= r_played.size():
-		# Usar la fuerza real de la última carta, no el promedio
+	var tie_first: bool = (baza_results.size() == 1 and str(baza_results[0]) == "tie")
+	if tie_first:
+		threshold += 0.08
+	if (is_last_baza or tie_first) and p_played.size() <= r_played.size():
+		# En última baza o tras parda en primera, usar la mejor carta activa real (no el promedio)
 		str_val = top_pct
+	if tie_first and not guaranteed and p_played.size() <= r_played.size() and top_pct < 0.35:
+		# En parda de primera, no pagar "QUIERO" pasivo con un 6 o menos
+		if lvl >= 3 or randf() >= bluff * 0.25:
+			pending.clear()
+			busy = false
+			_rival_recoil()
+			var _lp_p: Dictionary = TrucoAIScript.pick_reactive_phrase("lo_hice_saltar")
+			if not _lp_p.is_empty() and mode != "online":
+				_show_dialogue_text_only(str(_lp_p["text"]), 3.4)
+			_drama("NO QUIERO", "voz_noquiero", true)
+			_finish_hand("player", maxi(1, lvl))
+			return
 
 	# ¿Te retruca con carta fuerte o ganando garantizado?
 	if (guaranteed or str_val >= 0.72 or (won_first and str_val >= 0.56 and randf() < agg * 0.65)) and lvl < 3:
@@ -4082,6 +4107,10 @@ func _rival_respond_truco(lvl: int) -> void:
 		pending.clear()
 		busy = false
 		_rival_recoil()
+		if mode != "online" and randf() < 0.75:
+			var _ls: Dictionary = TrucoAIScript.pick_reactive_phrase("lo_hice_saltar")
+			if not _ls.is_empty():
+				_show_dialogue_text_only(str(_ls["text"]), 3.4)
 		_drama("NO QUIERO", "voz_noquiero", true)
 		_finish_hand("player", maxi(1, lvl))
 
@@ -4099,8 +4128,10 @@ func _resolve_truco(accept: bool) -> void:
 				AudioManager.play_char_voice(_rival_voice_char_id(), str(_rf["key"]), false)
 				_show_dialogue(str(_rf["text"]), 2.8)
 		_drama("NO QUIERO", "p_noquiero")
-		if lvl >= 2 and mode != "online":
-			_show_dialogue(TrucoQuotesScript.pick_for(_rival_voice_id(), "fold", TrucoQuotesScript.BIG_FOLD), 3.4)
+		if mode != "online" and (lvl >= 2 or not baza_results.is_empty()):
+			var _hs: Dictionary = TrucoAIScript.pick_reactive_phrase("hizo_saltar")
+			if not _hs.is_empty():
+				_show_dialogue_text_only(str(_hs["text"]), 3.5)
 		_finish_hand("rival", maxi(1, lvl))
 		return
 	truco_level = lvl
