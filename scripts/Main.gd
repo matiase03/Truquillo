@@ -2195,10 +2195,53 @@ func _clear_overlay() -> void:
 		c.queue_free()
 
 const WEB_SAVE_KEY := "truco_sin_patron_save_v1"
+const SAVE_BAK_PATH := "user://truco_sin_patron_bak.cfg"
 
-func _save_campaign() -> void:
+func _cfg_to_dict(path: String) -> Dictionary:
+	var cfg: ConfigFile = ConfigFile.new()
+	if cfg.load(path) != OK:
+		return {}
+	return {
+		"node_idx": int(cfg.get_value("run", "node_idx", 0)),
+		"max_node_idx": int(cfg.get_value("run", "max_node_idx", 0)),
+		"gold": int(cfg.get_value("run", "gold", 5)),
+		"vela": bool(cfg.get_value("run", "vela", false)),
+		"cinta": bool(cfg.get_value("run", "cinta", false)),
+		"mate_charges": int(cfg.get_value("run", "mate_charges", 0)),
+	}
+
+func _save_is_meaningful(d: Dictionary) -> bool:
+	if d.is_empty():
+		return false
+	return int(d.get("node_idx", 0)) > 0 or int(d.get("max_node_idx", 0)) > 0 or int(d.get("gold", 5)) != 5 or bool(d.get("vela", false)) or bool(d.get("cinta", false)) or int(d.get("mate_charges", 0)) > 0
+
+func _pick_best_save() -> Dictionary:
+	var candidates: Array = [
+		_cfg_to_dict(SAVE_PATH),
+		_cfg_to_dict(SAVE_BAK_PATH),
+		_read_web_save(),
+	]
+	var best: Dictionary = {}
+	var best_score: int = -1
+	for c in candidates:
+		if typeof(c) != TYPE_DICTIONARY or c.is_empty():
+			continue
+		var mn: int = int(c.get("max_node_idx", int(c.get("node_idx", 0))))
+		var ni: int = int(c.get("node_idx", 0))
+		var gd: int = int(c.get("gold", 5))
+		var score: int = mn * 10000 + ni * 100 + gd
+		if score > best_score:
+			best_score = score
+			best = c
+	return best
+
+func _save_campaign(allow_lower: bool = false) -> void:
 	if mode != "campaign":
 		return
+	if not allow_lower:
+		var prev: Dictionary = _pick_best_save()
+		if not prev.is_empty():
+			max_node_idx = maxi(max_node_idx, int(prev.get("max_node_idx", 0)))
 	max_node_idx = maxi(max_node_idx, node_idx)
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("run", "node_idx", node_idx)
@@ -2208,6 +2251,7 @@ func _save_campaign() -> void:
 	cfg.set_value("run", "cinta", bool(relics["cinta"]))
 	cfg.set_value("run", "mate_charges", int(relics["mate_charges"]))
 	cfg.save(SAVE_PATH)
+	cfg.save(SAVE_BAK_PATH)
 	if OS.has_feature("web"):
 		var payload := JSON.stringify({
 			"node_idx": node_idx,
@@ -2218,7 +2262,7 @@ func _save_campaign() -> void:
 			"mate_charges": int(relics["mate_charges"]),
 		})
 		var safe_json := payload.replace("\\", "\\\\").replace("'", "\\'")
-		JavaScriptBridge.eval("try{localStorage.setItem('" + WEB_SAVE_KEY + "','" + safe_json + "');}catch(e){}")
+		JavaScriptBridge.eval("try{localStorage.setItem('" + WEB_SAVE_KEY + "','" + safe_json + "');if(typeof FS!=='undefined'&&FS.syncfs){FS.syncfs(false,function(){});}}catch(e){}")
 
 func _read_web_save() -> Dictionary:
 	if not OS.has_feature("web"):
@@ -2230,43 +2274,28 @@ func _read_web_save() -> Dictionary:
 	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 
 func _has_save() -> bool:
-	var cfg: ConfigFile = ConfigFile.new()
-	if cfg.load(SAVE_PATH) == OK:
-		if int(cfg.get_value("run", "node_idx", 0)) > 0 or int(cfg.get_value("run", "max_node_idx", 0)) > 0 or int(cfg.get_value("run", "gold", 5)) != 5:
-			return true
-	var wd: Dictionary = _read_web_save()
-	if not wd.is_empty():
-		return int(wd.get("node_idx", 0)) > 0 or int(wd.get("max_node_idx", 0)) > 0 or int(wd.get("gold", 5)) != 5
-	return false
+	return _save_is_meaningful(_pick_best_save())
 
 func _load_campaign() -> void:
-	var cfg: ConfigFile = ConfigFile.new()
-	var loaded_file: bool = (cfg.load(SAVE_PATH) == OK)
-	var wd: Dictionary = _read_web_save()
-	if not loaded_file and wd.is_empty():
+	var best: Dictionary = _pick_best_save()
+	if best.is_empty():
 		return
 	mode = "campaign"
-	if loaded_file:
-		node_idx = clampi(int(cfg.get_value("run", "node_idx", 0)), 0, CAMPAIGN_NODES.size() - 1)
-		max_node_idx = clampi(int(cfg.get_value("run", "max_node_idx", node_idx)), node_idx, CAMPAIGN_NODES.size() - 1)
-		gold = maxi(0, int(cfg.get_value("run", "gold", 5)))
-		relics["vela"] = bool(cfg.get_value("run", "vela", false))
-		relics["cinta"] = bool(cfg.get_value("run", "cinta", false))
-		relics["mate_charges"] = maxi(0, int(cfg.get_value("run", "mate_charges", 0)))
-	else:
-		node_idx = clampi(int(wd.get("node_idx", 0)), 0, CAMPAIGN_NODES.size() - 1)
-		max_node_idx = clampi(int(wd.get("max_node_idx", node_idx)), node_idx, CAMPAIGN_NODES.size() - 1)
-		gold = maxi(0, int(wd.get("gold", 5)))
-		relics["vela"] = bool(wd.get("vela", false))
-		relics["cinta"] = bool(wd.get("cinta", false))
-		relics["mate_charges"] = maxi(0, int(wd.get("mate_charges", 0)))
-		_save_campaign()
+	node_idx = clampi(int(best.get("node_idx", 0)), 0, CAMPAIGN_NODES.size() - 1)
+	max_node_idx = clampi(int(best.get("max_node_idx", node_idx)), node_idx, CAMPAIGN_NODES.size() - 1)
+	gold = maxi(0, int(best.get("gold", 5)))
+	relics["vela"] = bool(best.get("vela", false))
+	relics["cinta"] = bool(best.get("cinta", false))
+	relics["mate_charges"] = maxi(0, int(best.get("mate_charges", 0)))
+	_save_campaign()
 
 func _clear_save() -> void:
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(SAVE_PATH)
+	if FileAccess.file_exists(SAVE_BAK_PATH):
+		DirAccess.remove_absolute(SAVE_BAK_PATH)
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("try{localStorage.removeItem('" + WEB_SAVE_KEY + "');}catch(e){}")
+		JavaScriptBridge.eval("try{localStorage.removeItem('" + WEB_SAVE_KEY + "');if(typeof FS!=='undefined'&&FS.syncfs){FS.syncfs(false,function(){});}}catch(e){}")
 
 func _show_intro() -> void:
 	overlay.visible = true
@@ -2491,7 +2520,7 @@ func _begin_run() -> void:
 	p_truco_weak_reveals = 0
 	if mode == "campaign":
 		_clear_save()
-		_save_campaign()
+		_save_campaign(true)
 		_show_map()
 	else:
 		_show_chapter()
