@@ -673,6 +673,7 @@ var _hub_char: String = ""
 var _hub_sheets: Dictionary = {}
 var _hub_state: String = "idle"
 var _hub_frame_f: float = 0.0
+var _hub_dir: float = 1.0
 var _hub_cell_w: int = 240
 var _hub_cell_h: int = 240
 var _hub_atlas: AtlasTexture = null
@@ -700,15 +701,27 @@ var _rival_was_talking: bool = false
 func _process(delta: float) -> void:
 	anim_t += delta
 	if not _hub_char.is_empty() and _hub_atlas != null and _hub_sheets.has(_hub_state) and rival_sprite != null and rival_sprite.visible and not overlay.visible:
-		var _hfps: float = 13.5 if _hub_state == "idle" else 18.0
-		_hub_frame_f += delta * _hfps
-		if _hub_frame_f >= float(HUB_FRAMES):
-			_hub_frame_f = 0.0
-			if _hub_state != "idle":
+		var _hi: int = 0
+		if _hub_state != "idle":
+			_hub_frame_f += delta * 18.0
+			if _hub_frame_f >= float(HUB_FRAMES):
+				_hub_frame_f = 0.0
+				_hub_dir = 1.0
 				_hub_state = "idle"
 				if _hub_sheets.has("idle"):
 					_hub_atlas.atlas = _hub_sheets["idle"]
-		var _hi: int = clampi(int(_hub_frame_f), 0, HUB_FRAMES - 1)
+				_hi = 0
+			else:
+				_hi = clampi(int(_hub_frame_f), 0, HUB_FRAMES - 1)
+		else:
+			_hub_frame_f += delta * 9.5 * _hub_dir
+			if _hub_frame_f >= float(HUB_FRAMES - 1):
+				_hub_frame_f = float(HUB_FRAMES - 1)
+				_hub_dir = -1.0
+			elif _hub_frame_f <= 0.0:
+				_hub_frame_f = 0.0
+				_hub_dir = 1.0
+			_hi = clampi(int(_hub_frame_f), 0, HUB_FRAMES - 1)
 		var _hpad: float = 2.0
 		_hub_atlas.region = Rect2((_hi % HUB_COLS) * _hub_cell_w + _hpad, (_hi / HUB_COLS) * _hub_cell_h + _hpad, _hub_cell_w - _hpad * 2.0, _hub_cell_h - _hpad * 2.0)
 		if rival_sprite.texture != _hub_atlas:
@@ -825,12 +838,12 @@ func _process(delta: float) -> void:
 						tk = "shout_mid"
 					if anim_t < _rival_voice_sad_until:
 						tk = "angry_mid" if (pose_textures.has("angry_mid") and _rival_talk_phase % 2 == 0) else ("angry" if pose_textures.has("angry") else tk)
-					if pose_textures.has(tk):
+					if _hub_char.is_empty() and pose_textures.has(tk):
 						_xfade_rival_to(pose_textures[tk], 0.07)
 				rival_sprite.position.y -= 3.0 if (_rival_talk_phase == 2) else 1.2
 			elif _rival_was_talking:
 				_rival_was_talking = false
-				if pose_textures.has("idle"):
+				if _hub_char.is_empty() and pose_textures.has("idle"):
 					_xfade_rival_to(pose_textures["idle"], 0.09)
 			# Parpadeo periódico automático en idle
 			if _hub_char.is_empty() and not _rival_blinking:
@@ -1780,6 +1793,11 @@ func _stop_sheet() -> void:
 		rival_sprite.texture = pose_textures["idle"]
 
 func _xfade_rival_to(next_tex: Texture2D, fade_dur: float = 0.11) -> void:
+	if not _hub_char.is_empty():
+		if rival_sprite_xfade != null:
+			rival_sprite_xfade.visible = false
+			rival_sprite_xfade.modulate.a = 0.0
+		return
 	if rival_sprite == null or next_tex == null:
 		return
 	if rival_sprite.texture == next_tex:
