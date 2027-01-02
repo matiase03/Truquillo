@@ -214,14 +214,7 @@ static func play_card_impact(
 	# 7. Flying ink droplets & sparks
 	_spawn_particles(host, fx_layer, card_center, tint, 22 if is_ancho else 12, 1.15 if is_ancho else 0.80)
 
-	# 8. Dramatic brief banner (never blocks hand cards!)
-	var by: float = (vh * 0.30) if is_rival else (vh * 0.52)
-	if power == 14:
-		_spawn_banner(host, fx_layer, "¡ANCHO DE ESPADAS!", tint, vw, vh, by)
-	elif power == 13:
-		_spawn_banner(host, fx_layer, "¡ANCHO DE BASTOS!", tint, vw, vh, by)
-	else:
-		_spawn_banner(host, fx_layer, "¡SIETE BRAVO!", tint, vw, vh, by)
+	# 8. Pure visual impact only (no card-name text banner)
 
 static func play_truco_boom(host: Node, stage_root: Control, fx_layer: Control, base_id: String, vw: float, vh: float) -> void:
 	if host == null:

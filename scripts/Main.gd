@@ -709,9 +709,15 @@ func _process(delta: float) -> void:
 				if _hub_sheets.has("idle"):
 					_hub_atlas.atlas = _hub_sheets["idle"]
 		var _hi: int = clampi(int(_hub_frame_f), 0, HUB_FRAMES - 1)
-		_hub_atlas.region = Rect2((_hi % HUB_COLS) * _hub_cell_w, (_hi / HUB_COLS) * _hub_cell_h, _hub_cell_w, _hub_cell_h)
+		var _hpad: float = 2.0
+		_hub_atlas.region = Rect2((_hi % HUB_COLS) * _hub_cell_w + _hpad, (_hi / HUB_COLS) * _hub_cell_h + _hpad, _hub_cell_w - _hpad * 2.0, _hub_cell_h - _hpad * 2.0)
 		if rival_sprite.texture != _hub_atlas:
 			rival_sprite.texture = _hub_atlas
+		if rival_sprite.material != null:
+			rival_sprite.material = null
+		if rival_sprite_xfade != null and rival_sprite_xfade.visible:
+			rival_sprite_xfade.visible = false
+			rival_sprite_xfade.modulate.a = 0.0
 	if rival_sprite != null and rival_sprite.visible and not overlay.visible:
 		var rid: String = str(_rival().get("id", "pulpero"))
 		var freq: float = 1.7
@@ -827,7 +833,7 @@ func _process(delta: float) -> void:
 				if pose_textures.has("idle"):
 					_xfade_rival_to(pose_textures["idle"], 0.09)
 			# Parpadeo periódico automático en idle
-			if not _rival_blinking:
+			if _hub_char.is_empty() and not _rival_blinking:
 				_rival_blink_timer -= delta
 				if _rival_blink_timer <= 0.0:
 					_rival_blink_timer = randf_range(2.4, 4.6)
@@ -980,6 +986,12 @@ func _ensure_rival_live_shader() -> void:
 		sh.code = RIVAL_LIVE_SHADER
 		_rival_mat = ShaderMaterial.new()
 		_rival_mat.shader = sh
+	if not _hub_char.is_empty():
+		if rival_sprite != null:
+			rival_sprite.material = null
+		if rival_sprite_xfade != null:
+			rival_sprite_xfade.material = null
+		return
 	if rival_sprite != null:
 		rival_sprite.material = _rival_mat
 	if rival_sprite_xfade != null:
@@ -1460,6 +1472,20 @@ func _apply_layout() -> void:
 			rival_sprite_xfade.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			rival_sprite_xfade.size = rival_sprite.size
 			rival_sprite_xfade.position = rival_base_pos
+	elif not _hub_char.is_empty():
+		var h_aspect: float = float(_hub_cell_w) / maxf(1.0, float(_hub_cell_h))
+		var rv_h: float = clampf(table_top * 0.98, 490.0, 620.0) if _hub_char == "parroquiano" else clampf(table_top * 0.88, 450.0, 590.0)
+		var rv_w: float = rv_h * h_aspect
+		var y_sink: float = 28.0 if _hub_char == "parroquiano" else 42.0
+		rival_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		rival_sprite.size = Vector2(rv_w, rv_h)
+		rival_sprite.pivot_offset = Vector2(rv_w * 0.5, rv_h * 0.92)
+		rival_base_pos = Vector2((vw - rv_w) * 0.5, table_top - rv_h + y_sink)
+		rival_sprite.position = rival_base_pos
+		if rival_sprite_xfade != null:
+			rival_sprite_xfade.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			rival_sprite_xfade.visible = false
+			rival_sprite_xfade.modulate.a = 0.0
 	else:
 		var rv_h: float = clampf(table_top * 0.85, 430.0, 580.0)
 		var aspect: float = float(rv.get("aspect", 0.90))
@@ -1533,9 +1559,15 @@ func _load_rival_art() -> void:
 			_hub_char = _htarget
 			_hub_atlas = AtlasTexture.new()
 			_hub_atlas.atlas = _hub_sheets["idle"]
-			_hub_atlas.region = Rect2(0, 0, _hub_cell_w, _hub_cell_h)
+			_hub_atlas.region = Rect2(2, 2, _hub_cell_w - 4, _hub_cell_h - 4)
 			if rival_sprite != null:
 				rival_sprite.texture = _hub_atlas
+				rival_sprite.material = null
+				rival_sprite.visible = true
+			if rival_sprite_xfade != null:
+				rival_sprite_xfade.material = null
+				rival_sprite_xfade.visible = false
+				rival_sprite_xfade.modulate.a = 0.0
 	var poses: Dictionary = rv.get("poses", {})
 	for k in poses.keys():
 		var path: String = str(poses[k])
@@ -1642,7 +1674,16 @@ func _load_rival_art() -> void:
 	candle_glow.color = rv["glow"]
 	AudioManager.set_rival_profile(str(rv["id"]), bool(rv.get("is_boss", true)))
 	rival_sprite.modulate = rv.get("tint", Color(1, 1, 1))
-	if pose_textures.has("idle"):
+	if not _hub_char.is_empty() and _hub_atlas != null:
+		rival_sprite.texture = _hub_atlas
+		rival_sprite.material = null
+		rival_sprite.visible = true
+		if rival_sprite_xfade != null:
+			rival_sprite_xfade.material = null
+			rival_sprite_xfade.visible = false
+			rival_sprite_xfade.modulate.a = 0.0
+		_apply_layout()
+	elif pose_textures.has("idle"):
 		rival_sprite.texture = pose_textures["idle"]
 		rival_sprite.visible = true
 	else:
@@ -2266,6 +2307,7 @@ func _clear_overlay() -> void:
 
 const WEB_SAVE_KEY := "truco_sin_patron_save_v1"
 const SAVE_BAK_PATH := "user://truco_sin_patron_bak.cfg"
+const SAVE_JSON_PATH := "user://campaign_progress.json"
 
 func _cfg_to_dict(path: String) -> Dictionary:
 	var cfg: ConfigFile = ConfigFile.new()
@@ -2289,6 +2331,7 @@ func _pick_best_save() -> Dictionary:
 	var candidates: Array = [
 		_cfg_to_dict(SAVE_PATH),
 		_cfg_to_dict(SAVE_BAK_PATH),
+		_read_json_save(),
 		_read_web_save(),
 	]
 	var best: Dictionary = {}
@@ -2322,6 +2365,17 @@ func _save_campaign(allow_lower: bool = false) -> void:
 	cfg.set_value("run", "mate_charges", int(relics["mate_charges"]))
 	cfg.save(SAVE_PATH)
 	cfg.save(SAVE_BAK_PATH)
+	var _jf: FileAccess = FileAccess.open(SAVE_JSON_PATH, FileAccess.WRITE)
+	if _jf != null:
+		_jf.store_string(JSON.stringify({
+			"node_idx": node_idx,
+			"max_node_idx": max_node_idx,
+			"gold": gold,
+			"vela": bool(relics["vela"]),
+			"cinta": bool(relics["cinta"]),
+			"mate_charges": int(relics["mate_charges"]),
+		}))
+		_jf.close()
 	if OS.has_feature("web"):
 		var payload := JSON.stringify({
 			"node_idx": node_idx,
@@ -2333,6 +2387,17 @@ func _save_campaign(allow_lower: bool = false) -> void:
 		})
 		var safe_json := payload.replace("\\", "\\\\").replace("'", "\\'")
 		JavaScriptBridge.eval("try{localStorage.setItem('" + WEB_SAVE_KEY + "','" + safe_json + "');if(typeof FS!=='undefined'&&FS.syncfs){FS.syncfs(false,function(){});}}catch(e){}")
+
+func _read_json_save() -> Dictionary:
+	if not FileAccess.file_exists(SAVE_JSON_PATH):
+		return {}
+	var f: FileAccess = FileAccess.open(SAVE_JSON_PATH, FileAccess.READ)
+	if f == null:
+		return {}
+	var raw: String = f.get_as_text()
+	f.close()
+	var parsed = JSON.parse_string(raw)
+	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
 
 func _read_web_save() -> Dictionary:
 	if not OS.has_feature("web"):
