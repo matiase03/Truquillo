@@ -6,6 +6,7 @@ const TrucoQuotesScript = preload("res://scripts/TrucoQuotes.gd")
 const OnlineRoster = preload("res://scripts/OnlineRoster.gd")
 const StoryCutsceneScript = preload("res://scripts/StoryCutscene.gd")
 const EmoteOverlayScript = preload("res://scripts/EmoteOverlay.gd")
+const CampaignSlamFX = preload("res://scripts/CampaignSlamFX.gd")
 
 const BOSS_DATA := {
 	"pulpero": {
@@ -668,6 +669,15 @@ const SHEET_TIMINGS := {
 var _rival_sheets: Dictionary = {}
 var _using_unified_sheet: bool = false
 var _sheet_active: String = ""
+var _hub_char: String = ""
+var _hub_sheets: Dictionary = {}
+var _hub_state: String = "idle"
+var _hub_frame_f: float = 0.0
+var _hub_cell_w: int = 240
+var _hub_cell_h: int = 240
+var _hub_atlas: AtlasTexture = null
+const HUB_COLS: int = 4
+const HUB_FRAMES: int = 16
 var _sheet_frame: int = 0
 var _sheet_dir: int = 1
 var _sheet_timer: float = 0.0
@@ -689,6 +699,19 @@ var _rival_was_talking: bool = false
 
 func _process(delta: float) -> void:
 	anim_t += delta
+	if not _hub_char.is_empty() and _hub_atlas != null and _hub_sheets.has(_hub_state) and rival_sprite != null and rival_sprite.visible and not overlay.visible:
+		var _hfps: float = 13.5 if _hub_state == "idle" else 18.0
+		_hub_frame_f += delta * _hfps
+		if _hub_frame_f >= float(HUB_FRAMES):
+			_hub_frame_f = 0.0
+			if _hub_state != "idle":
+				_hub_state = "idle"
+				if _hub_sheets.has("idle"):
+					_hub_atlas.atlas = _hub_sheets["idle"]
+		var _hi: int = clampi(int(_hub_frame_f), 0, HUB_FRAMES - 1)
+		_hub_atlas.region = Rect2((_hi % HUB_COLS) * _hub_cell_w, (_hi / HUB_COLS) * _hub_cell_h, _hub_cell_w, _hub_cell_h)
+		if rival_sprite.texture != _hub_atlas:
+			rival_sprite.texture = _hub_atlas
 	if rival_sprite != null and rival_sprite.visible and not overlay.visible:
 		var rid: String = str(_rival().get("id", "pulpero"))
 		var freq: float = 1.7
@@ -1482,6 +1505,37 @@ func _load_rival_art() -> void:
 	var rv: Dictionary = _rival()
 	pose_textures.clear()
 	_using_unified_sheet = false
+	_hub_char = ""
+	_hub_sheets.clear()
+	_hub_state = "idle"
+	_hub_frame_f = 0.0
+	_hub_atlas = null
+	var _hrid: String = str(rv.get("id", "")).to_lower()
+	var _hidle: String = str(rv.get("poses", {}).get("idle", "")).to_lower()
+	var _htarget: String = ""
+	var _hstates: Array = []
+	if mode == "campaign" and ("parroquiano" in _hidle or "parroquiano" in _hrid):
+		_htarget = "parroquiano"
+		_hub_cell_w = 240; _hub_cell_h = 240
+		_hstates = ["idle", "enojo", "golpe", "grito", "habla"]
+	elif ("sabri" in _hrid or "protagonista_web" in _hidle):
+		_htarget = "sabri"
+		_hub_cell_w = 208; _hub_cell_h = 280
+		_hstates = ["idle", "habla", "grito", "enojo", "golpe", "tristeza", "wink"]
+	if not _htarget.is_empty():
+		for _hs in _hstates:
+			var _hp: String = "res://assets/hub_anim/%s_%s.webp" % [_htarget, _hs]
+			if ResourceLoader.exists(_hp):
+				var _ht = load(_hp)
+				if _ht is Texture2D:
+					_hub_sheets[_hs] = _ht
+		if _hub_sheets.has("idle"):
+			_hub_char = _htarget
+			_hub_atlas = AtlasTexture.new()
+			_hub_atlas.atlas = _hub_sheets["idle"]
+			_hub_atlas.region = Rect2(0, 0, _hub_cell_w, _hub_cell_h)
+			if rival_sprite != null:
+				rival_sprite.texture = _hub_atlas
 	var poses: Dictionary = rv.get("poses", {})
 	for k in poses.keys():
 		var path: String = str(poses[k])
@@ -1712,6 +1766,21 @@ func _xfade_rival_to(next_tex: Texture2D, fade_dur: float = 0.11) -> void:
 
 func _set_rival_pose(pose: String, revert_after: float = 0.0, voice_key: String = "") -> void:
 	if not rival_sprite.visible:
+		return
+	if not _hub_char.is_empty() and _hub_atlas != null:
+		var _hmap: String = "idle"
+		match pose:
+			"angry", "angry_mid": _hmap = "enojo"
+			"slam", "slam_windup", "play": _hmap = "golpe"
+			"shout", "shout_mid": _hmap = "grito"
+			"talk_mid", "talk_open": _hmap = "habla"
+			"shrug": _hmap = "tristeza" if _hub_sheets.has("tristeza") else "enojo"
+			"wink", "brows": _hmap = "wink" if _hub_sheets.has("wink") else "habla"
+			_: _hmap = "idle"
+		if _hmap != "idle" and _hub_sheets.has(_hmap):
+			_hub_state = _hmap
+			_hub_frame_f = 0.0
+			_hub_atlas.atlas = _hub_sheets[_hmap]
 		return
 	var target_pose: String = pose if pose_textures.has(pose) else "idle"
 	if not pose_textures.has(target_pose):
@@ -3244,6 +3313,8 @@ func _drama(text: String, voice_key: String, speaker_is_rival: bool = false, pla
 		var _is_slam_call: bool = voice_key in ["p_truco", "voz_truco", "voz_retruco", "voz_vale4", "voz_flor"] and pose_textures.has("slam")
 		_set_rival_pose("slam" if _is_slam_call else "shout", 1.25, voice_key)
 		_rival_lean_in()
+		if mode == "campaign" and voice_key in ["p_truco", "voz_truco", "voz_retruco", "voz_vale4"]:
+			CampaignSlamFX.play_truco_boom(self, stage_root, cards_layer, str(_rival().get("base", _rival().get("id", "pulpero"))), vw, vh)
 		var reply_txt: String = text
 		if mode == "online" or mode == "practice":
 			var cc: Dictionary = _rival().get("cantos", {})
@@ -3469,7 +3540,11 @@ func _on_player_card_tapped(cv: CardView) -> void:
 			return
 		p_done[0] = true
 		if p_token == hand_reset_id and not hand_over:
-			_shake_table(8.2 if is_p_bomb else 4.8)
+			var p_pow: int = TrucoRules.truco_power(data)
+			if mode == "campaign" and p_pow >= 11:
+				CampaignSlamFX.play_card_impact(self, stage_root, cards_layer, cv.position + cv.size * 0.5, p_pow, str(_rival().get("base", _rival().get("id", "pulpero"))), false, vw, vh)
+			else:
+				_shake_table(8.2 if is_p_bomb else 4.8)
 			var settle: Tween = create_tween()
 			settle.tween_property(cv, "scale", Vector2(0.90, 0.90) if is_p_bomb else Vector2(0.88, 0.88), 0.04)
 			settle.tween_property(cv, "scale", Vector2(0.86, 0.86), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -3565,7 +3640,11 @@ func _rival_play_card() -> void:
 	var rv_token: int = hand_reset_id
 	tw.chain().tween_callback(func():
 		if rv_token == hand_reset_id and not hand_over:
-			_shake_table(9.0 if is_bomb else 5.8)
+			var r_pow: int = TrucoRules.truco_power(data)
+			if mode == "campaign" and r_pow >= 11:
+				CampaignSlamFX.play_card_impact(self, stage_root, cards_layer, cv.position + cv.size * 0.5, r_pow, str(_rival().get("base", _rival().get("id", "pulpero"))), true, vw, vh)
+			else:
+				_shake_table(9.0 if is_bomb else 5.8)
 			var r_settle: Tween = create_tween()
 			r_settle.tween_property(cv, "scale", Vector2(0.87, 0.87) if is_bomb else Vector2(0.85, 0.85), 0.04)
 			r_settle.tween_property(cv, "scale", Vector2(0.82, 0.82), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
